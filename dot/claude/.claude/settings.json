@@ -36,7 +36,7 @@
       "Bash(pnpm test *)"
     ]
   },
-  "model": "opus",
+  "model": "opus[1m]",
   "hooks": {
     "SessionStart": [
       {
@@ -222,6 +222,10 @@
     "padding": 0,
     "refreshInterval": 10
   },
+  "enabledPlugins": {
+    "context7@claude-plugins-official": true,
+    "crit@crit": true
+  },
   "extraKnownMarketplaces": {
     "crit": {
       "source": {
@@ -229,10 +233,6 @@
         "repo": "tomasz-tomczyk/crit"
       }
     }
-  },
-  "enabledPlugins": {
-    "context7@claude-plugins-official": true,
-    "crit@crit": true
   },
   "effortLevel": "high",
   "autoCompactWindow": 1000000,
