@@ -173,7 +173,7 @@ def wait(prompt_id: str) -> dict:
             return entry
         if time.monotonic() > deadline:
             cancel(prompt_id)
-            sys.exit(f"timed out after {CAP_SECONDS // 60} min; cancelled {prompt_id}")
+            sys.exit(f"timed out after {CAP_SECONDS} s; cancelled {prompt_id}")
         time.sleep(10)
 
 
@@ -186,7 +186,11 @@ def main() -> None:
                     help="hunyuan: Hunyuan3D 2.1, shape only; its licence excludes the EU, UK and South Korea")
     ap.add_argument("--ticket", default=os.environ.get("FACTORY_TICKET"),
                     help="ticket id for ComfyUI's client_id (default: env FACTORY_TICKET)")
+    ap.add_argument("--cap-min", type=float, default=float(os.environ.get("GAME_MODEL_CAP_MIN", 45)),
+                    help="minutes to wait for ComfyUI before cancelling")
     a = ap.parse_args()
+    global CAP_SECONDS
+    CAP_SECONDS = round(a.cap_min * 60)
     folder = a.asset.resolve()
     concept = folder / "concept.png"
     if not concept.exists():
