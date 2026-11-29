@@ -474,7 +474,7 @@ in {
         "run"
         "--project"
         "/Users/${vars.user.name}/Git/dradis"
-        "factory"
+        "dradis"
         "serve"
         "--host"
         "127.0.0.1"
