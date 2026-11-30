@@ -10,6 +10,12 @@
   networking.hostName = "foundation";
   services.openssh.enable = true;
 
+  # moria's factory paths resolve on foundation.
+  systemd.tmpfiles.rules = [
+    "d /Users 0755 root root -"
+    "L+ /Users/ghilston - - - - /home/ghilston"
+  ];
+
   # The Pixel's keys: Herdr app, then Termux.
   users.users.${vars.user.name}.openssh.authorizedKeys.keys = [
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEi4FZc245nOdNzPYKSB7tRczEpApiiVlFWUr57w1TVI herdr-mobile"
