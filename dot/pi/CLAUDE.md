@@ -13,7 +13,7 @@ gateway's aliases, never an oMLX model, and the gateway decides where each runs:
 | `local-small` | moria's oMLX when awake, else dungeon's | the default |
 | `local-lab` | dungeon only | automation that must not wake moria |
 | `local-big` | moria's Strata, Qwen3.8-Flash-Next; fails in ~7 s when moria is away | harder work while moria is up; text only, slow to first token |
-| `cloud` | Zro (Flash, free), then Command Code GOAT, OpenCode Go, Luna, DeepSeek's API; Luna before GOAT at DeepSeek's peak | free and flat fees, then metered; never a fallback for a `local-` alias |
+| `cloud` | Command Code GOAT, OpenCode Go, Luna, DeepSeek's API; Luna before GOAT at DeepSeek's peak; Zro (Flash, free) sits just before DeepSeek when enabled, and is off now (home-lab `litellm/config.yaml` fallbacks) | free and flat fees, then metered; never a fallback for a `local-` alias |
 | `cloud-zro` | Zro's free plan (Flash) only; 2 calls at once per key | free |
 | `cloud-goat` | Command Code GOAT (Flash, zero retention) only; fails when GOAT refuses | flat fee |
 | `cloud-go` | OpenCode Go (Flash) only; fails when Go refuses | flat fee |

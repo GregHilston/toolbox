@@ -35,7 +35,7 @@
         },
         {
           "id": "cloud",
-          "name": "cloud: Zro, then GOAT, Go, Luna, DeepSeek (Luna before GOAT at peak)",
+          "name": "cloud: GOAT, Go, Luna, DeepSeek (Luna before GOAT at peak; Zro off)",
           "reasoning": true,
           "thinkingLevelMap": {
             "minimal": null,
