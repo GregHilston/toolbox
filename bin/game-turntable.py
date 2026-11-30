@@ -10,12 +10,16 @@
 Blender Workbench with studio lighting and the model's vertex colours, so the
 sheet shows the shape; Workbench renders colours a little duller than they
 are, so judge colour from the palette in asset.json.
+
+Workbench needs a GPU context. With no Metal device (macOS sandbox, Linux/WSL)
+or TURNTABLE_NO_GPU=1 it renders with Cycles on CPU instead.
 """
 
 from __future__ import annotations
 
 import argparse
 import math
+import os
 from pathlib import Path
 
 import bpy
@@ -23,6 +27,43 @@ import numpy as np
 from mathutils import Vector
 
 VIEWS = (("side", 90, 0), ("three-quarter", 35, 20), ("back side", -90, 0), ("top", 90, 70))
+
+
+def has_gpu() -> bool:
+    if os.environ.get("TURNTABLE_NO_GPU"):
+        return False
+    try:
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        prefs.compute_device_type = "METAL"
+        prefs.refresh_devices()
+        return any(d.type == "METAL" for d in prefs.devices)
+    except Exception:
+        return False
+
+
+def cycles_cpu(scene, objects, grey: bool) -> None:
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 16
+    scene.cycles.use_denoising = False
+    scene.view_settings.view_transform = "Standard"
+    mat = bpy.data.materials.new("tt")
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = 0.8
+    if grey:
+        bsdf.inputs["Base Color"].default_value = (0.7, 0.7, 0.7, 1)
+    else:
+        col = mat.node_tree.nodes.new("ShaderNodeVertexColor")
+        mat.node_tree.links.new(col.outputs["Color"], bsdf.inputs["Base Color"])
+    for o in objects:
+        o.data.materials.clear()
+        o.data.materials.append(mat)
+    scene.world = bpy.data.worlds.new("bg")
+    scene.world.use_nodes = True
+    bg = scene.world.node_tree.nodes["Background"]
+    bg.inputs["Color"].default_value = (0.45, 0.45, 0.45, 1)
+    bg.inputs["Strength"].default_value = 1.0
 
 
 def main() -> None:
@@ -41,14 +82,18 @@ def main() -> None:
     radius = float(np.linalg.norm(pts.max(0) - pts.min(0))) / 2
 
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_WORKBENCH"
+    gpu = has_gpu()
+    if not gpu:
+        cycles_cpu(scene, meshes, a.grey)
+    scene.render.engine = "BLENDER_WORKBENCH" if gpu else "CYCLES"
     scene.view_settings.view_transform = "Standard"  # AgX, the default, desaturates the palette
     shading = scene.display.shading
     shading.light = "STUDIO"
     shading.color_type = "SINGLE" if a.grey else "VERTEX"
     shading.single_color = (0.7, 0.7, 0.7)
     shading.show_object_outline = True
-    scene.world = bpy.data.worlds.new("bg")
+    if gpu:
+        scene.world = bpy.data.worlds.new("bg")
     scene.render.film_transparent = False
     shading.background_type = "VIEWPORT"
     shading.background_color = (0.45, 0.45, 0.45)
