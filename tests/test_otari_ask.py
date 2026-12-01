@@ -118,7 +118,7 @@ class TestOtariAsk(unittest.TestCase):
         env = call["env"]
         self.assertEqual(env["ANTHROPIC_BASE_URL"], "https://api.otari.ai/api")
         self.assertEqual(env["ANTHROPIC_API_KEY"], "otk_test")
-        self.assertEqual(env["ANTHROPIC_MODEL"], "deepseek/deepseek-v4.1-flash")
+        self.assertEqual(env["ANTHROPIC_MODEL"], "deepseek/deepseek-v4.1-flash-1017")
         self.assertEqual(env["ANTHROPIC_DEFAULT_HAIKU_MODEL"], env["ANTHROPIC_MODEL"])
         self.assertIn("Otari-Tags: agent=otari-ask,run=inv-1", env["ANTHROPIC_CUSTOM_HEADERS"])
         self.assertNotIn("Otari-Web-Search", env["ANTHROPIC_CUSTOM_HEADERS"])

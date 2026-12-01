@@ -55,7 +55,7 @@ def _load(name: str, file: str):
 
 pi_ask = _load("_pi_ask", "pi-ask.py")
 
-MODEL = os.environ.get("OTARI_MODEL", "deepseek/deepseek-v4.1-flash")
+MODEL = os.environ.get("OTARI_MODEL", "deepseek/deepseek-v4.1-flash-1017")
 BASE_URL = "https://api.otari.ai/api"
 # $/M tokens, input, cache read, output: /api/v1/models.
 # Only if Otari omits its own cost_usd.
