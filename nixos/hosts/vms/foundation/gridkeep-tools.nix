@@ -4,7 +4,20 @@
   lib,
   pkgs,
   ...
-}: {
+}: let
+  # loser-picks' toolchain check wants this exact version.
+  gitCliff = pkgs.stdenv.mkDerivation {
+    pname = "git-cliff";
+    version = "2.13.1";
+    src = pkgs.fetchurl {
+      url = "https://github.com/orhun/git-cliff/releases/download/v2.13.1/git-cliff-2.13.1-x86_64-unknown-linux-gnu.tar.gz";
+      hash = "sha256-mhJj8k5ZovUIx7PTKDyd6pSov2l/ltvBjMeDysYoRUY=";
+    };
+    nativeBuildInputs = [pkgs.autoPatchelfHook];
+    buildInputs = [pkgs.stdenv.cc.cc.lib];
+    installPhase = "install -Dm755 git-cliff $out/bin/git-cliff";
+  };
+in {
   # Gridkeep's gate pins godot 4.7.2 and gdscript-formatter 0.27.0 exactly.
   # nixpkgs' godot is patched with the X11, GL and audio libraries the
   # screenshot harness loads, so no LD_LIBRARY_PATH wrapper is needed.
@@ -13,6 +26,7 @@
     gdscript-formatter
     gdtoolkit_4 # gdlint, gdformat
     sqlite
+    gitCliff
   ];
 
   # `assertions` fails the build when nixpkgs moves off a pinned version.
