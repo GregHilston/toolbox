@@ -222,6 +222,10 @@
     "padding": 0,
     "refreshInterval": 10
   },
+  "enabledPlugins": {
+    "context7@claude-plugins-official": true,
+    "crit@crit": true
+  },
   "extraKnownMarketplaces": {
     "crit": {
       "source": {
@@ -230,11 +234,12 @@
       }
     }
   },
-  "enabledPlugins": {
-    "context7@claude-plugins-official": true,
-    "crit@crit": true
-  },
   "effortLevel": "high",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  },
   "autoCompactWindow": 1000000,
   "tui": "fullscreen",
   "autoMemoryEnabled": false,
