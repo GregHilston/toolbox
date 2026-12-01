@@ -71,6 +71,21 @@
     home.packages = with pkgs; [pi-coding-agent _1password-cli];
     # Git's config is read-only here, so `git lfs install` can't run.
     programs.git.lfs.enable = true;
+    # Triton shells out to /sbin/ldconfig otherwise; NixOS has none.
+    systemd.user.services.comfyui = {
+      Unit.Description = "ComfyUI";
+      Service = {
+        WorkingDirectory = "%h/ComfyUI";
+        Environment = [
+          "LD_LIBRARY_PATH=/usr/lib/wsl/lib"
+          "TRITON_LIBCUDA_PATH=/usr/lib/wsl/lib"
+        ];
+        ExecStart = "%h/ComfyUI/venv/bin/python main.py --listen 0.0.0.0 --port 8188";
+        Restart = "on-failure";
+        RestartSec = 5;
+      };
+      Install.WantedBy = ["default.target"];
+    };
     custom.programs.pi = {
       enable = true;
       generateModelsJson = true;
