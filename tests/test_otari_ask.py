@@ -24,7 +24,7 @@ FAKE_CLAUDE = textwrap.dedent("""\
     import json, os, sys, time
     # The worker's env is minimal, so setup comes from a file.
     cfg = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fake.json")))
-    keep = ("ANTHROPIC_", "CLAUDE_CODE_", "HERDR_", "DEEPSEEK_", "OTARI_")
+    keep = ("ANTHROPIC_", "CLAUDE_CODE_", "HERDR_", "DEEPSEEK_", "OTARI_", "MAX_THINKING_")
     with open(cfg["FAKE_CLAUDE_LOG"], "a") as f:
         f.write(json.dumps({"argv": sys.argv[1:], "cwd": os.getcwd(), "home": os.environ.get("HOME"),
                             "env": {k: v for k, v in os.environ.items() if k.startswith(keep)}}) + "\\n")
@@ -54,6 +54,14 @@ ANSWER = {"type": "assistant", "message": {"id": "m2", "content": [
 RESULT = {"type": "result", "subtype": "success", "is_error": False, "num_turns": 7,
           "result": "No premium gate remains.", "session_id": "sess-1"}
 THINKING = {"type": "system", "subtype": "thinking_tokens", "estimated_tokens": 840}
+THOUGHT = {"type": "assistant", "message": {"id": "m3", "content": [{"type": "thinking", "thinking": "x" * 4000}]}}
+
+
+def delta(fresh: int, cached: int, host: str) -> dict:
+    """One request's usage, as Otari streams it."""
+    return {"type": "stream_event", "event": {"type": "message_delta", "usage": {
+        "input_tokens": fresh, "cache_read_input_tokens": cached, "output_tokens": 10,
+        "cost_usd": "0.001", "pricing_source": host}}}
 OK = stream(INIT, TOOL, DELTA, TEXT_DELTA, TEXT_DELTA_2, ANSWER, RESULT)
 
 
@@ -191,6 +199,39 @@ class TestOtariAsk(unittest.TestCase):
         env = self.last_call()["env"]
         self.assertEqual(env["ANTHROPIC_MODEL"], "deepseek/deepseek-v4-pro")
         self.assertEqual(env["CLAUDE_CODE_SUBAGENT_MODEL"], "deepseek/deepseek-v4-pro")
+
+    def test_effort_defaults_to_low(self):
+        self.first()
+        call = self.last_call()
+        self.assertEqual(call["argv"][call["argv"].index("--effort") + 1], "low")
+        self.assertNotIn("MAX_THINKING_TOKENS", call["env"])
+
+    def test_effort_flag_reaches_claude(self):
+        self.first("--effort", "high")
+        argv = self.last_call()["argv"]
+        self.assertEqual(argv[argv.index("--effort") + 1], "high")
+
+    def test_effort_off_drops_thinking(self):
+        self.first("--effort", "off")
+        call = self.last_call()
+        self.assertNotIn("--effort", call["argv"])
+        self.assertEqual(call["env"]["MAX_THINKING_TOKENS"], "0")
+
+    def test_done_line_shows_cache_hosts_and_thinking(self):
+        out = self.first(FAKE_CLAUDE_OUT=stream(
+            INIT, delta(1000, 0, "deployment"), THOUGHT, delta(100, 9000, "organization"),
+            delta(100, 9000, "organization"), ANSWER, RESULT))
+        line = "94% cached, deployment 1, organization 2, 1 host switch · ~1k thinking"
+        self.assertIn(line, out.stdout)
+        self.assertIn(line, (self.cache / "inv-1.log").read_text())
+
+    def test_a_cold_cache_alerts(self):
+        out = self.first(FAKE_CLAUDE_OUT=stream(INIT, *[delta(5000, 5000, "organization")] * 10, ANSWER, RESULT))
+        self.assertIn("! only 50% of input was cached", out.stdout)
+
+    def test_a_short_run_never_alerts_on_cache(self):
+        out = self.first(FAKE_CLAUDE_OUT=stream(INIT, delta(5000, 0, "organization"), ANSWER, RESULT))
+        self.assertNotIn("cached; see", out.stdout)
 
     def test_prints_the_answer_otari_cost_and_follow_up(self):
         out = self.first()
