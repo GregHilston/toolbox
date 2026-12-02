@@ -295,6 +295,8 @@ alias docker-clear-networks="docker-clear-networks.sh"
 alias localclaude="localclaude.sh"
 alias difit="difit.sh"
 alias gpr="git-pr.sh"
+alias forecast='jira-forecast.py @$HOME/Git/notes/llm/forecast/q4.args'
+alias forecast-diff='jira-forecast.py --diff $HOME/Git/notes/llm/forecast/snapshots'
 
 # Claude Code in Docker with shared host auth and session history
 # Bind-mounts the real ~/.claude (no named volume) and mounts ~/Git at its
