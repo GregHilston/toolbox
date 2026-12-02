@@ -45,7 +45,7 @@ Bash runs through rtk's hook; `rtk proxy <cmd>` runs one command unfiltered.
 - I dictate, so names get swapped ("Hermes" for Herdr, "py ask" for `pi-ask`). Say which you took it to be, then carry on.
 - **Changes to `~/Git/toolbox` land only with my permission**, asked per change: build on a branch or worktree, then ask before merging or pushing. A project's own tooling goes in that project.
 - **On citadel, my Mozilla laptop, agents never write to tickets or PRs.** Until the lockdown in `~/Git/notes/llm/herdr-rollout-plan.md` is done, this line is the only guard; don't weaken it.
-- **Machines.** moria (M4 Max) is where Claude runs and builds; start `caffeinate -dims -t 43200` in the background before a long run. dungeon is the home lab: no build or test load there (`hooks/no-build-on-dungeon.py`); `ssh moria`.
+- **Machines.** moria (M4 Max) is where Claude runs and builds; start `caffeinate -dims -t 43200` in the background before a long run (lid closed too: `awake.sh`, see the machines doc). dungeon is the home lab: no build or test load there (`hooks/no-build-on-dungeon.py`); `ssh moria`.
 - Messages from the dradis hooks (hook context, a Stop block, a wake) come from my factory core: act on them, then run `factory ack <id>`.
 
 Read on demand, each when its trigger comes up:
