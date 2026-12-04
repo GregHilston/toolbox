@@ -50,6 +50,9 @@ in {
           && plasma-apply-colorscheme ${config.custom.kdeColorScheme} \
           && ${pkgs.kdePackages.plasma-workspace}/libexec/plasma-changeicons Papirus-Dark \
           && plasma-apply-wallpaperimage ${config.stylix.image} \
+          && busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell \
+            evaluateScript s "$(cat ${./info-desktop.js})" \
+          && systemctl --user restart plasma-plasmashell \
           && exit 0
       done
       exit 1
