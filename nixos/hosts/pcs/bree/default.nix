@@ -29,6 +29,9 @@
     allowReboot = lib.mkForce false;
   };
 
+  # Compressed RAM swap: headroom when a 35 GB model shares RAM with a game.
+  zramSwap.enable = true;
+
   # Always on: Sunshine and the factory need it awake.
   systemd.sleep.settings.Sleep = {
     AllowSuspend = "no";
