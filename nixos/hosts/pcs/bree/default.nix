@@ -75,6 +75,7 @@
     gamemode.enable = true;
     gamescope.enable = true;
     gpu-screen-recorder.enable = true;
+    kdeconnect.enable = true;
   };
 
   services = {
