@@ -27,6 +27,14 @@
     allowReboot = lib.mkForce false;
   };
 
+  # Always on: Sunshine and the factory need it awake.
+  systemd.sleep.settings.Sleep = {
+    AllowSuspend = "no";
+    AllowHibernation = "no";
+    AllowHybridSleep = "no";
+    AllowSuspendThenHibernate = "no";
+  };
+
   hardware = {
     graphics = {
       enable = true;
