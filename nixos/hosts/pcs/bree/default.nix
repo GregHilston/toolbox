@@ -9,6 +9,7 @@
     inputs.disko.nixosModules.disko
     ./disko.nix
     ./hardware-configuration.nix
+    ./llm.nix
     ../../../modules/common
   ];
 
