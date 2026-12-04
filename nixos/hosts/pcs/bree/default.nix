@@ -1,4 +1,5 @@
 {
+  config,
   inputs,
   lib,
   pkgs,
@@ -43,6 +44,8 @@
       extraPackages = [pkgs.nvidia-vaapi-driver];
     };
     nvidia = {
+      # Newest non-beta branch, not the older production one.
+      package = config.boot.kernelPackages.nvidiaPackages.latest;
       open = true;
       modesetting.enable = true;
       powerManagement.enable = true;
