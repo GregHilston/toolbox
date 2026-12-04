@@ -33,6 +33,11 @@ in {
 
     powerdevil.AC.autoSuspend.action = "nothing";
 
+    fonts.fixedWidth = {
+      family = config.stylix.fonts.monospace.name;
+      pointSize = config.stylix.fonts.sizes.terminal;
+    };
+
     # Game libraries would keep Baloo busy mid-game.
     configFile.baloofilerc.General = {
       "only basic indexing" = true;
