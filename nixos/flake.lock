@@ -481,6 +481,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-llama": {
+      "locked": {
+        "lastModified": 1796424635,
+        "narHash": "sha256-4T+ZwzZJ+fXdmJ9mjHIxpJuKZ6SdeQbdk00NLVfShSs=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "b237391bcbfec7267cfbe0f63d810ad56d7e2665",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "master",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixpkgs_2": {
       "locked": {
         "lastModified": 1789546076,
@@ -624,6 +640,7 @@
         "nixos-hardware": "nixos-hardware",
         "nixos-wsl": "nixos-wsl",
         "nixpkgs": "nixpkgs_4",
+        "nixpkgs-llama": "nixpkgs-llama",
         "nur": "nur",
         "plasma-manager": "plasma-manager",
         "stylix": "stylix",

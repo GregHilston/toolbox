@@ -4,6 +4,9 @@
   inputs = {
     # Nixpkgs
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    # llama.cpp only: Qwen4 needs llama.cpp >= 1.1.1 (2026-12-04), which
+    # reached master before nixos-unstable. Drop once nixpkgs catches up.
+    nixpkgs-llama.url = "github:nixos/nixpkgs/master";
     nixos-wsl.url = "github:nix-community/NixOS-WSL/main";
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
     # Use the full default set (includes Darwin)
