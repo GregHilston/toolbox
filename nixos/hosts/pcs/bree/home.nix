@@ -27,6 +27,15 @@ in {
 
     configFile.kdeglobals.KDE.AnimationDurationFactor = 0;
 
+    # Game libraries would keep Baloo busy mid-game.
+    configFile.baloofilerc.General = {
+      "only basic indexing" = true;
+      "exclude folders" = {
+        value = "$HOME/.local/share/Steam/,$HOME/.cache/,$HOME/.local/share/docker/";
+        shellExpand = true;
+      };
+    };
+
     # Runs before KWin accepts clients; retry, don't crash.
     startup.startupScript.darkTheme.text = ''
       for _ in 1 2 3 4 5 6 7 8 9 10; do
