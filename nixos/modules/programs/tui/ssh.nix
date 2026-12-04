@@ -28,7 +28,7 @@
     ${name} = common // {HostName = h.lan;};
     "${name}ts" = common // {HostName = "${name}.${tailnet}";};
   };
-  mesh = lib.mergeAttrsList (map meshHost ["moria" "dungeon" "citadel" "foundation"]);
+  mesh = lib.mergeAttrsList (map meshHost ["moria" "dungeon" "citadel" "foundation" "bree"]);
 in {
   programs.ssh = {
     enable = true;
