@@ -27,14 +27,13 @@ in {
 
     configFile.kdeglobals.KDE.AnimationDurationFactor = 0;
 
-    workspace.lookAndFeel = "org.kde.breezedark.desktop";
-
-    # plasma-manager can't declare monitors (its issue #172).
-    startup.startupScript.monitors.text = ''
-      kscreen-doctor \
-        output.DP-3.mode.1920x1080@144 output.DP-3.rotation.left output.DP-3.position.0,0 \
-        output.DP-1.mode.2560x1440@144 output.DP-1.position.1080,0 output.DP-1.primary \
-        output.DP-2.mode.1920x1080@144 output.DP-2.rotation.right output.DP-2.position.3640,0
+    # Runs before KWin accepts clients; retry, don't crash.
+    startup.startupScript.darkTheme.text = ''
+      for _ in 1 2 3 4 5 6 7 8 9 10; do
+        sleep 3
+        plasma-apply-lookandfeel -a org.kde.breezedark.desktop && exit 0
+      done
+      exit 1
     '';
 
     kwin.virtualDesktops = {
