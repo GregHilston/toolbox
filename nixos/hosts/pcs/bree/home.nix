@@ -45,6 +45,9 @@ in {
 
     shortcuts = {
       "services/org.kde.krunner.desktop"._launch = "Alt+Space";
+      # Plasma's defaults steal Meta+L and Meta+1..9.
+      ksmserver."Lock Session" = "Screensaver";
+      plasmashell = perDesktop (n: lib.nameValuePair "activate task manager entry ${toString n}" "none");
       kwin =
         {
           "Window Fullscreen" = "Meta+F";
