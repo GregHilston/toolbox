@@ -22,6 +22,8 @@ in {
   programs.plasma = {
     enable = true;
 
+    workspace.lookAndFeel = "org.kde.breezedark.desktop";
+
     kwin.virtualDesktops = {
       number = 9;
       rows = 1;

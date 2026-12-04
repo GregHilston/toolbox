@@ -61,6 +61,8 @@
   };
 
   services = {
+    openssh.enable = true;
+
     sunshine = {
       enable = true;
       autoStart = true;
