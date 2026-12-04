@@ -81,7 +81,8 @@ in {
           IdentitiesOnly = true;
         };
         "*" = {
-          IdentityFile = "~/.ssh/id_rsa";
+          # bree has only an ed25519 key; missing files are skipped.
+          IdentityFile = ["~/.ssh/id_rsa" "~/.ssh/id_ed25519"];
         };
       };
   };
