@@ -40,10 +40,9 @@
     flake-utils.url = "github:numtide/flake-utils";
     # 2. Override the flake-utils default to your version
     flake-utils.inputs.systems.follows = "systems";
-    claude-desktop.url = "github:k3d3/claude-desktop-linux-flake";
-    # Do NOT follow our nixpkgs — claude-desktop uses nodePackages.asar which was
-    # removed from nixpkgs-unstable on 2026-03-03. Let it use its own pinned nixpkgs.
-    claude-desktop.inputs.flake-utils.follows = "flake-utils";
+    # Repackages Anthropic's official Linux .deb.
+    claude-desktop.url = "github:aaddrick/claude-desktop-debian";
+    claude-desktop.inputs.nixpkgs.follows = "nixpkgs";
 
     # crit: browser review of agent plans and diffs (not in nixpkgs)
     crit.url = "github:tomasz-tomczyk/crit";
