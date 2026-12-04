@@ -30,6 +30,8 @@ in {
 
     configFile.kdeglobals.KDE.AnimationDurationFactor = 0;
 
+    powerdevil.AC.autoSuspend.action = "nothing";
+
     # Game libraries would keep Baloo busy mid-game.
     configFile.baloofilerc.General = {
       "only basic indexing" = true;
