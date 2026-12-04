@@ -35,6 +35,13 @@
   # Dedupe the store; the 250 GB disk also holds games and models.
   nix.optimise.automatic = true;
 
+  # CUDA builds (llama.cpp, Sunshine) aren't on cache.nixos.org.
+  # Key from https://wiki.nixos.org/wiki/CUDA.
+  nix.settings = {
+    extra-substituters = ["https://cache.nixos-cuda.org"];
+    extra-trusted-public-keys = ["cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="];
+  };
+
   # Always on: Sunshine and the factory need it awake.
   systemd.sleep.settings.Sleep = {
     AllowSuspend = "no";
