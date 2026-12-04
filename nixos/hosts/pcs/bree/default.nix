@@ -19,7 +19,11 @@
   custom.desktop.enable = true;
 
   boot.loader = {
-    systemd-boot.enable = true;
+    systemd-boot = {
+      enable = true;
+      # Each NVIDIA generation's kernel and initrd land on the 1 GB ESP.
+      configurationLimit = 20;
+    };
     efi.canTouchEfiVariables = true;
   };
 
