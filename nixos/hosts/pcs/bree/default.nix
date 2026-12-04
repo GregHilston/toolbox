@@ -39,6 +39,7 @@
     graphics = {
       enable = true;
       enable32Bit = true;
+      extraPackages = [pkgs.nvidia-vaapi-driver];
     };
     nvidia = {
       open = true;
@@ -53,6 +54,13 @@
     };
   };
   services.xserver.videoDrivers = ["nvidia"];
+
+  # VA-API on NVIDIA needs the direct backend.
+  environment.sessionVariables = {
+    LIBVA_DRIVER_NAME = "nvidia";
+    NVD_BACKEND = "direct";
+    MOZ_DISABLE_RDD_SANDBOX = "1";
+  };
   boot.kernelParams = ["nvidia.NVreg_TemporaryFilePath=/var/tmp"];
 
   programs = {
@@ -102,6 +110,7 @@
   users.users.${vars.user.name}.extraGroups = ["uinput"];
 
   environment.systemPackages = with pkgs; [
+    libva-utils
     headsetcontrol
     mangohud
     streamcontroller
