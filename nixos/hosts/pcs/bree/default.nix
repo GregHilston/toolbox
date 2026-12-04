@@ -66,6 +66,8 @@
       open = true;
       modesetting.enable = true;
       powerManagement.enable = true;
+      # Keeps the GPU initialised for the headless llama-cpp service.
+      nvidiaPersistenced = true;
     };
     nvidia-container-toolkit.enable = true;
     bluetooth = {
