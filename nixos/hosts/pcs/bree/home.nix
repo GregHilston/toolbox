@@ -11,6 +11,7 @@ in {
   imports = [./kde-colors.nix];
 
   home.packages = with pkgs; [
+    papirus-icon-theme
     vesktop
     fsearch
   ];
@@ -46,7 +47,9 @@ in {
       for _ in 1 2 3 4 5 6 7 8 9 10; do
         sleep 3
         plasma-apply-lookandfeel -a org.kde.breezedark.desktop \
-          && plasma-apply-colorscheme ${config.custom.kdeColorScheme} && exit 0
+          && plasma-apply-colorscheme ${config.custom.kdeColorScheme} \
+          && ${pkgs.kdePackages.plasma-workspace}/libexec/plasma-changeicons Papirus-Dark \
+          && exit 0
       done
       exit 1
     '';
