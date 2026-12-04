@@ -17,12 +17,25 @@ in {
 
   stylix.targets.kde.enable = lib.mkForce false;
 
+  # A read-only kdeglobals blocks plasma-manager's writes.
+  xdg.configFile."kdeglobals".enable = lib.mkForce false;
+
   xdg.dataFile."kwin/scripts/krohnkite".source = krohnkite;
 
   programs.plasma = {
     enable = true;
 
+    configFile.kdeglobals.KDE.AnimationDurationFactor = 0;
+
     workspace.lookAndFeel = "org.kde.breezedark.desktop";
+
+    # plasma-manager can't declare monitors (its issue #172).
+    startup.startupScript.monitors.text = ''
+      kscreen-doctor \
+        output.DP-3.mode.1920x1080@144 output.DP-3.rotation.left output.DP-3.position.0,0 \
+        output.DP-1.mode.2560x1440@144 output.DP-1.position.1080,0 output.DP-1.primary \
+        output.DP-2.mode.1920x1080@144 output.DP-2.rotation.right output.DP-2.position.3640,0
+    '';
 
     kwin.virtualDesktops = {
       number = 9;
