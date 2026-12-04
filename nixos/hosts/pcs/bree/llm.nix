@@ -14,9 +14,8 @@
       alias = "qwen36-35b-a3b";
       jinja = true;
       ctx-size = 65536;
-      n-gpu-layers = 99;
-      # Lower until it runs out of VRAM, then add 2.
-      n-cpu-moe = 30;
+      # GPU layers and CPU experts left unset: --fit sizes them.
+      load-mode = "none";
       flash-attn = "on";
       cache-type-k = "q8_0";
       cache-type-v = "q8_0";
