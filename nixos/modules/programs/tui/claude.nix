@@ -96,6 +96,8 @@ in {
       [ -x "$c" ] && claude="$c" && break
     done
     installed="${claudeDir}/plugins/installed_plugins.json"
+    # Marketplaces are git clones; activation PATH lacks git.
+    export PATH="${pkgs.git}/bin:$PATH"
     if [ -n "$claude" ]; then
       ${lib.concatMapStrings (p: ''
         if ! ${pkgs.jq}/bin/jq -e '.plugins["${p.id}"]' "$installed" >/dev/null 2>&1; then
