@@ -115,6 +115,12 @@ in {
       extraModules = [nixos-hardware.nixosModules.lenovo-thinkpad-t420];
     };
 
+    # Gaming PC (NVIDIA, Sunshine); disko owns its disk layout.
+    bree = mkNixos {
+      system = "x86_64-linux";
+      modulePath = ../hosts/pcs/bree;
+    };
+
     home-lab = mkNixos {
       system = "x86_64-linux";
       modulePath = ../hosts/vms/home-lab;

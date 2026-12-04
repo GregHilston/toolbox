@@ -37,7 +37,7 @@ and `curl -s localhost:8000/health` for what oMLX thinks its ceiling is.
 
 `just list-hosts`. Three are Darwin (**moria** M4 Max/oMLX server, **dungeon** M3 Pro
 headless Docker server, **citadel** M5 Pro work laptop) and take `just dt`/`dr`;
-the rest are NixOS and take `just ft`/`fr`. **mines** is a NixOS guest on moria — not
+the rest are NixOS and take `just ft`/`fr`. **bree** is the NVIDIA gaming PC (disko, plasma-manager). **mines** is a NixOS guest on moria — not
 a Darwin host. **rohan** is a console-only writerdeck that skips the workstation layer.
 
 ## Home-manager profiles: three layers, pick the lowest one that fits
@@ -85,7 +85,7 @@ desktop stack (xserver/sddm/plasma6/pipewire/1Password GUI) and the GUI home pac
 in `modules/home/default.nix`, which reads it back with
 `osConfig.custom.desktop.enable`. One switch, so the two halves can't disagree.
 
-- **GUI host** (isengard, mines): sets `custom.desktop.enable = true`.
+- **GUI host** (isengard, mines, bree): sets `custom.desktop.enable = true`.
 - **Headless host** (foundation, home-lab): sets nothing — no desktop, no GUI
   packages, no per-service `mkForce` overrides needed.
 
@@ -110,7 +110,7 @@ declared in two places by platform, with truly-shared CLI tools hoisted into
 - **NixOS GUI:** the `enableGui` block in `modules/home/default.nix` (a local binding
   reading `osConfig.custom.desktop.enable`), or a managed `programs.*` module under
   `modules/programs/gui/` — currently `firefox`, `ghostty`, `vscode`, which get stylix
-  theming for free. GUI apps reach every `enableGui` NixOS host (mines + isengard), so add
+  theming for free. GUI apps reach every `enableGui` NixOS host (mines + isengard + bree), so add
   there rather than per-host unless you want just one.
 
 **aarch64 caveat:** mines is aarch64-linux. Several proprietary GUI apps (slack, spotify,

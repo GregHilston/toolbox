@@ -1,0 +1,108 @@
+{
+  inputs,
+  lib,
+  pkgs,
+  vars,
+  ...
+}: {
+  imports = [
+    inputs.disko.nixosModules.disko
+    ./disko.nix
+    ./hardware-configuration.nix
+    ../../../modules/common
+  ];
+
+  networking.hostName = "bree";
+
+  custom.desktop.enable = true;
+
+  boot.loader = {
+    systemd-boot.enable = true;
+    efi.canTouchEfiVariables = true;
+  };
+
+  # A live NVIDIA driver swap breaks the session until reboot.
+  system.autoUpgrade = {
+    operation = "boot";
+    allowReboot = lib.mkForce false;
+  };
+
+  hardware = {
+    graphics = {
+      enable = true;
+      enable32Bit = true;
+    };
+    nvidia = {
+      open = true;
+      modesetting.enable = true;
+      powerManagement.enable = true;
+    };
+    nvidia-container-toolkit.enable = true;
+    bluetooth = {
+      enable = true;
+      powerOnBoot = true;
+      settings.General.Experimental = true;
+    };
+  };
+  services.xserver.videoDrivers = ["nvidia"];
+  boot.kernelParams = ["nvidia.NVreg_TemporaryFilePath=/var/tmp"];
+
+  programs = {
+    steam = {
+      enable = true;
+      remotePlay.openFirewall = true;
+      extest.enable = true;
+      extraCompatPackages = [pkgs.proton-ge-bin];
+      gamescopeSession.enable = true;
+    };
+    gamemode.enable = true;
+    gamescope.enable = true;
+    gpu-screen-recorder.enable = true;
+  };
+
+  services = {
+    sunshine = {
+      enable = true;
+      autoStart = true;
+      openFirewall = true;
+      capSysAdmin = false;
+      package = pkgs.sunshine.override {cudaSupport = true;};
+      settings = {
+        capture = "kwin";
+        encoder = "nvenc";
+      };
+    };
+
+    # Sunshine cannot stream a locked screen.
+    displayManager.autoLogin = {
+      enable = true;
+      user = vars.user.name;
+    };
+
+    lact.enable = true;
+    udev.packages = [pkgs.streamcontroller pkgs.headsetcontrol];
+
+    pipewire.wireplumber.extraConfig.bluetoothEnhancements."monitor.bluez.properties" = {
+      "bluez5.enable-msbc" = true;
+      "bluez5.enable-sbc-xq" = true;
+      "bluez5.codecs" = ["sbc" "sbc_xq" "aac"];
+    };
+  };
+
+  users.users.${vars.user.name}.extraGroups = ["uinput"];
+
+  environment.systemPackages = with pkgs; [
+    headsetcontrol
+    mangohud
+    streamcontroller
+    kdotool
+    qpwgraph
+    pavucontrol
+    gpu-screen-recorder-gtk
+  ];
+
+  home-manager = {
+    sharedModules = [inputs.plasma-manager.homeModules.plasma-manager];
+    users.${vars.user.name} = import ./home.nix;
+  };
+}
