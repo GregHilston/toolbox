@@ -22,6 +22,7 @@ repo=${repo##*/}
 case ${DRADIS_HOST:-${HOSTNAME%%.*}} in
   moria) prefix=moriats/ ;;
   foundation) prefix=foundationts/ ;;
+  bree) prefix=breets/ ;;
   *) prefix= ;;
 esac
 terminal=
