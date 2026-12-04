@@ -81,7 +81,8 @@ in {
   # edit shell rc files when ~/.local/bin is already on PATH (verified), so it
   # won't dirty the stow-managed ~/.zshrc.
   home.activation.claudeCodeInstall = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    if [ ! -x "${claudeBin}" ] && ! command -v claude >/dev/null 2>&1; then
+    # Activation PATH hides the nixpkgs claude on NixOS.
+    if [ ! -x "${claudeBin}" ] && [ ! -x "/etc/profiles/per-user/$USER/bin/claude" ] && ! command -v claude >/dev/null 2>&1; then
       echo "Installing Claude Code via native installer (https://claude.ai/install.sh)…"
       ${pkgs.curl}/bin/curl -fsSL https://claude.ai/install.sh | ${pkgs.bash}/bin/bash \
         || echo "WARNING: Claude Code native install failed (offline?). Re-run later: curl -fsSL https://claude.ai/install.sh | bash" >&2
