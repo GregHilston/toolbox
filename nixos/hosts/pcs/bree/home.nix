@@ -12,7 +12,6 @@ in {
 
   home.packages = with pkgs; [
     papirus-icon-theme
-    vesktop
     fsearch
   ];
 
