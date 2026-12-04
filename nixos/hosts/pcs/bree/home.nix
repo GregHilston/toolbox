@@ -49,6 +49,7 @@ in {
         plasma-apply-lookandfeel -a org.kde.breezedark.desktop \
           && plasma-apply-colorscheme ${config.custom.kdeColorScheme} \
           && ${pkgs.kdePackages.plasma-workspace}/libexec/plasma-changeicons Papirus-Dark \
+          && plasma-apply-wallpaperimage ${config.stylix.image} \
           && exit 0
       done
       exit 1
