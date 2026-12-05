@@ -30,7 +30,7 @@ def ensure_corpus():
             open(dst, "w").write(open(f"{std}/{rel}", errors="ignore").read())
 
 
-MODEL = os.environ.get("QMODEL", "/var/cache/llama-cpp/qwen4/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf")
+MODEL = os.environ.get("QMODEL", "/var/lib/llama-models/qwen4/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf")
 PORT = 8081
 URL = f"http://127.0.0.1:{PORT}"
 RUNS = int(os.environ.get("QRUNS", "3"))
