@@ -205,6 +205,9 @@
     mangohud
     streamcontroller
     kdotool
+    nvtopPackages.nvidia
+    nix-tree
+    localsend # LAN enp4s0 is trusted, so no port rule
     qpwgraph
     pavucontrol
     gpu-screen-recorder-gtk
