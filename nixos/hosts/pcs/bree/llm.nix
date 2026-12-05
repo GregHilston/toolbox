@@ -43,13 +43,15 @@ in {
 
       # GPU vs RAM split. Left to llama.cpp's `--fit` (on by default): it sizes
       # GPU layers and moves MoE experts to the CPU until the model fits in free
-      # VRAM with a 1 GB margin. Setting -ngl or --n-cpu-moe by hand turns --fit
-      # off; that is what made the first attempt run out of VRAM.
-      # The engram is read one row per token, so it stays in RAM, never VRAM:
-      override-tensor = "per_layer_token_embd=CPU";
-      # Memory-map the file (Unsloth's advice) so the engram pages in on demand
-      # instead of being copied up front.
+      # VRAM with a 1 GB margin. Setting -ngl, --n-cpu-moe *or* -ot by hand turns
+      # --fit off: Unsloth's `-ot per_layer_token_embd=CPU` did, and the load then
+      # tried to put 22 GB on the GPU (tested on bree 2026-12-04). Measured: --fit
+      # uses ~7.4 GB of the 3080, total VRAM ~9 GB with the desktop.
+      # Memory-map the file and read the engram (per-layer embeddings) lazily,
+      # one row per token, as Unsloth advises: it stays in RAM, and the model
+      # loads in ~5 s.
       load-mode = "mmap";
+      lazy-mode = "on";
 
       # Only 10 of Qwen4's 40 layers use full attention, so the KV cache is
       # small (~1.3 GB at 128k with q8_0): long context is cheap.
@@ -61,9 +63,11 @@ in {
       parallel = 1;
 
       # Multi-token prediction: Qwen4 ships a draft head inside every quant.
-      # Depth 2 was fastest in Unsloth's tests (~1.2-1.4x on GPU).
+      # Unsloth found depth 2 fastest with the whole model on the GPU; with the
+      # experts in RAM, depth 1 won on bree (2026-12-04, 400-token coding prompt):
+      #   no MTP 33.2 tok/s, depth 2 29-36 tok/s (noisy), depth 1 35.8 tok/s.
       spec-type = "draft-mtp";
-      spec-draft-n-max = 2;
+      spec-draft-n-max = 1;
 
       # Chat template from the GGUF; needed for tool calling.
       jinja = true;
