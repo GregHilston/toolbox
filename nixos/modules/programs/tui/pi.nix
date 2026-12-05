@@ -321,7 +321,7 @@ in {
           "${config.home.homeDirectory}/.claude/skills"
           "!${config.home.homeDirectory}/.claude/skills/synced/**"
           # Absolute path: oncall, triage, post-reboot from any cwd.
-          "${config.home.homeDirectory}/Git/home-lab/.claude/skills"
+          "${config.home.homeDirectory}/${vars.paths.homeLab}/.claude/skills"
         ];
 
         # pi-powerline-footer. This file is a read-only /nix/store symlink, so
