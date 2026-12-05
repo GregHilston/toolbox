@@ -205,8 +205,11 @@
     mangohud
     streamcontroller
     kdotool
-    nvtopPackages.nvidia
+    nvtop
     nix-tree
+    duf
+    gping
+    trippy # raw sockets: run `sudo trip`
     localsend # LAN enp4s0 is trusted, so no port rule
     qpwgraph
     pavucontrol

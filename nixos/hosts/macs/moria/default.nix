@@ -79,6 +79,7 @@ in {
       ffmpeg
       nix-tree
       lazydocker
+      duf
     ];
 
     # Feeds paperless's inbox on dungeon (home-lab docs/syncthing.md). Tailscale

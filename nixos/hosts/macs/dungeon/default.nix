@@ -927,7 +927,7 @@ in {
   # bouncing out to the tailnet address and back. Every other host keeps the
   # default in modules/programs/tui/pi.nix.
   home-manager.users.${vars.user.name} = {
-    home.packages = with pkgs; [nix-tree lazydocker];
+    home.packages = with pkgs; [nix-tree lazydocker duf gping trippy];
     custom.programs.pi = {
       searxngBaseUrl = lib.mkForce "http://localhost:8214";
       # RAM is nearly full: the 64k oMLX profile is the fallback.
