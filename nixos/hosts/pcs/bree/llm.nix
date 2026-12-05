@@ -19,11 +19,11 @@ in {
   services.llama-cpp = {
     enable = true;
     package = pkgsLlama.llama-cpp.override {cudaSupport = true;};
-    # LAN trusted; tailnet gets 8080 (below).
-    host = "0.0.0.0";
 
     # Each key becomes a llama-server flag: `ctx-size = 131072` -> `--ctx-size 131072`.
     settings = {
+      # LAN trusted; tailnet gets 8080 (below).
+      host = "0.0.0.0";
       # Fetched by hand: disk lacks room for hf-repo.
       model = "/var/cache/llama-cpp/qwen4/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf";
       alias = "qwen4-35b-a3b";
