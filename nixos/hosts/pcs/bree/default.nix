@@ -134,6 +134,8 @@
       enable = true;
       user = vars.user.name;
     };
+    # Logout re-enters Plasma, so Sunshine returns for Moonlight.
+    displayManager.sddm.settings.Autologin.Relogin = true;
 
     lact.enable = true;
     tailscale.enable = true;
