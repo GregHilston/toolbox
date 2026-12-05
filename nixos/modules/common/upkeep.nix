@@ -12,6 +12,14 @@
     flags = lib.mkDefault ["--all" "--filter" "until=168h"];
   };
 
+  # A build must not die on a full disk; bree sets larger.
+  nix.settings = {
+    min-free = lib.mkDefault (2 * 1024 * 1024 * 1024);
+    max-free = lib.mkDefault (10 * 1024 * 1024 * 1024);
+  };
+
+  nix.optimise.automatic = lib.mkDefault true;
+
   # Old kernels fill a small boot partition.
   boot.loader = {
     systemd-boot.configurationLimit = lib.mkDefault 10;

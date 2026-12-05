@@ -29,13 +29,14 @@
     ${name} = common // {HostName = h.lan;};
     "${name}ts" = common // {HostName = "${name}.${tailnet}";};
   };
-  mesh = lib.mergeAttrsList (map meshHost ["moria" "dungeon" "citadel" "foundation" "bree"]);
-  # Reused sockets and keepalives ride out Wi-Fi blips; bree only.
+  # Dead links drop in 90s instead of hanging a session.
+  mesh = lib.mapAttrs (_: h: h // {ServerAliveInterval = 30;}) (lib.mergeAttrsList (map meshHost ["moria" "dungeon" "citadel" "foundation" "bree"]));
+  # Reused sockets ride out Wi-Fi blips; bree only, since parallel agent
+  # sessions to the Macs would hit sshd's MaxSessions.
   keepAlive = {
     ControlMaster = "auto";
     ControlPath = "~/.ssh/cm-%C";
     ControlPersist = "10m";
-    ServerAliveInterval = 30;
   };
 in {
   programs.ssh = {
