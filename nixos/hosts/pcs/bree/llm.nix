@@ -6,12 +6,10 @@
 # Discussion this follows: https://news.ycombinator.com/item?id=50755448 and
 # https://unsloth.ai/docs/models/qwen4 (Greg's reading list, 2026-12-04).
 #
-# Start/stop by hand (no password, see the polkit rule below):
-#   systemctl start llama-cpp    # OpenAI API at http://127.0.0.1:8080/v1
-#   systemctl stop llama-cpp     # before gaming: frees the VRAM it holds
+# Runs from boot; stops while gamemode is on. By hand, no password:
+#   systemctl start|stop llama-cpp    # OpenAI API at http://127.0.0.1:8080/v1
 {
   inputs,
-  lib,
   pkgs,
   vars,
   ...
@@ -83,8 +81,32 @@ in {
     };
   };
 
-  # Off at boot: a loaded model holds most of the GPU, which games need.
-  systemd.services.llama-cpp.wantedBy = lib.mkForce [];
+  # Games need the VRAM the model holds.
+  programs.gamemode.settings.custom = {
+    start = "${pkgs.systemd}/bin/systemctl stop llama-cpp";
+    end = "${pkgs.systemd}/bin/systemctl start --no-block llama-cpp";
+  };
+
+  # Steam games skip gamemode; catch Steam's reaper.
+  systemd.user.services.steam-gamemode = {
+    description = "Put Steam games in gamemode";
+    wantedBy = ["graphical-session.target"];
+    partOf = ["graphical-session.target"];
+    path = [pkgs.procps pkgs.glib];
+    script = ''
+      seen=" "
+      while sleep 5; do
+        for pid in $(pgrep -f 'ubuntu12_32/reaper SteamLaunch'); do
+          case "$seen" in *" $pid "*) continue ;; esac
+          seen="$seen$pid "
+          # gamemoded forgets dead pids itself.
+          gdbus call --session --dest com.feralinteractive.GameMode \
+            --object-path /com/feralinteractive/GameMode \
+            --method com.feralinteractive.GameMode.RegisterGame "$pid" || true
+        done
+      done
+    '';
+  };
 
   # Lets Greg start/stop it without sudo (and from a Stream Deck button).
   security.polkit.extraConfig = ''
