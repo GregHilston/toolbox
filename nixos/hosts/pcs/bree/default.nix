@@ -10,7 +10,9 @@
     inputs.disko.nixosModules.disko
     ./disko.nix
     ./hardware-configuration.nix
+    ./hyprland.nix
     ./llm.nix
+    ./login-theme.nix
     ./rices.nix
     ./secure-boot.nix
     ./upkeep.nix
@@ -211,6 +213,7 @@
     gping
     trippy # raw sockets: run `sudo trip`
     localsend # LAN enp4s0 is trusted, so no port rule
+    kdePackages.qtstyleplugin-kvantum
     qpwgraph
     pavucontrol
     gpu-screen-recorder-gtk

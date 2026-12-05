@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   osConfig,
   pkgs,
@@ -9,6 +10,19 @@
   krohnkite = pkgs.callPackage ./krohnkite.nix {};
   desktops = lib.range 1 9;
   perDesktop = f: lib.listToAttrs (map f desktops);
+  colors = config.lib.stylix.colors;
+  rgb = n: "${colors."${n}-rgb-r"},${colors."${n}-rgb-g"},${colors."${n}-rgb-b"}";
+  # Base16 to ANSI: 1-6 are red..cyan, 7 the foreground.
+  ansi = [["base00" "base03"] ["base08" "base08"] ["base0B" "base0B"] ["base0A" "base0A"] ["base0D" "base0D"] ["base0E" "base0E"] ["base0C" "base0C"] ["base05" "base07"]];
+  konsoleScheme =
+    {
+      Background.Color = rgb "base00";
+      Foreground.Color = rgb "base05";
+    }
+    // lib.listToAttrs (lib.imap0 (i: p: lib.nameValuePair "Color${toString i}" {Color = rgb (lib.elemAt p 0);}) ansi)
+    // lib.listToAttrs (lib.imap0 (i: p: lib.nameValuePair "Color${toString i}Intense" {Color = rgb (lib.elemAt p 1);}) ansi);
+  tb = rice.titlebar;
+  kw = file: group: key: value: "kwriteconfig6 --file ${file} --group ${group} --key ${key} '${value}'";
   layout = pkgs.writeText "desktop-layout.js" ''
     for (const old of panels()) old.remove();
     let p, t;
@@ -16,7 +30,7 @@
     ${builtins.readFile ./info-desktop.js}
   '';
 in {
-  imports = [./kde-colors.nix];
+  imports = [./kde-colors.nix ./hyprland-home.nix];
 
   home.packages = with pkgs; [
     (
@@ -58,10 +72,70 @@ in {
 
   stylix.targets.kde.enable = lib.mkForce false;
 
-  # A read-only kdeglobals blocks plasma-manager's writes.
-  xdg.configFile."kdeglobals".enable = lib.mkForce false;
-
   xdg.dataFile."kwin/scripts/krohnkite".source = krohnkite;
+
+  # Stylix's own Kvantum templates; its qt target would break Plasma's platform theme.
+  xdg.configFile = {
+    # A read-only kdeglobals blocks plasma-manager's writes.
+    "kdeglobals".enable = lib.mkForce false;
+    "Kvantum/kvantum.kvconfig".text = lib.generators.toINI {} {General.theme = "Base16Kvantum";};
+    "Kvantum/Base16Kvantum/Base16Kvantum.kvconfig".source = colors {
+      template = "${inputs.stylix}/modules/qt/kvconfig.mustache";
+      extension = ".kvconfig";
+    };
+    "Kvantum/Base16Kvantum/Base16Kvantum.svg".source = colors {
+      template = "${inputs.stylix}/modules/qt/kvantum.svg.mustache";
+      extension = ".svg";
+    };
+
+    # LazyVim loads this colorscheme in place of tokyonight.
+    "nvim/lua/plugins/rice.lua".text = ''
+      return {
+        { "RRethy/base16-nvim" },
+        {
+          "LazyVim/LazyVim",
+          opts = {
+            colorscheme = function()
+              require("base16-colorscheme").setup({
+                ${lib.concatMapStringsSep ", " (n: "${n} = '#${colors.${n}}'") ["base00" "base01" "base02" "base03" "base04" "base05" "base06" "base07" "base08" "base09" "base0A" "base0B" "base0C" "base0D" "base0E" "base0F"]}
+              })
+            end,
+          },
+        },
+      }
+    '';
+  };
+
+  # .p10k.zsh sources this when present; Macs have no such file.
+  home.file.".p10k-rice.zsh".text = ''
+    typeset -g POWERLEVEL9K_OS_ICON_FOREGROUND='#${colors.base05}'
+    typeset -g POWERLEVEL9K_DIR_FOREGROUND='#${colors.base0D}'
+    typeset -g POWERLEVEL9K_DIR_SHORTENED_FOREGROUND='#${colors.base04}'
+    typeset -g POWERLEVEL9K_DIR_ANCHOR_FOREGROUND='#${colors.base0C}'
+    typeset -g POWERLEVEL9K_PROMPT_CHAR_OK_{VIINS,VICMD,VIVIS,VIOWR}_FOREGROUND='#${colors.base0B}'
+    typeset -g POWERLEVEL9K_PROMPT_CHAR_ERROR_{VIINS,VICMD,VIVIS,VIOWR}_FOREGROUND='#${colors.base08}'
+    typeset -g POWERLEVEL9K_VCS_CLEAN_FOREGROUND='#${colors.base0B}'
+    typeset -g POWERLEVEL9K_VCS_UNTRACKED_FOREGROUND='#${colors.base0B}'
+    typeset -g POWERLEVEL9K_VCS_MODIFIED_FOREGROUND='#${colors.base0A}'
+    typeset -g POWERLEVEL9K_STATUS_OK_FOREGROUND='#${colors.base0B}'
+    typeset -g POWERLEVEL9K_STATUS_ERROR_FOREGROUND='#${colors.base08}'
+    typeset -g POWERLEVEL9K_COMMAND_EXECUTION_TIME_FOREGROUND='#${colors.base04}'
+    typeset -g POWERLEVEL9K_NIX_SHELL_FOREGROUND='#${colors.base0C}'
+    typeset -g POWERLEVEL9K_DIRENV_FOREGROUND='#${colors.base0A}'
+  '';
+
+  programs.konsole = {
+    enable = true;
+    defaultProfile = "Rice";
+    profiles.Rice = {
+      colorScheme = "Rice";
+      font = {
+        name = config.stylix.fonts.monospace.name;
+        size = config.stylix.fonts.sizes.terminal;
+      };
+    };
+    customColorSchemes.Rice = konsoleScheme;
+  };
 
   programs.plasma = {
     enable = true;
@@ -93,11 +167,21 @@ in {
     startup.startupScript.theme.text = ''
       for _ in 1 2 3 4 5 6 7 8 9 10; do
         sleep 3
-        plasma-apply-lookandfeel -a org.kde.breezedark.desktop \
+        plasma-apply-lookandfeel -a ${rice.laf} \
           && plasma-apply-colorscheme ${config.custom.kdeColorScheme} \
-          && ${pkgs.kdePackages.plasma-workspace}/libexec/plasma-changeicons Papirus-Dark \
+          && ${pkgs.kdePackages.plasma-workspace}/libexec/plasma-changeicons ${rice.icons} \
           && plasma-apply-wallpaperimage ${config.stylix.image} \
           && plasma-apply-cursortheme ${rice.cursor} \
+          && ${kw "kdeglobals" "KDE" "widgetStyle" (
+        if rice.kvantum
+        then "kvantum"
+        else "breeze"
+      )} \
+          && ${kw "kwinrc" "org.kde.kdecoration2" "ButtonsOnLeft" tb.left} \
+          && ${kw "kwinrc" "org.kde.kdecoration2" "ButtonsOnRight" tb.right} \
+          && ${kw "kwinrc" "org.kde.kdecoration2" "BorderSize" tb.border} \
+          && ${kw "kwinrc" "org.kde.kdecoration2" "BorderSizeAuto" "false"} \
+          && busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure \
           && busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell \
             evaluateScript s "$(cat ${layout})" \
           && systemctl --user restart plasma-plasmashell \
