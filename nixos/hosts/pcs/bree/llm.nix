@@ -101,7 +101,7 @@ in {
     script = ''
       seen=" "
       while sleep 5; do
-        for pid in $(pgrep -f 'ubuntu12_32/reaper SteamLaunch'); do
+        for pid in $(pgrep -f '/reaper SteamLaunch AppId='); do
           case "$seen" in *" $pid "*) continue ;; esac
           seen="$seen$pid "
           # gamemoded forgets dead pids itself.
