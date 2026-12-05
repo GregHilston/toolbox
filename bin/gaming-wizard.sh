@@ -206,7 +206,7 @@ run_wizard() {
 
 MODE="${1:-all}"   # 'nixos' skips the Windows stages after the reboot
 TOTAL_STAGES=13
-[[ "$MODE" == nixos ]] && TOTAL_STAGES=11
+[[ "$MODE" == nixos ]] && TOTAL_STAGES=10
 # Nothing here is persisted to .env; stop ask offering a stale .env value.
 ENV_FILE=/dev/null
 LOG="${GAMING_WIZARD_LOG:-$HOME/gaming-wizard-log-$(date +%F).md}"
@@ -261,11 +261,13 @@ note "Works if: the Storage view of F: no longer lists them and I: shows them (a
 record "2 Windows Steam: 33 games F: to I:"
 fi
 
+if [[ "$MODE" != nixos ]]; then
 stage "Reboot into NixOS (bree)"
 step "Shut down Windows fully (Fast Startup is off now), start, and pick NixOS in the boot menu."
-step "There, run: gaming-wizard.sh nixos (same-day log file, appended)."
+step "There, run: gaming-wizard.sh nixos (the Windows log stays on Windows)."
 note "Works if: you're at a Plasma desktop on bree."
 pause "Press Enter once you're on NixOS."
+fi
 
 stage "Part A: a Proton game"
 step "Steam → pick a Windows-only game on a shared library → Play."
@@ -324,7 +326,7 @@ record "A8 Gamemode"
 
 stage "Part A: boot-menu rollback"
 say "This needs a reboot. If you plan to do the BIOS stage, enter the BIOS on this same reboot."
-step "Reboot. At the systemd-boot menu press F8 (or any key) to list generations."
+step "Reboot. Hold Space at power-on for the systemd-boot menu, which lists generations."
 step "Pick the previous generation and boot it."
 peek readlink /run/booted-system
 step "Reboot again into the newest generation when done."
