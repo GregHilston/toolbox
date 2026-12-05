@@ -62,6 +62,17 @@ in {
       # One agent stream at a time; less state memory.
       parallel = 1;
 
+      # Prefill streams the RAM-resident experts over PCIe once per ubatch, so
+      # bigger ubatches prefill faster. Measured on bree 2026-12-05 (8k / 32k
+      # prompts): ub 512 305 / 310 tok/s, ub 4096 1208 / 1209; decode stays
+      # ~34 tok/s. A 4096 draft ubatch made --fit push experts off the GPU
+      # (decode 13 tok/s), so the MTP draft keeps 512. VRAM 9.0 GB with desktop.
+      # Tried and dropped: --fit-target 512, --moe-cache-mib (OOM in prefill
+      # at sizes that help), performance governor, UD-IQ4_XS (+13%, under 15%).
+      batch-size = 4096;
+      ubatch-size = 4096;
+      spec-draft-n-ubatch = 512;
+
       # Multi-token prediction: Qwen4 ships a draft head inside every quant.
       # Unsloth found depth 2 fastest with the whole model on the GPU; with the
       # experts in RAM, depth 1 won on bree (2026-12-04, 400-token coding prompt):
