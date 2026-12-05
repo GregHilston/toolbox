@@ -6,13 +6,15 @@
 """Print the tarball URL of the newest nixos-unstable release at least N days old.
 
 A fresh nixpkgs push gets days to be noticed before the weekly lock takes it.
-Prints nothing when the lock is already newer than that release.
+The URL carries rev and lastModified: a bare release URL locks as 1980.
+Prints nothing when the lock is already at or past that release.
 Usage: delayed-rev.py [--days 3] [--lock flake.lock]
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import urllib.parse
 import urllib.request
@@ -52,14 +54,30 @@ def pick(entries: list[tuple[str, datetime]], cutoff: datetime, prefix: str) -> 
     return max(old, key=lambda e: e[1])
 
 
-def locked_time(lock_json: str) -> datetime:
+def locked(lock_json: str) -> tuple[datetime, str | None]:
     nodes = json.loads(lock_json)["nodes"]
-    node = nodes[nodes["root"]["inputs"]["nixpkgs"]]
-    return datetime.fromtimestamp(node["locked"]["lastModified"], timezone.utc)
+    node = nodes[nodes["root"]["inputs"]["nixpkgs"]]["locked"]
+    return datetime.fromtimestamp(node["lastModified"], timezone.utc), node.get("rev")
+
+
+def release_url(key: str, rev: str, commit_time: datetime) -> str:
+    return f"{RELEASES}{key}/nixexprs.tar.zst?rev={rev}&lastModified={int(commit_time.timestamp())}"
 
 
 def get(url: str, method: str = "GET"):
     return urllib.request.urlopen(urllib.request.Request(url, method=method), timeout=30)
+
+
+def release_rev(key: str) -> str:
+    return get(f"{RELEASES}{key}/git-revision").read().decode().strip()
+
+
+def commit_time(rev: str) -> datetime:
+    req = urllib.request.Request(f"https://api.github.com/repos/NixOS/nixpkgs/commits/{rev}")
+    if token := os.environ.get("GH_TOKEN"):
+        req.add_header("Authorization", f"Bearer {token}")
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return parse_date(json.load(resp)["commit"]["committer"]["date"])
 
 
 def list_all(prefix: str) -> list[tuple[str, datetime]]:
@@ -80,12 +98,14 @@ def main() -> None:
     prefix = release_prefix(get(CHANNEL, "HEAD").geturl())
     key, date = pick(list_all(prefix), cutoff, prefix)
     print(f"{key} modified {date:%Y-%m-%dT%H:%M:%SZ} (cutoff {cutoff:%Y-%m-%dT%H:%M:%SZ})", file=sys.stderr)
+    rev = release_rev(key)
+    when = commit_time(rev)
     with open(args.lock) as f:
-        locked = locked_time(f.read())
-    if locked >= date:
-        print(f"lock ({locked:%Y-%m-%dT%H:%M:%SZ}) is not older than that release: no pin", file=sys.stderr)
+        lock_time, lock_rev = locked(f.read())
+    if lock_rev == rev or lock_time >= when:
+        print(f"lock ({lock_time:%Y-%m-%dT%H:%M:%SZ}) is at or past that release: no pin", file=sys.stderr)
         return
-    print(f"{RELEASES}{key}/nixexprs.tar.zst")
+    print(release_url(key, rev, when))
 
 
 if __name__ == "__main__":

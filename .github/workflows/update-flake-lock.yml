@@ -26,6 +26,8 @@ jobs:
       - name: Pin nixpkgs to a 3-day-old release
         id: pin
         working-directory: nixos
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           url=$(python3 scripts/delayed-rev.py --days 3)
           if [ -n "$url" ]; then
