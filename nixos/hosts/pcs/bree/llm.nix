@@ -94,6 +94,12 @@ in {
     };
   };
 
+  # gamemode start/stop bursts tripped the default 5-in-10s.
+  systemd.services.llama-cpp.unitConfig = {
+    StartLimitIntervalSec = 60;
+    StartLimitBurst = 30;
+  };
+
   # The LiteLLM gateway on dungeon calls it.
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [8080];
 
