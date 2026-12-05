@@ -10,7 +10,6 @@
     inputs.disko.nixosModules.disko
     ./disko.nix
     ./hardware-configuration.nix
-    ./keyd-mac.nix
     ./llm.nix
     ./rices.nix
     ./upkeep.nix
