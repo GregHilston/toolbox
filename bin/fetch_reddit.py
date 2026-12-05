@@ -19,6 +19,7 @@ import html
 import http.client
 import json
 import re
+import sys
 import time
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -257,14 +258,23 @@ PERIOD_SECONDS = {"hour": 3600, "day": 86400, "week": 7 * 86400, "month": 30 * 8
 
 def _arctic(path: str, **params: object) -> list:
     url = f"{ARCTIC}{path}?{urlencode({k: v for k, v in params.items() if v != ''})}"
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": USER_AGENT}), timeout=30) as resp:
-            body = json.loads(resp.read().decode("utf-8", "replace"))
-    except (OSError, http.client.HTTPException, ValueError) as e:
-        raise RedditError(f"Arctic Shift {path} failed: {e!r}") from e
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": USER_AGENT}), timeout=30) as resp:
+                body = json.loads(resp.read().decode("utf-8", "replace"))
+        except (OSError, http.client.HTTPException, ValueError) as e:
+            raise RedditError(f"Arctic Shift {path} failed: {e!r}") from e
+        if attempt == 0 and "Timeout" in str(body.get("error")):
+            time.sleep(5)
+            continue
+        break
     if body.get("data") is None:
         raise RedditError(f"Arctic Shift {path}: {body.get('error')}")
     return body["data"]
+
+
+def _announce_fallback() -> None:
+    print("reddit blocked; using Arctic Shift archive (data lags)", file=sys.stderr)
 
 
 def _iso(utc: float) -> str:
@@ -288,7 +298,7 @@ def _arctic_post(p: dict) -> Post:
 def _arctic_search(query: str, subreddit: str, sort: str, period: str, limit: int) -> list[Post]:
     after = _iso(time.time() - PERIOD_SECONDS[period])[:19] if period in PERIOD_SECONDS else ""
     posts = [_arctic_post(p) for p in _arctic("/posts/search", query=query, subreddit=subreddit, after=after, limit=100, sort="desc")]
-    key = {"top": lambda p: p.score or 0, "comments": lambda p: p.comments or 0}.get(sort)
+    key = (lambda p: p.comments or 0) if sort in ("top", "comments") else None
     return sorted(posts, key=key, reverse=True)[:limit] if key else posts[:limit]
 
 
@@ -315,8 +325,12 @@ def _arctic_comments(nodes: list, depth: int = 0) -> list[Comment]:
 
 def _arctic_thread(post_id: str, subreddit: str, limit: int) -> tuple[Post, list[Comment]]:
     found = _arctic("/posts/ids", ids=post_id)
-    post = _arctic_post(found[0]) if found else Post(post_id, subreddit, "", f"{BASE}/r/{subreddit}/comments/{post_id}/")
-    time.sleep(1)
+    post = (
+        _arctic_post(found[0])
+        if found
+        else Post(post_id, subreddit, "", f"{BASE}/r/{subreddit}/comments/{post_id}/", body="(post text unavailable: not in Arctic Shift)")
+    )
+    time.sleep(3)
     return post, _arctic_comments(_arctic("/comments/tree", link_id=post_id, limit=200))[:limit]
 
 
@@ -326,10 +340,16 @@ def _arctic_thread(post_id: str, subreddit: str, limit: int) -> tuple[Post, list
 
 
 def search(query: str, subreddit: str = "", sort: str = "relevance", period: str = "all", limit: int = 25) -> list[Post]:
-    """Up to `limit` posts matching `query`, optionally within one subreddit."""
+    """Up to `limit` posts matching `query`, optionally within one subreddit.
+
+    The Arctic Shift fallback needs a subreddit and ranks the newest 100 matches.
+    """
     try:
         return _reddit_search(query, subreddit, sort, period, limit)
     except Blocked:
+        if not subreddit:
+            raise  # Arctic rejects a query with no subreddit
+        _announce_fallback()
         return _arctic_search(query, subreddit, sort, period, limit)
 
 
@@ -353,11 +373,12 @@ def fetch_thread(post_id: str, subreddit: str, limit: int = 25, comment_id: str 
     """The post and up to `limit` comments, top-voted first.
 
     With `comment_id`, that comment's chain comes first. Branches Reddit folds
-    behind "more replies" are not expanded.
+    behind "more replies" are not expanded. The Arctic Shift fallback ignores `comment_id`.
     """
     try:
         return _reddit_thread(post_id, subreddit, limit, comment_id)
     except Blocked:
+        _announce_fallback()
         return _arctic_thread(post_id, subreddit, limit)
 
 
