@@ -244,3 +244,15 @@ systemctl start llama-cpp
 **Revert.** Revert #233 and move the files back.
 
 **Sources.** https://unsloth.ai/docs/models/qwen4
+
+## nix-fast-build for local eval (`just eval-fast`) (#238)
+
+**What.** `just eval-fast` evaluates every host with nix-fast-build: four eval workers per flake output, NixOS and Darwin as two sequential calls.
+
+**Why.** Quick local checks. It doesn't gate on evaluation warnings the way eval-hosts.sh does, so CI keeps `nixos/scripts/eval-hosts.sh`.
+
+**Timings.** Measured on moria 2026-12-05, warm: `just eval-fast` 46 s vs `nixos/scripts/eval-hosts.sh` 114-126 s.
+
+**Revert.** Delete the `eval-fast` recipe.
+
+**Sources.** https://github.com/Mic92/nix-fast-build
