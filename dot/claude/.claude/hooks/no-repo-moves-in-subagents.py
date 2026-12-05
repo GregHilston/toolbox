@@ -78,7 +78,9 @@ def _simple(words, cwd):
     if name in SHELLS | {"eval"}:
         for i, arg in enumerate(args):
             if name == "eval" or (arg.startswith("-") and "c" in arg and not arg.startswith("--")):
-                return refusal(" ".join(args[i + (name != "eval") :]), cwd)
+                found = refusal(" ".join(args[i + (name != "eval") :]), cwd)
+                if found:
+                    return found
     return script_refusal(words[0], args, lambda text: refusal(text, cwd), cwd)
 
 

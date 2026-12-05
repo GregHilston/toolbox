@@ -78,7 +78,7 @@ class ScriptRuns(unittest.TestCase):
         (d / "bad.sh").write_text("git checkout x\n")
         (d / "good.sh").write_text("git status\n")
         cwd = G / "gridkeep"
-        for command in (f"bash {d}/bad.sh", f"source {d}/bad.sh", f"cat > {d}/n.sh <<'E'\ngit reset --hard\nE\nsh {d}/n.sh"):
+        for command in (f"bash {d}/bad.sh", f"bash {d}/bad.sh -c", f"source {d}/bad.sh", f"cat > {d}/n.sh <<'E'\ngit reset --hard\nE\nsh {d}/n.sh"):
             with self.subTest(command=command):
                 self.assertIsNotNone(hook.refusal(command, cwd))
         for command in (f"bash {d}/good.sh", f"bash {d}/missing.sh"):

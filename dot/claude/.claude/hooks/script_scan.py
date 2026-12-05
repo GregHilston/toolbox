@@ -3,6 +3,8 @@
 Not covered: executable-path runs (./f, /abs/f), variable or $(...) paths,
 stdin scripts (`bash -s < f`, `cat f | bash`), python, a script's own
 source/bash lines, `cd` across script lines, files over 64KB.
+Each line is checked alone, so a delete-looking line in a multi-line string
+is refused (accepted). A heredoc fed to a shell (`sh <<EOF`) isn't scanned.
 """
 import os
 import re
@@ -59,7 +61,7 @@ def _strip_comment(line):
 
 def scan_text(text, check):
     """`check` over each line: one bad quote can't hide the rest."""
-    text = HEREDOC.sub("\n", text).replace("\\\n", " ")
+    text = HEREDOC.sub("\n", text).replace("\\\n", "")
     for line in text.splitlines():
         found = check(_strip_comment(line))
         if found:

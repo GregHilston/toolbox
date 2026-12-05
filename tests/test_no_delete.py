@@ -122,6 +122,8 @@ class TestNoDelete(unittest.TestCase):
             esc, ansi = f"{d}/esc.sh", f"{d}/ansi.sh"
             Path(esc).write_text("echo a\\ #b; rm -rf z\n")
             Path(ansi).write_text("echo $\'a\\\'b # c\'; rm -rf z\n")
+            cont = f"{d}/cont.sh"
+            Path(cont).write_text("r\\\nm -rf y\n")
             Path(shebang).write_text("#!/bin/sh\n# do not rm\nls\n")
             blocked = [
                 f"bash {bad}",
@@ -129,6 +131,7 @@ class TestNoDelete(unittest.TestCase):
                 f"bash -o pipefail {bad}",
                 f"bash {quoted}",
                 f"bash {esc}",
+                f"bash {cont}",
                 f"bash {ansi}",
                 f"bash +x {bad}",
                 f"bash --rcfile x {bad}",
