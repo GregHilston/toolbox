@@ -37,10 +37,10 @@ in {
 
   # NixOS-only packages. The shared TUI/CLI baseline is in ./workstation.nix.
   home.packages =
-    # Claude Code — NixOS gets it from nixpkgs (declarative). Darwin uses the
+    # Claude Code — NixOS gets it from llm-agents.nix (declarative). Darwin uses the
     # native self-updating installer in tui/claude.nix instead; that module's
     # installer guard (`! command -v claude`) no-ops here once this is on PATH.
-    [pkgs.claude-code]
+    [inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code]
     # The Macs get node from Homebrew.
     ++ [pkgs.nodejs_22]
     ++ lib.optionals enableGui (with pkgs; [

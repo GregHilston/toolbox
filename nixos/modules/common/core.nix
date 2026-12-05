@@ -8,7 +8,9 @@
 }: {
   imports = [./upkeep.nix];
 
-  nix.settings.experimental-features = ["nix-command" "flakes"];
+  nix.settings = {
+    experimental-features = ["nix-command" "flakes"];
+  };
 
   # System-level: the home-manager timer broke foundation's activation.
   programs.nh = {

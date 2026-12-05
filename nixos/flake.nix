@@ -49,6 +49,8 @@
     claude-desktop.url = "github:aaddrick/claude-desktop-debian";
     claude-desktop.inputs.nixpkgs.follows = "nixpkgs";
 
+    # Claude Code for NixOS. No nixpkgs follows: keeps numtide cache hits.
+    llm-agents.url = "github:numtide/llm-agents.nix";
     # Hermes Desktop: no Linux release, only this flake.
     hermes-agent.url = "github:NousResearch/hermes-agent";
 
