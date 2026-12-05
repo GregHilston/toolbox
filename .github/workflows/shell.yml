@@ -63,9 +63,11 @@ jobs:
           {
             git ls-files -z '*.sh'
             while IFS= read -r -d '' f; do
-              [[ $f == *.* ]] && continue
-              head -n 1 "$f" | grep -qE '^#!.*(ba)?sh( |$)' && printf '%s\0' "$f"
-            done < <(git ls-files -z bin)
+              [[ ${f##*/} == *.* ]] && continue
+              if head -n 1 "$f" | grep -qE '^#!(.*/)?(env )?(ba)?sh( |$)'; then
+                printf '%s\0' "$f"
+              fi
+            done < <(git ls-files -z)
           } | sort -zu | xargs -0 shellcheck --severity=warning --external-sources
 
       # Config in ruff.toml; F rules catch dead imports and names.
