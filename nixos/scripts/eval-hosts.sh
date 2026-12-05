@@ -3,7 +3,7 @@
 # Also runs CI's Nix format check (alejandra) first, so a pass here passes CI.
 # Usage: nixos/scripts/eval-hosts.sh [nixos|darwin]   (default: both)
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 
 kinds=${1:-"nixos darwin"}
 log=$(mktemp)
