@@ -3,55 +3,81 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Print the newest commit on a GitHub branch that is at least N days old.
+"""Print the tarball URL of the newest nixos-unstable release at least N days old.
 
-update-flake-lock takes the branch head, so a freshly poisoned nixpkgs commit
-lands in the weekly PR within hours. CI passes this script's output to
-`nix --override-input`, which leaves a lock entry that still tracks the branch.
-Needs GH_TOKEN in CI (60 unauthenticated API calls an hour is plenty locally).
+update-flake-lock takes the channel head, so a freshly poisoned nixpkgs lands in
+the weekly PR within hours. CI passes this URL to `nix flake lock
+--override-input`, which leaves a lock entry that still tracks the channel URL.
+A channel release, unlike a bare branch commit, has full binary-cache coverage.
+The S3 listing is used because each release has a marker object with a date.
 
-Usage: delayed-rev.py [--repo NixOS/nixpkgs] [--branch nixos-unstable] [--days 3]
-Prints the rev on stdout and "rev date" context on stderr.
+Usage: delayed-rev.py [--days 3]
+Prints the URL on stdout and the release and its date on stderr.
 """
 from __future__ import annotations
 
 import argparse
-import json
-import os
 import sys
+import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 
-
-def cutoff(now: datetime, days: int) -> str:
-    return (now - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def pick(commits: list[dict]) -> tuple[str, str]:
-    if not commits:
-        sys.exit("no commit old enough on that branch")
-    return commits[0]["sha"], commits[0]["commit"]["committer"]["date"]
+CHANNEL = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst"
+BUCKET = "https://nix-releases.s3.amazonaws.com/"
+RELEASES = "https://releases.nixos.org/"
+S3 = "{http://s3.amazonaws.com/doc/2006-03-01/}"
 
 
-def fetch(repo: str, branch: str, until: str) -> list[dict]:
-    url = f"https://api.github.com/repos/{repo}/commits?sha={branch}&until={until}&per_page=1"
-    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json"})
-    if token := os.environ.get("GH_TOKEN"):
-        req.add_header("Authorization", f"Bearer {token}")
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.load(resp)
+def parse_date(text: str) -> datetime:
+    return datetime.fromisoformat(text.replace("Z", "+00:00"))
+
+
+def release_prefix(channel_url: str) -> str:
+    """`.../nixos/unstable/nixos-27.05pre123.abc/nixexprs.tar.zst` -> `nixos/unstable/nixos-27.05pre`."""
+    key = urllib.parse.urlparse(channel_url).path.lstrip("/").rsplit("/", 1)[0]
+    return key.split("pre")[0] + "pre"
+
+
+def parse_listing(xml: str) -> tuple[list[tuple[str, datetime]], str | None]:
+    root = ET.fromstring(xml)
+    entries = [
+        (c.findtext(f"{S3}Key"), parse_date(c.findtext(f"{S3}LastModified")))
+        for c in root.iter(f"{S3}Contents")
+    ]
+    more = root.findtext(f"{S3}IsTruncated") == "true"
+    return entries, root.findtext(f"{S3}NextMarker") if more else None
+
+
+def pick(entries: list[tuple[str, datetime]], cutoff: datetime) -> tuple[str, datetime]:
+    old = [e for e in entries if e[1] <= cutoff]
+    if not old:
+        sys.exit("no release old enough")
+    return max(old, key=lambda e: e[1])
+
+
+def get(url: str, method: str = "GET"):
+    return urllib.request.urlopen(urllib.request.Request(url, method=method), timeout=30)
+
+
+def list_all(prefix: str) -> list[tuple[str, datetime]]:
+    entries, marker = [], ""
+    while marker is not None:
+        query = urllib.parse.urlencode({"prefix": prefix, "delimiter": "/", "marker": marker})
+        page, marker = parse_listing(get(f"{BUCKET}?{query}").read().decode())
+        entries += page
+    return entries
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--repo", default="NixOS/nixpkgs")
-    ap.add_argument("--branch", default="nixos-unstable")
     ap.add_argument("--days", type=int, default=3)
     args = ap.parse_args()
-    until = cutoff(datetime.now(timezone.utc), args.days)
-    sha, date = pick(fetch(args.repo, args.branch, until))
-    print(f"{args.repo}@{args.branch}: {sha} committed {date} (cutoff {until})", file=sys.stderr)
-    print(sha)
+    cutoff = datetime.now(timezone.utc) - timedelta(days=args.days)
+    prefix = release_prefix(get(CHANNEL, "HEAD").geturl())
+    key, date = pick(list_all(prefix), cutoff)
+    print(f"{key} modified {date:%Y-%m-%dT%H:%M:%SZ} (cutoff {cutoff:%Y-%m-%dT%H:%M:%SZ})", file=sys.stderr)
+    print(f"{RELEASES}{key}/nixexprs.tar.zst")
 
 
 if __name__ == "__main__":

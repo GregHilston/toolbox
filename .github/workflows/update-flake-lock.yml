@@ -22,21 +22,19 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v23
 
-      # Supply-chain guard: nixpkgs takes the newest commit that is 3+ days old, so a
+      # Supply-chain guard: nixpkgs takes the newest channel release that is 3+ days old, so a
       # poisoned push has time to be noticed. The action's nix-options come before
       # `flake`, where `--override-input` is rejected, so pin here and hand the
       # action every other input.
-      - name: Pin nixpkgs to a 3-day-old revision
+      - name: Pin nixpkgs to a 3-day-old release
         id: pin
         working-directory: nixos
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          rev=$(python3 scripts/delayed-rev.py --days 3)
-          nix flake lock --override-input nixpkgs "github:NixOS/nixpkgs/$rev"
+          url=$(python3 scripts/delayed-rev.py --days 3)
+          nix flake lock --override-input nixpkgs "$url"
           git -c user.name='github-actions[bot]' \
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m "flake.lock: pin nixpkgs to $rev" flake.lock
+            commit -m "flake.lock: pin nixpkgs to $url" flake.lock
           echo "others=$(jq -r '.nodes.root.inputs | keys - ["nixpkgs"] | join(" ")' flake.lock)" >> "$GITHUB_OUTPUT"
       - name: Update flake.lock and open PR
         id: update
