@@ -12,8 +12,10 @@
     ./hardware-configuration.nix
     ./llm.nix
     ./rices.nix
+    ./secure-boot.nix
     ./upkeep.nix
     ../../../modules/common
+    ../../../modules/finance.nix
   ];
 
   networking.hostName = "bree";
@@ -23,8 +25,6 @@
   boot.loader = {
     systemd-boot = {
       enable = true;
-      # Each NVIDIA generation's kernel and initrd land on the 1 GB ESP.
-      configurationLimit = 10;
       editor = false;
     };
     efi.canTouchEfiVariables = true;
@@ -38,6 +38,19 @@
 
   # Home-network devices reach local dev servers.
   networking.firewall.trustedInterfaces = ["enp4s0"];
+
+  # mosh-server on PATH for non-interactive ssh; LAN is trusted already.
+  programs.mosh = {
+    enable = true;
+    openFirewall = false;
+  };
+  # Roaming from the Macs over the tailnet.
+  networking.firewall.interfaces.tailscale0.allowedUDPPortRanges = [
+    {
+      from = 60000;
+      to = 61000;
+    }
+  ];
 
   # Compressed RAM swap: headroom when a 35 GB model shares RAM with a game.
   zramSwap.enable = true;
@@ -81,6 +94,8 @@
       powerOnBoot = true;
       settings.General.Experimental = true;
     };
+    # Xbox pads over Bluetooth.
+    xpadneo.enable = true;
   };
   services.xserver.videoDrivers = ["nvidia"];
 
@@ -134,6 +149,8 @@
       enable = true;
       user = vars.user.name;
     };
+    # Logout re-enters Plasma, so Sunshine returns for Moonlight.
+    displayManager.sddm.settings.Autologin.Relogin = true;
 
     lact.enable = true;
     tailscale.enable = true;
@@ -180,8 +197,7 @@
     ];
   };
 
-  # gamemode's polkit rule only trusts this group.
-  users.users.${vars.user.name}.extraGroups = ["uinput" "gamemode"];
+  users.users.${vars.user.name}.extraGroups = ["uinput"];
 
   environment.systemPackages = with pkgs; [
     libva-utils

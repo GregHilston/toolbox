@@ -28,6 +28,7 @@ in {
   # home-manager.useGlobalPkgs (set in flake-modules/hosts.nix).
   home.packages =
     basePackages.homePackages
+    ++ [pkgs.mosh]
     # crit: review agent plans and diffs in a browser
     ++ [inputs.crit.packages.${pkgs.stdenv.hostPlatform.system}.default];
 
