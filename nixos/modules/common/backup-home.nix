@@ -14,7 +14,10 @@
 
   excludes = [
     "${home}/.cache"
-    "${home}/.local/share/Steam"
+    "${home}/.local/share/Steam/steamapps/common"
+    "${home}/.local/share/Steam/steamapps/shadercache"
+    "${home}/.local/share/Steam/steamapps/downloading"
+    "${home}/.local/share/Steam/steamapps/workshop"
     "${home}/.steam"
     "${home}/.npm"
     "${home}/.npm-global"
@@ -56,6 +59,7 @@ in {
     services.restic.backups.home = {
       inherit user;
       inherit (cfg) repository passwordFile;
+      initialize = true;
       paths = [home];
       exclude = excludes;
       extraBackupArgs = ["--exclude-caches" "--one-file-system"];
