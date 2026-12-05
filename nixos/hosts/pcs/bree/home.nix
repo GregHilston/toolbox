@@ -29,6 +29,9 @@ in {
     fsearch
   ];
 
+  # Every ~/Git clone on bree is Greg's.
+  programs.direnv.config.whitelist.prefix = ["${config.home.homeDirectory}/Git"];
+
   services.easyeffects.enable = true;
   programs.vicinae.enable = true;
 
@@ -79,7 +82,7 @@ in {
     configFile.baloofilerc.General = {
       "only basic indexing" = true;
       "exclude folders" = {
-        value = "$HOME/.local/share/Steam/,$HOME/.cache/,$HOME/.local/share/docker/";
+        value = "$HOME/.local/share/Steam/,$HOME/.cache/";
         shellExpand = true;
       };
     };

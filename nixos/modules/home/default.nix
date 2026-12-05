@@ -36,9 +36,6 @@ in {
     '';
   };
 
-  # All ~/Git clones here are Greg's.
-  programs.direnv.config.whitelist.prefix = ["${config.home.homeDirectory}/Git"];
-
   # NixOS-only packages. The shared TUI/CLI baseline is in ./workstation.nix.
   home.packages =
     # Claude Code — NixOS gets it from nixpkgs (declarative). Darwin uses the
