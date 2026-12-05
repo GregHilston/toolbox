@@ -5,18 +5,14 @@
 # ///
 """Print the tarball URL of the newest nixos-unstable release at least N days old.
 
-update-flake-lock takes the channel head, so a freshly poisoned nixpkgs lands in
-the weekly PR within hours. CI passes this URL to `nix flake lock
---override-input`, which leaves a lock entry that still tracks the channel URL.
-A channel release, unlike a bare branch commit, has full binary-cache coverage.
-The S3 listing is used because each release has a marker object with a date.
-
-Usage: delayed-rev.py [--days 3]
-Prints the URL on stdout and the release and its date on stderr.
+A fresh nixpkgs push gets days to be noticed before the weekly lock takes it.
+Prints nothing when the lock is already newer than that release.
+Usage: delayed-rev.py [--days 3] [--lock flake.lock]
 """
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import urllib.parse
 import urllib.request
@@ -34,7 +30,7 @@ def parse_date(text: str) -> datetime:
 
 
 def release_prefix(channel_url: str) -> str:
-    """`.../nixos/unstable/nixos-27.05pre123.abc/nixexprs.tar.zst` -> `nixos/unstable/nixos-27.05pre`."""
+    """`.../nixos/unstable/nixos-27.05pre123.abc/x` -> `nixos/unstable/nixos-27.05pre`."""
     key = urllib.parse.urlparse(channel_url).path.lstrip("/").rsplit("/", 1)[0]
     return key.split("pre")[0] + "pre"
 
@@ -49,11 +45,17 @@ def parse_listing(xml: str) -> tuple[list[tuple[str, datetime]], str | None]:
     return entries, root.findtext(f"{S3}NextMarker") if more else None
 
 
-def pick(entries: list[tuple[str, datetime]], cutoff: datetime) -> tuple[str, datetime]:
+def pick(entries: list[tuple[str, datetime]], cutoff: datetime, prefix: str) -> tuple[str, datetime]:
     old = [e for e in entries if e[1] <= cutoff]
     if not old:
-        sys.exit("no release old enough")
+        sys.exit(f"no release under {prefix} is older than {cutoff:%Y-%m-%dT%H:%M:%SZ}")
     return max(old, key=lambda e: e[1])
+
+
+def locked_time(lock_json: str) -> datetime:
+    nodes = json.loads(lock_json)["nodes"]
+    node = nodes[nodes["root"]["inputs"]["nixpkgs"]]
+    return datetime.fromtimestamp(node["locked"]["lastModified"], timezone.utc)
 
 
 def get(url: str, method: str = "GET"):
@@ -72,11 +74,17 @@ def list_all(prefix: str) -> list[tuple[str, datetime]]:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--days", type=int, default=3)
+    ap.add_argument("--lock", default="flake.lock")
     args = ap.parse_args()
     cutoff = datetime.now(timezone.utc) - timedelta(days=args.days)
     prefix = release_prefix(get(CHANNEL, "HEAD").geturl())
-    key, date = pick(list_all(prefix), cutoff)
+    key, date = pick(list_all(prefix), cutoff, prefix)
     print(f"{key} modified {date:%Y-%m-%dT%H:%M:%SZ} (cutoff {cutoff:%Y-%m-%dT%H:%M:%SZ})", file=sys.stderr)
+    with open(args.lock) as f:
+        locked = locked_time(f.read())
+    if locked >= date:
+        print(f"lock ({locked:%Y-%m-%dT%H:%M:%SZ}) is not older than that release: no pin", file=sys.stderr)
+        return
     print(f"{RELEASES}{key}/nixexprs.tar.zst")
 
 

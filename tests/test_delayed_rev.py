@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parent.parent / "nixos" / "scripts" / "delayed-rev.py"
 spec = importlib.util.spec_from_file_location("delayed_rev", SCRIPT)
@@ -18,6 +20,15 @@ LISTING = """<?xml version="1.0"?>
 <Contents><Key>nixos/unstable/nixos-27.05pre2.bbb</Key><LastModified>2026-12-01T01:00:00.000Z</LastModified></Contents>
 <Contents><Key>nixos/unstable/nixos-27.05pre3.ccc</Key><LastModified>2026-12-04T01:00:00.000Z</LastModified></Contents>
 </ListBucketResult>"""
+PAGE = """<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
+<IsTruncated>{more}</IsTruncated><NextMarker>m1</NextMarker>
+<Contents><Key>{key}</Key><LastModified>2026-12-01T00:00:00.000Z</LastModified></Contents>
+</ListBucketResult>"""
+UTC = timezone.utc
+
+
+def lock(ts: int) -> str:
+    return '{"nodes":{"root":{"inputs":{"nixpkgs":"n"}},"n":{"locked":{"lastModified":%d}}}}' % ts
 
 
 class DelayedRev(unittest.TestCase):
@@ -33,13 +44,51 @@ class DelayedRev(unittest.TestCase):
 
     def test_pick_newest_before_cutoff(self):
         entries, _ = dr.parse_listing(LISTING.format(more="false"))
-        cutoff = datetime(2026, 12, 2, tzinfo=timezone.utc)
-        self.assertEqual(dr.pick(entries, cutoff)[0], "nixos/unstable/nixos-27.05pre2.bbb")
+        got = dr.pick(entries, datetime(2026, 12, 2, tzinfo=UTC), "p")
+        self.assertEqual(got[0], "nixos/unstable/nixos-27.05pre2.bbb")
 
-    def test_pick_exits_when_nothing_is_old_enough(self):
+    def test_pick_exit_names_prefix_and_cutoff(self):
         entries, _ = dr.parse_listing(LISTING.format(more="false"))
-        with self.assertRaises(SystemExit):
-            dr.pick(entries, datetime(2026, 1, 1, tzinfo=timezone.utc))
+        with self.assertRaises(SystemExit) as cm:
+            dr.pick(entries, datetime(2026, 1, 1, tzinfo=UTC), "nixos/unstable/nixos-27.05pre")
+        self.assertIn("nixos-27.05pre", str(cm.exception))
+        self.assertIn("2026-01-01", str(cm.exception))
+
+    def test_list_all_follows_marker(self):
+        pages = [PAGE.format(more="true", key="k1"), PAGE.format(more="false", key="k2")]
+        urls = []
+
+        def fake_get(url, method="GET"):
+            urls.append(url)
+            return io.BytesIO(pages[len(urls) - 1].encode())
+
+        with mock.patch.object(dr, "get", fake_get):
+            entries = dr.list_all("p")
+        self.assertEqual([e[0] for e in entries], ["k1", "k2"])
+        self.assertIn("marker=m1", urls[1])
+
+    def test_locked_time_reads_nixpkgs(self):
+        self.assertEqual(dr.locked_time(lock(1796087880)), datetime(2026, 12, 1, 1, 18, tzinfo=UTC))
+
+    def run_main(self, locked_ts: int) -> tuple[str, str]:
+        entries, _ = dr.parse_listing(LISTING.format(more="false"))
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(dr, "get") as g, mock.patch.object(dr, "list_all", return_value=entries), \
+             mock.patch("builtins.open", mock.mock_open(read_data=lock(locked_ts))), \
+             mock.patch("sys.argv", ["x", "--days", "0"]), \
+             mock.patch("sys.stdout", out), mock.patch("sys.stderr", err):
+            g.return_value.geturl.return_value = "https://r/nixos/unstable/nixos-27.05pre9.z/x"
+            dr.main()
+        return out.getvalue(), err.getvalue()
+
+    def test_pins_when_lock_is_older(self):
+        out, _ = self.run_main(1700000000)
+        self.assertIn("nixos-27.05pre3.ccc/nixexprs.tar.zst", out)
+
+    def test_no_pin_when_lock_is_newer(self):
+        out, err = self.run_main(4102444800)
+        self.assertEqual(out, "")
+        self.assertIn("no pin", err)
 
 
 if __name__ == "__main__":

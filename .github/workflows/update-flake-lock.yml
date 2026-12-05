@@ -22,19 +22,23 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v23
 
-      # Supply-chain guard: nixpkgs takes the newest channel release that is 3+ days old, so a
-      # poisoned push has time to be noticed. The action's nix-options come before
-      # `flake`, where `--override-input` is rejected, so pin here and hand the
-      # action every other input.
+      # nixos-unstable release 3+ days old
       - name: Pin nixpkgs to a 3-day-old release
         id: pin
         working-directory: nixos
         run: |
           url=$(python3 scripts/delayed-rev.py --days 3)
-          nix flake lock --override-input nixpkgs "$url"
-          git -c user.name='github-actions[bot]' \
-            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m "flake.lock: pin nixpkgs to $url" flake.lock
+          if [ -n "$url" ]; then
+            name=${url#*/unstable/}
+            name=${name%%/*}
+            nix flake lock --override-input nixpkgs "$url"
+            if ! git diff --quiet flake.lock; then
+              git -c user.name='github-actions[bot]' \
+                -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                commit -m "flake.lock: pin nixpkgs to $name" flake.lock
+            fi
+            echo "release=$name" >> "$GITHUB_OUTPUT"
+          fi
           echo "others=$(jq -r '.nodes.root.inputs | keys - ["nixpkgs"] | join(" ")' flake.lock)" >> "$GITHUB_OUTPUT"
       - name: Update flake.lock and open PR
         id: update
@@ -43,10 +47,19 @@ jobs:
           path-to-flake-dir: nixos
           inputs: ${{ steps.pin.outputs.others }}
           pr-title: "chore(flake): update flake.lock"
+          pr-body: |
+            Automated changes by the [update-flake-lock](https://github.com/DeterminateSystems/update-flake-lock) GitHub Action.
+
+            nixpkgs: ${{ steps.pin.outputs.release != '' && format('pinned to channel release `{0}`, at least 3 days old.', steps.pin.outputs.release) || 'kept at its locked release, which is newer than any 3-day-old one.' }}
+
+            ```
+            {{ env.GIT_COMMIT_MESSAGE }}
+            ```
+
+            GitHub does not run workflows on PRs opened by an Action; the checks run from the scheduled run and report below.
           pr-labels: |
             dependencies
             automated
-
   # The PR this workflow opens is created with the default GITHUB_TOKEN, and GitHub
   # deliberately does not start workflow runs for events raised by that token (it is
   # how they stop bots recursing). So `validate.yml`/`fmt.yml`, which trigger on
