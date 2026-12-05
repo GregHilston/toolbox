@@ -16,6 +16,7 @@
 #     every host. Repeating it per block bought nothing.
 {
   lib,
+  osConfig ? {},
   vars,
   ...
 }: let
@@ -83,6 +84,10 @@ in {
         "*" = {
           # bree has only an ed25519 key; missing files are skipped.
           IdentityFile = ["~/.ssh/id_rsa" "~/.ssh/id_ed25519"];
+        }
+        // lib.optionalAttrs (osConfig.custom.desktop.enable or false) {
+          # Needs "Use the SSH agent" on in 1Password.
+          IdentityAgent = "~/.1password/agent.sock";
         };
       };
   };
