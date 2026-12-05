@@ -11,7 +11,7 @@
   c = config.lib.stylix.colors;
   animated = rice.animation > 0;
   workspaces = lib.range 1 9;
-  ws = n: toString n;
+  ws = toString;
 
   shot = pkgs.writeShellScriptBin "shot" ''
     # shot [full|area|window] [file|clip]
@@ -104,7 +104,7 @@ in {
       };
 
       decoration = {
-        rounding = rice.rounding;
+        inherit (rice) rounding;
         blur.enabled = rice.blur;
         shadow.enabled = rice.rounding > 0;
       };
