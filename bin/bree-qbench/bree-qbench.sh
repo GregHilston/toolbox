@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Rerun the llama.cpp ubatch benchmark on bree: ub 4096 vs ub 2048 vs the service's flags.
 # Run with sudo after enabling XMP: it stops llama-cpp (the bench needs the GPU) and
 # restarts it on exit. Method and 2133 MT/s baseline: notes `qwen4-llama-cpp-tuning-bree`.

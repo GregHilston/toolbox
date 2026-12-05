@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Post-switch health check for bree: read-only, no sudo, prints a PASS/FAIL/N/A table.
 #
 # A check is FAIL only when the state is certainly wrong; a missing precondition
