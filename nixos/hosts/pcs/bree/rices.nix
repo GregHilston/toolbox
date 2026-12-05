@@ -17,7 +17,12 @@
     t.currentConfigGroup = ["General"];
     t.writeConfig("launchers", "${launchers}");
   '';
-  widgets = ws: lib.concatMapStrings (w: if w == "tasks" then tasks else "p.addWidget(\"${w}\");\n") ws;
+  widgets = ws:
+    lib.concatMapStrings (w:
+      if w == "tasks"
+      then tasks
+      else "p.addWidget(\"${w}\");\n")
+    ws;
 
   # A rice states only what differs from this dark Breeze + Kvantum baseline.
   base = {
