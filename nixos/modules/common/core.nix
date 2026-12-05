@@ -10,9 +10,6 @@
 
   nix.settings = {
     experimental-features = ["nix-command" "flakes"];
-    # llm-agents.nix builds (claude-code).
-    extra-substituters = ["https://cache.numtide.com"];
-    extra-trusted-public-keys = ["niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="];
   };
 
   # System-level: the home-manager timer broke foundation's activation.
