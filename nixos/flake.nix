@@ -47,6 +47,9 @@
     claude-desktop.url = "github:aaddrick/claude-desktop-debian";
     claude-desktop.inputs.nixpkgs.follows = "nixpkgs";
 
+    # Hermes Desktop: no Linux release, only this flake.
+    hermes-agent.url = "github:NousResearch/hermes-agent";
+
     # crit: browser review of agent plans and diffs (not in nixpkgs)
     crit.url = "github:tomasz-tomczyk/crit";
     crit.inputs.nixpkgs.follows = "nixpkgs";
