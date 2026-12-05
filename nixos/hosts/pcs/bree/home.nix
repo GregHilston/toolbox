@@ -32,6 +32,9 @@ in {
   services.easyeffects.enable = true;
   programs.vicinae.enable = true;
 
+  # The RTX 3080 decodes AV1 in hardware.
+  programs.firefox.profiles.default.settings."media.av1.enabled" = lib.mkForce true;
+
   stylix.targets.kde.enable = lib.mkForce false;
 
   # A read-only kdeglobals blocks plasma-manager's writes.
