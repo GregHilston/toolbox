@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import json
+import os
 import unittest
+import urllib.error
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
@@ -27,8 +30,8 @@ PAGE = """<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
 UTC = timezone.utc
 
 
-def lock(ts: int) -> str:
-    return '{"nodes":{"root":{"inputs":{"nixpkgs":"n"}},"n":{"locked":{"lastModified":%d}}}}' % ts
+def lock(ts: int, rev: str = "old") -> str:
+    return '{"nodes":{"root":{"inputs":{"nixpkgs":"n"}},"n":{"locked":{"lastModified":%d,"rev":"%s"}}}}' % (ts, rev)
 
 
 class DelayedRev(unittest.TestCase):
@@ -67,14 +70,45 @@ class DelayedRev(unittest.TestCase):
         self.assertEqual([e[0] for e in entries], ["k1", "k2"])
         self.assertIn("marker=m1", urls[1])
 
-    def test_locked_time_reads_nixpkgs(self):
-        self.assertEqual(dr.locked_time(lock(1796087880)), datetime(2026, 12, 1, 1, 18, tzinfo=UTC))
+    def test_locked_reads_nixpkgs(self):
+        self.assertEqual(dr.locked(lock(1796087880, "r")), (datetime(2026, 12, 1, 1, 18, tzinfo=UTC), "r"))
 
-    def run_main(self, locked_ts: int) -> tuple[str, str]:
+    def test_release_url_carries_rev_and_last_modified(self):
+        url = dr.release_url("nixos/unstable/n-1.a", "abc", datetime(2026, 12, 1, 1, 18, tzinfo=UTC))
+        self.assertEqual(url, "https://releases.nixos.org/nixos/unstable/n-1.a/nixexprs.tar.zst?rev=abc&lastModified=1796087880")
+
+    def test_commit_time_reads_committer_date_and_sends_token(self):
+        body = {"commit": {"author": {"date": "2020-01-01T00:00:00Z"}, "committer": {"date": "2026-12-01T01:18:00Z"}}}
+        with mock.patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps(body).encode())) as uo, \
+             mock.patch.dict(os.environ, {"GH_TOKEN": "tok"}):
+            got = dr.commit_time("abc")
+        self.assertEqual(got, datetime(2026, 12, 1, 1, 18, tzinfo=UTC))
+        self.assertEqual(uo.call_args[0][0].get_header("Authorization"), "Bearer tok")
+
+    def test_release_rev_strips_whitespace(self):
+        with mock.patch.object(dr, "get", return_value=io.BytesIO(b"abc123\n")):
+            self.assertEqual(dr.release_rev("k"), "abc123")
+
+    def test_get_retries_5xx_then_succeeds(self):
+        err = urllib.error.HTTPError("u", 503, "x", {}, None)
+        with mock.patch("urllib.request.urlopen", side_effect=[err, err, "ok"]) as uo, mock.patch("time.sleep"):
+            self.assertEqual(dr.get("http://x"), "ok")
+        self.assertEqual(uo.call_count, 3)
+
+    def test_get_does_not_retry_404(self):
+        err = urllib.error.HTTPError("u", 404, "x", {}, None)
+        with mock.patch("urllib.request.urlopen", side_effect=err) as uo, mock.patch("time.sleep"):
+            with self.assertRaises(urllib.error.HTTPError):
+                dr.get("http://x")
+        self.assertEqual(uo.call_count, 1)
+
+    def run_main(self, locked_ts: int, locked_rev: str = "old") -> tuple[str, str]:
         entries, _ = dr.parse_listing(LISTING.format(more="false"))
         out, err = io.StringIO(), io.StringIO()
         with mock.patch.object(dr, "get") as g, mock.patch.object(dr, "list_all", return_value=entries), \
-             mock.patch("builtins.open", mock.mock_open(read_data=lock(locked_ts))), \
+             mock.patch.object(dr, "release_rev", return_value="newrev"), \
+             mock.patch.object(dr, "commit_time", return_value=datetime(2026, 12, 1, tzinfo=UTC)), \
+             mock.patch("builtins.open", mock.mock_open(read_data=lock(locked_ts, locked_rev))), \
              mock.patch("sys.argv", ["x", "--days", "0"]), \
              mock.patch("sys.stdout", out), mock.patch("sys.stderr", err):
             g.return_value.geturl.return_value = "https://r/nixos/unstable/nixos-27.05pre9.z/x"
@@ -83,7 +117,15 @@ class DelayedRev(unittest.TestCase):
 
     def test_pins_when_lock_is_older(self):
         out, _ = self.run_main(1700000000)
-        self.assertIn("nixos-27.05pre3.ccc/nixexprs.tar.zst", out)
+        self.assertIn("nixos-27.05pre3.ccc/nixexprs.tar.zst?rev=newrev&lastModified=", out)
+
+    def test_pins_when_lock_date_is_the_1980_placeholder(self):
+        out, _ = self.run_main(315532800)
+        self.assertIn("rev=newrev", out)
+
+    def test_no_pin_when_lock_has_the_same_rev(self):
+        out, _ = self.run_main(315532800, "newrev")
+        self.assertEqual(out, "")
 
     def test_no_pin_when_lock_is_newer(self):
         out, err = self.run_main(4102444800)
