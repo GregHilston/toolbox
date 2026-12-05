@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -89,22 +90,6 @@ ALLOWED = [
     "unbalanced 'quote",
 ]
 
-SCRIPTS = Path("/tmp/test-no-delete-scripts")
-BAD, GOOD = SCRIPTS / "bad.sh", SCRIPTS / "good.sh"
-BLOCKED_SCRIPT_RUNS = [
-    f"bash {BAD}",
-    f"sh -e {BAD}",
-    f"source {BAD}",
-    f". {BAD}",
-    f"cd /tmp && bash {BAD}",
-    f"cat > {SCRIPTS}/new.sh <<'E'\nrm -rf x\nE\nbash {SCRIPTS}/new.sh",
-]
-ALLOWED_SCRIPT_RUNS = [
-    f"bash {GOOD}",
-    f"bash {SCRIPTS}/missing.sh",
-    f"cat > {SCRIPTS}/new.sh <<'E'\nrm -rf x\nE\nls",
-]
-
 
 def run(command: str) -> int:
     event = {"tool_name": "Bash", "tool_input": {"command": command}}
@@ -123,16 +108,36 @@ class TestNoDelete(unittest.TestCase):
                 self.assertEqual(run(command), 0)
 
     def test_script_runs(self):
-        SCRIPTS.mkdir(exist_ok=True)
-        BAD.write_text("echo hi\nrm -rf x\n")
-        BAD.chmod(0o755)
-        GOOD.write_text("grep 'rm -rf' x\n")
-        for command in [*BLOCKED_SCRIPT_RUNS, f"{BAD}"]:
-            with self.subTest(command=command):
-                self.assertEqual(run(command), 2)
-        for command in ALLOWED_SCRIPT_RUNS:
-            with self.subTest(command=command):
-                self.assertEqual(run(command), 0)
+        with tempfile.TemporaryDirectory() as d:
+            bad, good, comment, shebang = (f"{d}/{n}.sh" for n in ("bad", "good", "comment", "shebang"))
+            Path(bad).write_text("echo hi\nrm -rf x\n")
+            Path(good).write_text("grep 'rm -rf' x\n")
+            Path(comment).write_text("# don't panic\nalias a=1  # don't\ndocker run --rm img\n")
+            Path(shebang).write_text("#!/bin/sh\n# do not rm\nls\n")
+            blocked = [
+                f"bash {bad}",
+                f"sh -e {bad}",
+                f"bash -o pipefail {bad}",
+                f"source {bad}",
+                f". {bad}",
+                f"cd /tmp && bash {bad}",
+                f"cat > {d}/new.sh <<'E'\nrm -rf x\nE\nbash {d}/new.sh",
+            ]
+            allowed = [
+                f"bash {good}",
+                f"bash {d}/missing.sh",
+                f"bash -n {good}",
+                f"source {comment}",
+                f"bash {shebang}",
+                f"cat > {d}/new.sh <<'E'\nrm -rf x\nE\nls",
+                f"{bad}",
+            ]
+            for command in blocked:
+                with self.subTest(command=command):
+                    self.assertEqual(run(command), 2)
+            for command in allowed:
+                with self.subTest(command=command):
+                    self.assertEqual(run(command), 0)
 
     def test_bad_input_passes(self):
         result = subprocess.run([sys.executable, str(HOOK)], input="not json", text=True, capture_output=True)

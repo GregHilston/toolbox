@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -69,8 +70,10 @@ class Refusal(unittest.TestCase):
 
 class ScriptRuns(unittest.TestCase):
     def test_script_and_heredoc(self) -> None:
-        d = Path("/tmp/test-no-repo-moves-scripts")
-        d.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            self.check_scripts(Path(tmp))
+
+    def check_scripts(self, d: Path) -> None:
         (d / "bad.sh").write_text("git checkout x\n")
         (d / "good.sh").write_text("git status\n")
         cwd = G / "gridkeep"

@@ -1,4 +1,8 @@
-"""Shared by the Bash hooks: a command that runs a script is judged by the script."""
+"""Shared by the Bash hooks: a command that runs a script is judged by the script.
+
+Not covered: relative paths after `cd`, piped or stdin scripts, wrappers
+(nohup, time), nested scripts, executable paths, python, files over 64KB.
+"""
 import os
 import re
 from pathlib import Path
@@ -9,7 +13,8 @@ SOURCERS = {"source", "."}
 HEREDOC_WRITE = re.compile(
     r"^([^\n]*?)<<-?\s*([\x27\"]?)(\w+)\2([^\n]*)\n(.*?)\n[ \t]*\3[ \t]*(?:\n|$)", re.S | re.M
 )
-_active = set()
+TRAILING_COMMENT = re.compile(r"\s#(\s.*)?$")
+_active = []
 
 
 def _script_path(word, args):
@@ -17,10 +22,16 @@ def _script_path(word, args):
     if base in RUNNERS:
         if any(a.startswith("-") and "c" in a and not a.startswith("--") for a in args):
             return None
-        return next((a for a in args if not a.startswith("-")), None)
+        rest = iter(args)
+        for a in rest:
+            if a in ("-o", "-O"):
+                next(rest, None)
+            elif not a.startswith("-"):
+                return a
+        return None
     if base in SOURCERS:
         return args[0] if args else None
-    return word if "/" in word else None
+    return None
 
 
 def script_refusal(word, args, check, cwd=None):
@@ -28,24 +39,25 @@ def script_refusal(word, args, check, cwd=None):
     path = _script_path(word, args)
     if not path:
         return None
-    path = Path(os.path.expanduser(path))
-    path = (Path(cwd) if cwd else Path.cwd()) / path
+    path = (Path(cwd) if cwd else Path.cwd()) / os.path.expanduser(path)
     try:
         real = path.resolve()
-        if not real.is_file() or real in _active:
+        if not real.is_file() or _active:
             return None
-        if "/" in word and word.rsplit("/", 1)[-1] not in RUNNERS | SOURCERS and not os.access(real, os.X_OK):
-            return None
-        data = real.read_bytes()[:CAP]
+        with real.open("rb") as f:
+            data = f.read(CAP)
     except OSError:
         return None
     if b"\0" in data:
         return None
-    _active.add(real)
+    lines = data.decode(errors="replace").splitlines()
+    # An apostrophe in a comment would break the parser.
+    code = "\n".join(TRAILING_COMMENT.sub("", line) for line in lines if not line.lstrip().startswith("#"))
+    _active.append(real)
     try:
-        return check(data.decode(errors="replace"))
+        return check(code)
     finally:
-        _active.discard(real)
+        _active.pop()
 
 
 def heredoc_script_refusal(command, check):
