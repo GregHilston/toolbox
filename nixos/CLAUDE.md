@@ -1089,3 +1089,8 @@ fallback when no token exists. See the root `CLAUDE.md` → Secret Management an
 step is tolerable while dungeon is the only headless Darwin host. **Revisit (lean agenix)**
 if a second headless host appears, or if the VNC-unlock dance becomes a recurring pain —
 both decrypt at activation to tmpfs and eliminate the plaintext-on-disk + GUI-unlock steps.
+
+## Community ideas
+
+What was adopted from community threads and projects, what was skipped, and how to
+revert each: `docs/community-ideas.md`.
