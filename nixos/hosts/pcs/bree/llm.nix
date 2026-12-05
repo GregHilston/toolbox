@@ -26,6 +26,8 @@ in {
   services.llama-cpp = {
     enable = true;
     package = pkgsLlama.llama-cpp.override {cudaSupport = true;};
+    # The firewall admits only tailscale0 (below).
+    host = "0.0.0.0";
 
     # Each key becomes a llama-server flag: `ctx-size = 131072` -> `--ctx-size 131072`.
     settings = {
@@ -80,6 +82,9 @@ in {
       min-p = 0;
     };
   };
+
+  # The LiteLLM gateway on dungeon calls it.
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [8080];
 
   # Games need the VRAM the model holds.
   programs.gamemode.settings.custom = {
