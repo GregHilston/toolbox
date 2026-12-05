@@ -12,7 +12,7 @@ gives what changed, why, which files, how to undo it, and the sources.
 - **nix-homebrew**: Homebrew is a one-time manual install per Mac; skipped by choice.
 - **Limine**: replaces lanzaboote, which works today.
 - **impermanence**: persist lists are painful on a gaming desktop (Steam libraries, saves); only rohan fits and it is rarely used.
-- **CachyOS kernel**: a third-party kernel risks lanzaboote signing and NVIDIA module mismatches, the gain on NVIDIA is small, and a compromised cache for it was reported (see the #229 sources).
+- **CachyOS kernel**: a third-party kernel risks lanzaboote signing and NVIDIA module mismatches, the gain on NVIDIA is small, and a report describes a compromised cache for it (see the #229 sources).
 - **LACT declarative settings**: needs a tuned undervolt profile first.
 - **colmena / deploy-rs**: they do not target nix-darwin hosts; `nixos-rebuild --target-host` and nh cover the few NixOS hosts.
 - **Jovian**: it is a Steam Deck UI; bree is a KDE desktop and Sunshine/Moonlight covers couch play.
@@ -71,7 +71,7 @@ keep working, and the existing `follows` are unaffected.
 flake-utils for a small `forAllSystems` over `nixpkgs.lib.systems.flakeExposed`.
 
 **How.** `nixos/flake-modules/templates.nix` sets `flake.templates` and a per-system
-check that builds each template devShell, so the `nix flake check` step in `validate.yml`
+check that builds each template devShell, so the `nix flake check` step in `.github/workflows/validate.yml`
 catches rot. Also `nixos/flake.nix`, `nixos/examples/python-devshell/flake.nix`,
 `nixos/examples/typescript-devshell/flake.nix`, `nixos/examples/README.md`.
 
@@ -119,11 +119,10 @@ binary-cache coverage on Linux. Darwin cache coverage is not guaranteed; the
   <URL>` before the action, because the action puts `nix-options` before `flake`, where
   `--override-input` is rejected. The action gets `inputs:` for every other root input,
   read from flake.lock.
-- A bare `releases.nixos.org` URL carries no rev or date, so the first pin locked
-  `lastModified` 1980. The script now returns
-  `<release>/nixexprs.tar.zst?rev=<rev>&lastModified=<commit time>` (#235), with the rev
-  from the release `git-revision` file and the time from the GitHub commit API
-  (`GH_TOKEN` in the workflow step). A 1980 lock repairs itself on the next run.
+- The script returns `<release>/nixexprs.tar.zst?rev=<rev>&lastModified=<commit time>`,
+  because a bare release URL gives Nix no rev or date. The rev comes from the release's
+  `git-revision` file and the time from the GitHub commit API (`GH_TOKEN` in the workflow
+  step). A lock dated 1980 is re-pinned on the next run.
 - Tests: `tests/test_delayed_rev.py`.
 - Not covered: other inputs and `nixpkgs-llama` (tracks master on purpose).
 
@@ -189,7 +188,7 @@ not switch. If Moonlight through Sunshine makes a pad rumble non-stop, set Sunsh
 
 **How.** `programs.steam.package = pkgs.steam.override {extraEnv.MANGOHUD = true;}` in
 `nixos/hosts/pcs/bree/default.nix` sets `MANGOHUD=1` in the Steam FHS env. The
-`programs.mangohud` config and the `Shift_R+F12` toggle are unchanged. Also
+existing `programs.mangohud` config and `Shift_R+F12` toggle still apply. Also
 `nixos/hosts/pcs/bree/home.nix`, `nixos/justfile`, `nixos/CLAUDE.md`.
 
 **Revert.** If MANGOHUD draws over or crashes the Steam UI, go back to per-game
@@ -231,10 +230,16 @@ steadier, try `scx_lavd --performance` through the loader's per-scheduler mode c
 sudo. Reference: https://unsloth.ai/docs/models/qwen4
 
 **How.** `nixos/hosts/pcs/bree/llm.nix` (tmpfiles, `services.llama-cpp.settings.model`,
-`ConditionPathExists`), `bin/bree-qbench/qbench.py`. Until the files move, the unit
-skips; it does not crash loop. After the deploy: `sudo mv` the model dirs from
-`/var/cache/private/llama-cpp/` to `/var/lib/llama-models/`, `chown -R ghilston:users`,
-`chmod -R a+rX`, `systemctl start llama-cpp`.
+`ConditionPathExists`), `bin/bree-qbench/qbench.py`. Until the
+files move, the unit skips; it does not crash loop. Run these in order after the next
+bree deploy, which creates the directory:
+
+```
+sudo mv /var/cache/private/llama-cpp/qwen4 /var/cache/private/llama-cpp/qwen4-iq4xs /var/lib/llama-models/
+sudo chown -R ghilston:users /var/lib/llama-models
+sudo chmod -R a+rX /var/lib/llama-models
+systemctl start llama-cpp
+```
 
 **Revert.** Revert #233 and move the files back.
 
