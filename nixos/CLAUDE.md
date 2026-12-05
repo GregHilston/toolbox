@@ -10,8 +10,9 @@ Always verify your own changes before asking the user to test. Detect the curren
 These commands do NOT require `sudo` and catch most evaluation and dependency errors. Run this after every config change so the user doesn't have to be your test runner.
 
 Before pushing any `nixos/` change, run `nixos/scripts/eval-hosts.sh`: it evaluates every host and
-fails on any evaluation warning. CI runs the same script, so a warning blocks the PR. Fix the
-warning; silence it only when it comes from an upstream input.
+fails on any evaluation warning and on unformatted Nix (alejandra, as CI's format job). CI runs
+the same script, so a warning blocks the PR. Fix the warning; silence it only when it comes from
+an upstream input. Run `nix fmt .` in `nixos/` to fix formatting.
 
 ## macOS caps the GPU at 75% of RAM, and oMLX does not know
 
@@ -772,6 +773,15 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
   `systemctl restart display-manager`: the user manager outlives it, the new login drops
   `WAYLAND_DISPLAY` from the user environment and plasmashell crash-loops until the
   `plasma-workspace.target` units are stopped and SDDM started again (2026-12-05).
+- **Hyprland 0.57 reads only `hyprland.lua`.** `hosts/pcs/bree/hyprland-home.nix` sets
+  home-manager `configType = "lua"`; a hyprlang `hyprland.conf` is ignored without any error.
+- **`sudo systemd-run nixos-rebuild` needs `--setenv=PATH=/run/wrappers/bin:/run/current-system/sw/bin`.**
+  The transient unit's default PATH has no `sudo` wrapper or system tools.
+- **Test desktop config without switching: a nested session.** Run a virtual `kwin_wayland`
+  with a throwaway `HOME` and dbus for Plasma rices; run Hyprland under `bwrap` with the GPU
+  and input hidden. How it was done: PRs #209 and #210, and
+  `~/Git/notes/llm/bree-rices-v2-gallery.md`.
+- **Never build on bree while a benchmark runs.** The build's CPU load skews the numbers.
 - **The stowed `~/.zshrc` needs `~/Git/toolbox` cloned first.** Until then Konsole opens zsh's
   new-user wizard. Clone toolbox at first login, then re-run activation or rebuild.
 - **KDE suspends an idle desktop by default.** An always-on host needs both
