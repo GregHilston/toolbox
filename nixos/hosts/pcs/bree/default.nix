@@ -11,6 +11,8 @@
     ./disko.nix
     ./hardware-configuration.nix
     ./llm.nix
+    ./rices.nix
+    ./upkeep.nix
     ../../../modules/common
   ];
 
@@ -22,7 +24,8 @@
     systemd-boot = {
       enable = true;
       # Each NVIDIA generation's kernel and initrd land on the 1 GB ESP.
-      configurationLimit = 20;
+      configurationLimit = 10;
+      editor = false;
     };
     efi.canTouchEfiVariables = true;
   };

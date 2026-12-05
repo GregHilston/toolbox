@@ -1,17 +1,31 @@
 {
   config,
   lib,
+  osConfig,
   pkgs,
   ...
 }: let
+  rice = osConfig.custom.riceSettings;
   krohnkite = pkgs.callPackage ./krohnkite.nix {};
   desktops = lib.range 1 9;
   perDesktop = f: lib.listToAttrs (map f desktops);
+  layout = pkgs.writeText "desktop-layout.js" ''
+    for (const old of panels()) old.remove();
+    let p, t;
+    ${rice.panels}
+    ${builtins.readFile ./info-desktop.js}
+  '';
 in {
   imports = [./kde-colors.nix];
 
   home.packages = with pkgs; [
-    papirus-icon-theme
+    (
+      if rice.folders == null
+      then papirus-icon-theme
+      else papirus-icon-theme.override {color = rice.folders;}
+    )
+    bibata-cursors
+    inter
     fsearch
   ];
 
@@ -28,7 +42,12 @@ in {
   programs.plasma = {
     enable = true;
 
-    configFile.kdeglobals.KDE.AnimationDurationFactor = 0;
+    configFile.kdeglobals.KDE.AnimationDurationFactor = rice.animation;
+
+    fonts.general = {
+      family = rice.font;
+      pointSize = 10;
+    };
 
     powerdevil.AC.autoSuspend.action = "nothing";
 
@@ -54,8 +73,9 @@ in {
           && plasma-apply-colorscheme ${config.custom.kdeColorScheme} \
           && ${pkgs.kdePackages.plasma-workspace}/libexec/plasma-changeicons Papirus-Dark \
           && plasma-apply-wallpaperimage ${config.stylix.image} \
+          && plasma-apply-cursortheme ${rice.cursor} \
           && busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell \
-            evaluateScript s "$(cat ${./info-desktop.js})" \
+            evaluateScript s "$(cat ${layout})" \
           && systemctl --user restart plasma-plasmashell \
           && exit 0
       done
@@ -73,13 +93,17 @@ in {
     };
 
     configFile = {
-      kwinrc.Plugins.krohnkiteEnabled = true;
+      kwinrc.Plugins = {
+        krohnkiteEnabled = true;
+        blurEnabled = rice.blur;
+      };
       kwinrc."Script-krohnkite" = {
-        screenGapLeft = 5;
-        screenGapRight = 5;
-        screenGapTop = 5;
-        screenGapBottom = 5;
-        screenGapBetween = 5;
+        screenGapLeft = rice.gap;
+        screenGapRight = rice.gap;
+        screenGapTop = rice.gap;
+        screenGapBottom = rice.gap;
+        screenGapBetween = rice.gap;
+        inherit (rice) noTileBorder;
       };
     };
 
