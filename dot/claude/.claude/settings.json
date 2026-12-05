@@ -235,6 +235,11 @@
     }
   },
   "effortLevel": "high",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  },
   "autoCompactWindow": 1000000,
   "tui": "fullscreen",
   "autoMemoryEnabled": false,

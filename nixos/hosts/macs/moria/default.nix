@@ -180,6 +180,6 @@ in {
     reserveGb = 16;
   };
 
-  # Orchestrators run here overnight, often lid closed.
+  # Orchestrators run here overnight, often lid closed: `awake.sh on` first.
   custom.system.awakeOnAc.enable = true;
 }

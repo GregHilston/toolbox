@@ -1,5 +1,6 @@
 {
   lib,
+  pkgs,
   vars,
   ...
 }: {
@@ -9,6 +10,12 @@
 
   networking.hostName = "foundation";
   services.openssh.enable = true;
+
+  # moria's factory paths resolve on foundation.
+  systemd.tmpfiles.rules = [
+    "d /Users 0755 root root -"
+    "L+ /Users/ghilston - - - - /home/ghilston"
+  ];
 
   # The Pixel's keys: Herdr app, then Termux.
   users.users.${vars.user.name}.openssh.authorizedKeys.keys = [
@@ -51,11 +58,29 @@
     targets.plymouth.enable = false; # WSL has no boot splash screen
   };
 
+  # pi runs need a Linux sandbox.
+  environment.systemPackages = with pkgs; [bubblewrap socat];
+
   # Second orchestrator host (loser-picks #187): pi reaches the LiteLLM
   # gateway, op reads the service-account token from ~/.config/op.
   home-manager.users.${vars.user.name} = {pkgs, ...}: {
-    imports = [../../../modules/programs/tui/pi.nix ../../../modules/home/gridkeep-tools.nix];
+    imports = [../../../modules/programs/tui/pi.nix ../../../modules/home/gridkeep-tools.nix ./bd.nix];
     home.packages = with pkgs; [pi-coding-agent _1password-cli];
+    # Triton shells out to /sbin/ldconfig otherwise; NixOS has none.
+    systemd.user.services.comfyui = {
+      Unit.Description = "ComfyUI";
+      Service = {
+        WorkingDirectory = "%h/ComfyUI";
+        Environment = [
+          "LD_LIBRARY_PATH=/usr/lib/wsl/lib"
+          "TRITON_LIBCUDA_PATH=/usr/lib/wsl/lib"
+        ];
+        ExecStart = "%h/ComfyUI/venv/bin/python main.py --listen 0.0.0.0 --port 8188";
+        Restart = "on-failure";
+        RestartSec = 5;
+      };
+      Install.WantedBy = ["default.target"];
+    };
     custom.programs.pi = {
       enable = true;
       generateModelsJson = true;
