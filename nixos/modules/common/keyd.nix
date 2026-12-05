@@ -13,6 +13,7 @@
 # Gated on custom.desktop.enable (isengard, mines, bree): dictation needs a graphical
 # session and audio, so the headless hosts and rohan's TTY writerdeck skip it.
 #
+# Only bree is verified; isengard and mines are untested.
 # Hold-to-talk works on bree (Plasma Wayland). If a hold never stops
 # recording on X11, switch Handy to toggle mode rather than chasing keyd.
 {

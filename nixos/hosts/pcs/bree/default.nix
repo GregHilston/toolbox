@@ -85,6 +85,7 @@
   environment.sessionVariables = {
     LIBVA_DRIVER_NAME = "nvidia";
     NVD_BACKEND = "direct";
+    # nvidia-vaapi-driver needs it in Firefox.
     MOZ_DISABLE_RDD_SANDBOX = "1";
     NIXOS_OZONE_WL = "1";
   };
