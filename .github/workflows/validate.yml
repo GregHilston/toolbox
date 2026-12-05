@@ -31,6 +31,10 @@ jobs:
         working-directory: nixos
         run: nix flake check
 
+      # Warnings fail here; local rebuilds still allow them.
+      - name: Evaluate every nixos host, warnings as errors
+        run: nixos/scripts/eval-hosts.sh nixos
+
       - name: Validate every nixos host
         working-directory: nixos
         run: |
@@ -58,6 +62,9 @@ jobs:
 
       - name: Cache Nix store
         uses: DeterminateSystems/magic-nix-cache-action@v15
+
+      - name: Evaluate every darwin host, warnings as errors
+        run: nixos/scripts/eval-hosts.sh darwin
 
       - name: Validate every darwin host
         working-directory: nixos

@@ -9,6 +9,10 @@ Always verify your own changes before asking the user to test. Detect the curren
 
 These commands do NOT require `sudo` and catch most evaluation and dependency errors. Run this after every config change so the user doesn't have to be your test runner.
 
+Before pushing any `nixos/` change, run `nixos/scripts/eval-hosts.sh`: it evaluates every host and
+fails on any evaluation warning. CI runs the same script, so a warning blocks the PR. Fix the
+warning; silence it only when it comes from an upstream input.
+
 ## macOS caps the GPU at 75% of RAM, and oMLX does not know
 
 `iogpu.wired_limit_mb` defaults to `0`, which is **not** unlimited — it means

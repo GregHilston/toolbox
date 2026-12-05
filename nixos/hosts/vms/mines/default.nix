@@ -147,6 +147,7 @@
 
     # HiDPI: keep the pointer from being tiny on the Mac's Retina panel.
     home.pointerCursor = {
+      enable = true;
       name = "breeze_cursors";
       package = pkgs.kdePackages.breeze;
       size = 48;
