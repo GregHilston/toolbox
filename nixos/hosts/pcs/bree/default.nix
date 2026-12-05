@@ -6,6 +6,8 @@
   vars,
   ...
 }: {
+  # Temporary overnight session; switch to main reverts.
+  security.sudo.wheelNeedsPassword = false;
   imports = [
     inputs.disko.nixosModules.disko
     ./disko.nix
