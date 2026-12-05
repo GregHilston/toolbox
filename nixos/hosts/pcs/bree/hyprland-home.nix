@@ -30,28 +30,43 @@
     fi
   '';
 
+  inherit (lib.generators) mkLuaInline;
+  dsp = mkLuaInline;
+  bind = keys: dispatcher: {_args = [keys (dsp dispatcher)];};
+  bindWith = keys: dispatcher: opts: {_args = [keys (dsp dispatcher) opts];};
+  exec = keys: cmd: bind keys "hl.dsp.exec_cmd(${builtins.toJSON cmd})";
+
   bindWs =
     lib.concatMap (n: [
-      "ALT, ${ws n}, workspace, ${ws n}"
-      "ALT SHIFT, ${ws n}, movetoworkspace, ${ws n}"
+      (bind "ALT + ${ws n}" "hl.dsp.focus({ workspace = ${ws n} })")
+      (bind "ALT + SHIFT + ${ws n}" "hl.dsp.window.move({ workspace = ${ws n} })")
     ])
     workspaces;
 
   dirs = {
-    h = "l";
-    j = "d";
-    k = "u";
-    l = "r";
-    left = "l";
-    down = "d";
-    up = "u";
-    right = "r";
+    h = "left";
+    j = "down";
+    k = "up";
+    l = "right";
+    left = "left";
+    down = "down";
+    up = "up";
+    right = "right";
   };
   bindDirs = lib.concatLists (lib.mapAttrsToList (key: d: [
-      "ALT, ${key}, movefocus, ${d}"
-      "ALT SHIFT, ${key}, movewindow, ${d}"
+      (bind "ALT + ${key}" "hl.dsp.focus({ direction = \"${d}\" })")
+      (bind "ALT + SHIFT + ${key}" "hl.dsp.window.move({ direction = \"${d}\" })")
     ])
     dirs);
+
+  resize = keys: x: y:
+    bindWith keys "hl.dsp.window.resize({ x = ${ws x}, y = ${ws y}, relative = true })" {repeating = true;};
+  volume = key: cmd:
+    bindWith key "hl.dsp.exec_cmd(${builtins.toJSON cmd})" {
+      locked = true;
+      repeating = true;
+    };
+  locked = key: cmd: bindWith key "hl.dsp.exec_cmd(${builtins.toJSON cmd})" {locked = true;};
 in {
   home.packages = with pkgs; [
     shot
@@ -71,123 +86,142 @@ in {
 
   wayland.windowManager.hyprland = {
     enable = true;
-    configType = "hyprlang";
+    configType = "lua";
     package = null;
     portalPackage = null;
     settings = {
-      "$term" = "ghostty";
-      "$menu" = "fuzzel";
-
-      monitor = ",preferred,auto,1";
-
-      exec-once = [
-        "swaybg -i ${config.stylix.image} -m fill"
-        "waybar"
-        "mako"
-        "hypridle"
-        "wl-paste --watch cliphist store"
-      ];
+      monitor = {
+        output = "";
+        mode = "preferred";
+        position = "auto";
+        scale = "1";
+      };
 
       env = [
-        "XCURSOR_SIZE,24"
-        "__GLX_VENDOR_LIBRARY_NAME,nvidia"
+        {_args = ["XCURSOR_SIZE" "24"];}
+        {_args = ["__GLX_VENDOR_LIBRARY_NAME" "nvidia"];}
       ];
 
-      general = {
-        gaps_in = rice.gap / 2;
-        gaps_out = rice.gap;
-        border_size =
-          if rice.titlebar.border == "None"
-          then 1
-          else 2;
-        layout = "dwindle";
+      config = {
+        general = {
+          gaps_in = rice.gap / 2;
+          gaps_out = rice.gap;
+          border_size =
+            if rice.titlebar.border == "None"
+            then 1
+            else 2;
+          layout = "dwindle";
+        };
+        decoration = {
+          inherit (rice) rounding;
+          blur.enabled = rice.blur;
+          shadow.enabled = rice.rounding > 0;
+        };
+        animations.enabled = animated;
+        dwindle.preserve_split = true;
+        misc.disable_hyprland_logo = true;
+        input = {
+          kb_layout = "us";
+          follow_mouse = 1;
+        };
       };
 
-      decoration = {
-        inherit (rice) rounding;
-        blur.enabled = rice.blur;
-        shadow.enabled = rice.rounding > 0;
-      };
-
-      animations = {
-        enabled = animated;
-        bezier = ["quick, 0.2, 0.9, 0.1, 1"];
-        animation = [
-          "windows, 1, 2, quick, popin 90%"
-          "fade, 1, 2, quick"
-          "workspaces, 1, 2, quick, slide"
+      curve = {
+        _args = [
+          "quick"
+          {
+            type = "bezier";
+            points = [[0.2 0.9] [0.1 1]];
+          }
         ];
       };
+      animation = [
+        {
+          leaf = "windows";
+          enabled = true;
+          speed = 2;
+          bezier = "quick";
+          style = "popin 90%";
+        }
+        {
+          leaf = "fade";
+          enabled = true;
+          speed = 2;
+          bezier = "quick";
+        }
+        {
+          leaf = "workspaces";
+          enabled = true;
+          speed = 2;
+          bezier = "quick";
+          style = "slide";
+        }
+      ];
 
-      dwindle.preserve_split = true;
-      misc.disable_hyprland_logo = true;
-      input = {
-        kb_layout = "us";
-        follow_mouse = 1;
+      on = {
+        _args = [
+          "hyprland.start"
+          (dsp ''
+            function()
+              ${lib.concatMapStringsSep "\n  " (c: "hl.exec_cmd(${builtins.toJSON c})") [
+              "swaybg -i ${config.stylix.image} -m fill"
+              "waybar"
+              "mako"
+              "hypridle"
+              "wl-paste --watch cliphist store"
+            ]}
+            end'')
+        ];
       };
 
       bind =
         [
           # AeroSpace parity.
-          "ALT, Return, exec, $term"
-          "ALT SHIFT, q, killactive"
-          "ALT, f, fullscreen"
-          "ALT, slash, layoutmsg, togglesplit"
-          "ALT, comma, togglegroup"
-          "ALT, Tab, workspace, previous"
-          "ALT SHIFT, Tab, movecurrentworkspacetomonitor, +1"
-          "ALT SHIFT, semicolon, submap, service"
+          (exec "ALT + Return" "ghostty")
+          (bind "ALT + SHIFT + q" "hl.dsp.window.close()")
+          (bind "ALT + f" "hl.dsp.window.fullscreen()")
+          (bind "ALT + slash" "hl.dsp.layout(\"togglesplit\")")
+          (bind "ALT + comma" "hl.dsp.group.toggle()")
+          (bind "ALT + Tab" "hl.dsp.focus({ workspace = \"previous\" })")
+          (bind "ALT + SHIFT + Tab" "hl.dsp.workspace.move({ monitor = \"+1\" })")
+          (bind "ALT + SHIFT + semicolon" "hl.dsp.submap(\"service\")")
           # i3 app keys.
-          "SUPER, Return, exec, $term"
-          "SUPER, d, exec, $menu"
-          "SUPER SHIFT, q, killactive"
-          "SUPER SHIFT, space, togglefloating"
-          "SUPER SHIFT, e, exit"
-          "SUPER, x, exec, hyprlock"
-          "SUPER, c, exec, cliphist list | fuzzel --dmenu | cliphist decode | wl-copy"
+          (exec "SUPER + Return" "ghostty")
+          (exec "SUPER + d" "fuzzel")
+          (bind "SUPER + SHIFT + q" "hl.dsp.window.close()")
+          (bind "SUPER + SHIFT + space" "hl.dsp.window.float({ action = \"toggle\" })")
+          (bind "SUPER + SHIFT + e" "hl.dsp.exit()")
+          (exec "SUPER + x" "hyprlock")
+          (exec "SUPER + c" "cliphist list | fuzzel --dmenu | cliphist decode | wl-copy")
           # Screenshots, as in the i3 notes.
-          ", Print, exec, shot full file"
-          "SHIFT, Print, exec, shot area file"
-          "SUPER, Print, exec, shot window file"
-          "CTRL, Print, exec, shot full clip"
-          "CTRL SHIFT, Print, exec, shot area clip"
-          "CTRL SUPER, Print, exec, shot window clip"
+          (exec "Print" "shot full file")
+          (exec "SHIFT + Print" "shot area file")
+          (exec "SUPER + Print" "shot window file")
+          (exec "CTRL + Print" "shot full clip")
+          (exec "CTRL + SHIFT + Print" "shot area clip")
+          (exec "CTRL + SUPER + Print" "shot window clip")
+          (resize "ALT + minus" (-50) 0)
+          (resize "ALT + equal" 50 0)
+          (resize "ALT + SHIFT + minus" 0 (-50))
+          (resize "ALT + SHIFT + equal" 0 50)
+          (volume "XF86AudioRaiseVolume" "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+")
+          (volume "XF86AudioLowerVolume" "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-")
+          (locked "XF86AudioMute" "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle")
+          (locked "XF86AudioPlay" "playerctl play-pause")
+          (locked "XF86AudioNext" "playerctl next")
+          (locked "XF86AudioPrev" "playerctl previous")
+          (bindWith "ALT + mouse:272" "hl.dsp.window.drag()" {mouse = true;})
+          (bindWith "ALT + mouse:273" "hl.dsp.window.resize()" {mouse = true;})
         ]
         ++ bindWs
         ++ bindDirs;
-
-      binde = [
-        "ALT, minus, resizeactive, -50 0"
-        "ALT, equal, resizeactive, 50 0"
-        "ALT SHIFT, minus, resizeactive, 0 -50"
-        "ALT SHIFT, equal, resizeactive, 0 50"
-      ];
-
-      bindel = [
-        ", XF86AudioRaiseVolume, exec, wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"
-        ", XF86AudioLowerVolume, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
-      ];
-      bindl = [
-        ", XF86AudioMute, exec, wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
-        ", XF86AudioPlay, exec, playerctl play-pause"
-        ", XF86AudioNext, exec, playerctl next"
-        ", XF86AudioPrev, exec, playerctl previous"
-      ];
-
-      bindm = [
-        "ALT, mouse:272, movewindow"
-        "ALT, mouse:273, resizewindow"
-      ];
     };
 
     # AeroSpace's service mode: f floats, esc leaves.
-    extraConfig = ''
-      submap = service
-      bind = , f, togglefloating
-      bind = , f, submap, reset
-      bind = , escape, submap, reset
-      submap = reset
-    '';
+    submaps.service.settings.bind = [
+      (bind "f" "function() hl.dispatch(hl.dsp.window.float({ action = \"toggle\" })) hl.dispatch(hl.dsp.submap(\"reset\")) end")
+      (bind "escape" "hl.dsp.submap(\"reset\")")
+    ];
   };
 
   programs = {
