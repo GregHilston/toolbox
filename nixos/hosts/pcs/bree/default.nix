@@ -23,10 +23,10 @@
 
   custom.desktop.enable = true;
 
-  # dungeon's Tailscale IP; rest-server lives in home-lab.
+  # rest-server lives in home-lab, on dungeon.
   custom.backup.home = {
     enable = true;
-    repository = "rest:http://100.103.22.125:8500/bree/";
+    repository = "rest:http://${vars.networking.hosts.dungeon.tailscale}:8500/bree/";
   };
 
   boot.loader = {
