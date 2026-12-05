@@ -15,23 +15,12 @@ const agents = headings(read("../.pi/agent/AGENTS.md"));
 
 const PORTED: Record<string, string> = {
 	"No AI attribution, anywhere": "No AI attribution, anywhere",
-	"Writing Code": "Writing code",
-	Prose: "Prose",
+	Writing: "Writing code",
 	"Working with me": "Working with me",
-	"Bash working directory — use absolute paths": "Shell gotchas",
-	"Researching Reddit": "Research",
-	"Agent skills": "Agent skills",
+	"Bash traps": "Shell gotchas",
 };
 
-const CLAUDE_ONLY = [
-	"Documentation Philosophy",
-	"Ending a chat",
-	"Picking a model for delegated work",
-	"File Inspection",
-	"Toolbox",
-	"LLM writing for the notes vault",
-	"1Password from any repo",
-];
+const CLAUDE_ONLY = ["Picking a model for delegated work", "Where things live"];
 
 test("every CLAUDE.md heading is ported or marked Claude-only", () => {
 	const unknown = claude.filter((h) => !(h in PORTED) && !CLAUDE_ONLY.includes(h));
