@@ -33,9 +33,9 @@ in {
     settings = {
       # Unsloth's UD-Q4_K_M quant: 23.7 GB of weights plus an 11.5 GB "engram"
       # (Qwen4's n-gram embedding table), ~35 GB in all, which fits in 64 GB RAM.
-      # Downloaded into /var/cache/llama-cpp on first start.
+      # Fetched by hand: the disk lacks room for hf-repo's second copy.
       # https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF
-      hf-repo = "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M";
+      model = "/var/cache/llama-cpp/qwen4/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf";
       # The name clients use in API calls (`"model": "qwen4-35b-a3b"`).
       alias = "qwen4-35b-a3b";
       # The image projector isn't needed for coding agents.
