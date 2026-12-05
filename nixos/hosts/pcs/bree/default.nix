@@ -14,11 +14,18 @@
     ./rices.nix
     ./upkeep.nix
     ../../../modules/common
+    ../../../modules/common/backup-home.nix
   ];
 
   networking.hostName = "bree";
 
   custom.desktop.enable = true;
+
+  # Same Unraid share tree dungeon backs up to.
+  custom.backup.home = {
+    enable = true;
+    repository = "sftp:root@192.168.1.2:/mnt/user/backup/bree-home";
+  };
 
   boot.loader = {
     systemd-boot = {
