@@ -27,6 +27,8 @@ in {
     bibata-cursors
     inter
     fsearch
+    protontricks
+    protonup-qt
   ];
 
   # Every ~/Git clone on bree is Greg's.

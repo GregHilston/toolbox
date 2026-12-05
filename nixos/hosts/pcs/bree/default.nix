@@ -38,6 +38,19 @@
   # Home-network devices reach local dev servers.
   networking.firewall.trustedInterfaces = ["enp4s0"];
 
+  # mosh-server on PATH for non-interactive ssh; LAN is trusted already.
+  programs.mosh = {
+    enable = true;
+    openFirewall = false;
+  };
+  # Roaming from the Macs over the tailnet.
+  networking.firewall.interfaces.tailscale0.allowedUDPPortRanges = [
+    {
+      from = 60000;
+      to = 61000;
+    }
+  ];
+
   # Compressed RAM swap: headroom when a 35 GB model shares RAM with a game.
   zramSwap.enable = true;
 
@@ -80,6 +93,8 @@
       powerOnBoot = true;
       settings.General.Experimental = true;
     };
+    # Xbox pads over Bluetooth.
+    xpadneo.enable = true;
   };
   services.xserver.videoDrivers = ["nvidia"];
 

@@ -16,6 +16,7 @@
 #     every host. Repeating it per block bought nothing.
 {
   lib,
+  osConfig ? {},
   vars,
   ...
 }: let
@@ -29,6 +30,13 @@
     "${name}ts" = common // {HostName = "${name}.${tailnet}";};
   };
   mesh = lib.mergeAttrsList (map meshHost ["moria" "dungeon" "citadel" "foundation" "bree"]);
+  # Reused sockets and keepalives ride out Wi-Fi blips; bree only.
+  keepAlive = {
+    ControlMaster = "auto";
+    ControlPath = "~/.ssh/cm-%C";
+    ControlPersist = "10m";
+    ServerAliveInterval = 30;
+  };
 in {
   programs.ssh = {
     enable = true;
@@ -37,6 +45,8 @@ in {
     settings =
       mesh
       // {
+        bree = mesh.bree // keepAlive;
+        breets = mesh.breets // keepAlive;
         "github.com" = {
           HostName = "github.com";
           User = "git";
@@ -80,10 +90,15 @@ in {
           IdentityFile = "\"~/.ssh/foo hetzner server\"";
           IdentitiesOnly = true;
         };
-        "*" = {
-          # bree has only an ed25519 key; missing files are skipped.
-          IdentityFile = ["~/.ssh/id_rsa" "~/.ssh/id_ed25519"];
-        };
+        "*" =
+          {
+            # bree has only an ed25519 key; missing files are skipped.
+            IdentityFile = ["~/.ssh/id_rsa" "~/.ssh/id_ed25519"];
+          }
+          // lib.optionalAttrs (osConfig.custom.desktop.enable or false) {
+            # Needs "Use the SSH agent" on in 1Password.
+            IdentityAgent = "~/.1password/agent.sock";
+          };
       };
   };
 }
