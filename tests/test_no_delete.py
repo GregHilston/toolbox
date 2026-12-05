@@ -89,6 +89,22 @@ ALLOWED = [
     "unbalanced 'quote",
 ]
 
+SCRIPTS = Path("/tmp/test-no-delete-scripts")
+BAD, GOOD = SCRIPTS / "bad.sh", SCRIPTS / "good.sh"
+BLOCKED_SCRIPT_RUNS = [
+    f"bash {BAD}",
+    f"sh -e {BAD}",
+    f"source {BAD}",
+    f". {BAD}",
+    f"cd /tmp && bash {BAD}",
+    f"cat > {SCRIPTS}/new.sh <<'E'\nrm -rf x\nE\nbash {SCRIPTS}/new.sh",
+]
+ALLOWED_SCRIPT_RUNS = [
+    f"bash {GOOD}",
+    f"bash {SCRIPTS}/missing.sh",
+    f"cat > {SCRIPTS}/new.sh <<'E'\nrm -rf x\nE\nls",
+]
+
 
 def run(command: str) -> int:
     event = {"tool_name": "Bash", "tool_input": {"command": command}}
@@ -103,6 +119,18 @@ class TestNoDelete(unittest.TestCase):
 
     def test_everything_else_passes(self):
         for command in ALLOWED:
+            with self.subTest(command=command):
+                self.assertEqual(run(command), 0)
+
+    def test_script_runs(self):
+        SCRIPTS.mkdir(exist_ok=True)
+        BAD.write_text("echo hi\nrm -rf x\n")
+        BAD.chmod(0o755)
+        GOOD.write_text("grep 'rm -rf' x\n")
+        for command in [*BLOCKED_SCRIPT_RUNS, f"{BAD}"]:
+            with self.subTest(command=command):
+                self.assertEqual(run(command), 2)
+        for command in ALLOWED_SCRIPT_RUNS:
             with self.subTest(command=command):
                 self.assertEqual(run(command), 0)
 
