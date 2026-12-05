@@ -79,7 +79,6 @@ in {
         python3
         pandoc
         gh
-        git-cliff # gridkeep, dradis, loser-picks changelogs
         herdr
         ngrok # nix stand-in for the macOS `ngrok` Homebrew cask
       ]);

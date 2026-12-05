@@ -5,7 +5,7 @@
   pkgs,
   ...
 }: let
-  # nixpkgs moved on; 0.27.0's Cargo.lock names an unfetchable git dep.
+  # Prebuilt: 0.27.0's Cargo.lock names an unfetchable git dep.
   gdscript-formatter = pkgs.stdenv.mkDerivation rec {
     pname = "gdscript-formatter";
     version = "0.27.0";
