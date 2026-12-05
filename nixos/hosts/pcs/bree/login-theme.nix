@@ -1,6 +1,7 @@
 # Greeter in the active rice's palette; Stylix themes Plymouth.
 {
   config,
+  lib,
   pkgs,
   ...
 }: let
@@ -49,16 +50,19 @@
     };
   };
 in {
-  services.displayManager.sddm = {
-    theme = "sddm-astronaut-theme";
-    extraPackages = with pkgs.kdePackages; [qtsvg qtmultimedia qtvirtualkeyboard];
-  };
-  environment.systemPackages = [sddmTheme];
+  # The default keeps the stock greeter and boot; only rices dress them.
+  config = lib.mkIf (rice ? scheme) {
+    services.displayManager.sddm = {
+      theme = "sddm-astronaut-theme";
+      extraPackages = with pkgs.kdePackages; [qtsvg qtmultimedia qtvirtualkeyboard];
+    };
+    environment.systemPackages = [sddmTheme];
 
-  boot = {
-    # Stylix themes the splash from the active palette.
-    plymouth.enable = true;
-    consoleLogLevel = 3;
-    kernelParams = ["quiet" "udev.log_level=3"];
+    boot = {
+      # Stylix themes the splash from the active palette.
+      plymouth.enable = true;
+      consoleLogLevel = 3;
+      kernelParams = ["quiet" "udev.log_level=3"];
+    };
   };
 }
