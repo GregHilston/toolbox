@@ -23,10 +23,10 @@
 
   custom.desktop.enable = true;
 
-  # Same Unraid share tree dungeon backs up to.
+  # dungeon's Tailscale IP; rest-server lives in home-lab.
   custom.backup.home = {
     enable = true;
-    repository = "sftp:root@192.168.1.2:/mnt/user/backup/bree-home";
+    repository = "rest:http://100.103.22.125:8500/bree/";
   };
 
   boot.loader = {

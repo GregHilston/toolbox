@@ -1,4 +1,4 @@
-# Daily restic backup of the user's home to Unraid over SFTP.
+# Daily restic backup of the user's home to an append-only rest-server on dungeon.
 # One-time setup: nixos/docs/home-backup.md
 {
   config,
@@ -46,7 +46,12 @@ in {
     enable = lib.mkEnableOption "daily restic backup of the home directory";
     repository = lib.mkOption {
       type = lib.types.str;
-      description = "restic repository, e.g. sftp:root@192.168.1.2:/mnt/user/backup/bree-home";
+      description = "restic repository, e.g. rest:http://100.103.22.125:8500/bree/";
+    };
+    environmentFile = lib.mkOption {
+      type = lib.types.str;
+      default = "${home}/.config/restic/rest.env";
+      description = "RESTIC_REST_USERNAME and RESTIC_REST_PASSWORD, read at run time.";
     };
     passwordFile = lib.mkOption {
       type = lib.types.str;
@@ -58,26 +63,18 @@ in {
   config = lib.mkIf cfg.enable {
     services.restic.backups.home = {
       inherit user;
-      inherit (cfg) repository passwordFile;
+      inherit (cfg) repository passwordFile environmentFile;
       initialize = true;
       paths = [home];
       exclude = excludes;
       extraBackupArgs = ["--exclude-caches" "--one-file-system"];
-      # A timer has nobody to answer a prompt.
-      extraOptions = [
-        "sftp.args='-i ${home}/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=accept-new'"
-      ];
       timerConfig = {
         OnCalendar = "*-*-* 03:30";
         RandomizedDelaySec = "30min";
         Persistent = true;
       };
-      pruneOpts = [
-        "--keep-daily 7"
-        "--keep-weekly 5"
-        "--keep-monthly 12"
-        "--keep-yearly 3"
-      ];
+      # The server is append-only; dungeon prunes.
+      pruneOpts = [];
     };
 
     systemd.services.restic-backups-home = {
