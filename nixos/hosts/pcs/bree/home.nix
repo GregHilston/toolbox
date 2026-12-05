@@ -35,6 +35,22 @@ in {
   # The RTX 3080 decodes AV1 in hardware.
   programs.firefox.profiles.default.settings."media.av1.enabled" = lib.mkForce true;
 
+  # Per game in Steam: mangohud %command%.
+  programs.mangohud = {
+    enable = true;
+    settings = {
+      toggle_hud = "Shift_R+F12";
+      fps = true;
+      fps_metrics = "avg,0.01";
+      frame_timing = true;
+      frametime = true;
+      cpu_stats = true;
+      cpu_temp = true;
+      gpu_stats = true;
+      gpu_temp = true;
+    };
+  };
+
   stylix.targets.kde.enable = lib.mkForce false;
 
   # A read-only kdeglobals blocks plasma-manager's writes.
