@@ -183,7 +183,9 @@
 
   home-manager = {
     sharedModules = [inputs.plasma-manager.homeModules.plasma-manager];
-    users.${vars.user.name} = import ./home.nix;
+    users.${vars.user.name} = {
+      imports = [./home.nix ./factory-worker.nix];
+    };
   };
 
   # TEMPORARY: overnight unattended work; revert next.

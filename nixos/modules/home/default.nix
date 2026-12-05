@@ -5,6 +5,7 @@
 # lowest layer that's still correct — anything that also belongs on the Macs
 # goes in ./workstation.nix, not here.
 {
+  config,
   inputs,
   osConfig,
   pkgs,
@@ -34,6 +35,9 @@ in {
       AnimationDurationFactor=0
     '';
   };
+
+  # All ~/Git clones here are Greg's.
+  programs.direnv.config.whitelist.prefix = ["${config.home.homeDirectory}/Git"];
 
   # NixOS-only packages. The shared TUI/CLI baseline is in ./workstation.nix.
   home.packages =

@@ -4,26 +4,38 @@
   lib,
   pkgs,
   ...
-}: {
+}: let
+  # nixpkgs moved on; 0.27.0's Cargo.lock names an unfetchable git dep.
+  gdscript-formatter = pkgs.stdenv.mkDerivation rec {
+    pname = "gdscript-formatter";
+    version = "0.27.0";
+    src = pkgs.fetchurl {
+      url = "https://github.com/GDQuest/GDScript-formatter/releases/download/${version}/gdscript-formatter-${version}-linux-x86_64.zip";
+      hash = "sha256-Vsi3VmtrpuuHOBVsoTsuk8JIm2ahWuYHCuoDIdN6UyM=";
+    };
+    nativeBuildInputs = [pkgs.unzip pkgs.autoPatchelfHook];
+    buildInputs = [pkgs.stdenv.cc.cc.lib];
+    unpackPhase = "unzip $src";
+    installPhase = "install -Dm755 gdscript-formatter* $out/bin/gdscript-formatter";
+    meta.platforms = ["x86_64-linux"];
+  };
+in {
   # Gridkeep's gate pins godot 4.7.2 and gdscript-formatter 0.27.0 exactly.
   # nixpkgs' godot is patched with the X11, GL and audio libraries the
   # screenshot harness loads, so no LD_LIBRARY_PATH wrapper is needed.
-  home.packages = with pkgs; [
-    godot_4
-    gdscript-formatter
-    gdtoolkit_4 # gdlint, gdformat
-    sqlite
-  ];
+  home.packages = with pkgs;
+    [
+      godot_4
+      gdtoolkit_4 # gdlint, gdformat
+      sqlite
+    ]
+    ++ [gdscript-formatter];
 
   # `assertions` fails the build when nixpkgs moves off a pinned version.
   assertions = [
     {
       assertion = lib.hasPrefix "4.7.2" pkgs.godot_4.version;
       message = "gridkeep needs godot 4.7.2, nixpkgs has ${pkgs.godot_4.version}";
-    }
-    {
-      assertion = pkgs.gdscript-formatter.version == "0.27.0";
-      message = "gridkeep needs gdscript-formatter 0.27.0, nixpkgs has ${pkgs.gdscript-formatter.version}";
     }
   ];
 
