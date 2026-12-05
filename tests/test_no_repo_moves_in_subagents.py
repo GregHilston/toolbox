@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -35,6 +36,7 @@ BLOCKED = [
     ("git fetch && git checkout x", G / "gridkeep"),
     ("git -c core.x=1 checkout x", G / "gridkeep"),
     ("bash -c 'git checkout x'", G / "gridkeep"),
+    ("cat <<EOF\ndon't\nEOF\ngit reset --hard", G / "gridkeep"),
 ]
 
 ALLOWED = [
@@ -64,6 +66,23 @@ class Refusal(unittest.TestCase):
     def test_allowed(self) -> None:
         for command, cwd in ALLOWED:
             with self.subTest(command=command, cwd=cwd):
+                self.assertIsNone(hook.refusal(command, cwd))
+
+
+class ScriptRuns(unittest.TestCase):
+    def test_script_and_heredoc(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            self.check_scripts(Path(tmp))
+
+    def check_scripts(self, d: Path) -> None:
+        (d / "bad.sh").write_text("git checkout x\n")
+        (d / "good.sh").write_text("git status\n")
+        cwd = G / "gridkeep"
+        for command in (f"bash {d}/bad.sh", f"bash {d}/bad.sh -c", f"source {d}/bad.sh", f"cat > {d}/n.sh <<'E'\ngit reset --hard\nE\nsh {d}/n.sh"):
+            with self.subTest(command=command):
+                self.assertIsNotNone(hook.refusal(command, cwd))
+        for command in (f"bash {d}/good.sh", f"bash {d}/missing.sh"):
+            with self.subTest(command=command):
                 self.assertIsNone(hook.refusal(command, cwd))
 
 
