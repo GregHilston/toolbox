@@ -24,6 +24,12 @@ in {
     extraArgs = lib.mkForce "--keep-since 14d --keep 5";
   };
 
+  # Model downloads can eat 30 GB between weekly cleans.
+  nix.settings = {
+    min-free = 20 * 1024 * 1024 * 1024;
+    max-free = 50 * 1024 * 1024 * 1024;
+  };
+
   # No catch-up run right after a switch.
   systemd.timers.nh-clean.timerConfig.Persistent = lib.mkForce false;
   systemd.timers.docker-prune.timerConfig.Persistent = lib.mkForce false;
