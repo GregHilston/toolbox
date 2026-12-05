@@ -781,6 +781,8 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
   with a throwaway `HOME` and dbus for Plasma rices; run Hyprland under `bwrap` with the GPU
   and input hidden. How it was done: PRs #209 and #210, and
   `~/Git/notes/llm/bree-rices-v2-gallery.md`.
+- **After a switch on bree, run `bree-doctor.sh`** (`bin/`): read-only PASS/FAIL/N/A table of what
+  the recent PRs changed. It is N/A, never FAIL, when a precondition is absent.
 - **Never build on bree while a benchmark runs.** The build's CPU load skews the numbers.
 - **The stowed `~/.zshrc` needs `~/Git/toolbox` cloned first.** Until then Konsole opens zsh's
   new-user wizard. Clone toolbox at first login, then re-run activation or rebuild.
