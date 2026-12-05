@@ -3,7 +3,7 @@
 
   inputs = {
     # Nixpkgs
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
     # llama.cpp only: Qwen4 needs llama.cpp >= 1.1.1 (2026-12-04), which
     # reached master before nixos-unstable. Drop once nixpkgs catches up.
     nixpkgs-llama.url = "github:nixos/nixpkgs/master";
