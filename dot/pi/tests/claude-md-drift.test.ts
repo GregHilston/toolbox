@@ -18,9 +18,10 @@ const PORTED: Record<string, string> = {
 	Writing: "Writing code",
 	"Working with me": "Working with me",
 	"Bash traps": "Shell gotchas",
+	"Where things live": "Agent skills",
 };
 
-const CLAUDE_ONLY = ["Picking a model for delegated work", "Where things live"];
+const CLAUDE_ONLY = ["Picking a model for delegated work"];
 
 test("every CLAUDE.md heading is ported or marked Claude-only", () => {
 	const unknown = claude.filter((h) => !(h in PORTED) && !CLAUDE_ONLY.includes(h));
