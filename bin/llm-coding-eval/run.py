@@ -21,13 +21,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import signal
 import shutil
 import statistics
 import subprocess
 import sys
 import tempfile
 import time
+import http.client
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -45,6 +48,7 @@ CHECK_TIMEOUT = 30
 
 def extract_code(reply: str) -> str:
     """Longest fenced block, else the whole reply."""
+    reply = re.sub(r"<think>.*?</think>", "", reply, flags=re.S)
     blocks = re.findall(r"```[^\n]*\n(.*?)```", reply, re.S)
     if not blocks:
         blocks = re.findall(r"```[^\n]*\n(.*)\Z", reply, re.S)  # unterminated fence
@@ -52,11 +56,25 @@ def extract_code(reply: str) -> str:
 
 
 def sandbox_prefix() -> list[str] | None:
+    """A working network-denying wrapper, probed because both can exist yet be refused."""
+    cands = []
     if shutil.which("sandbox-exec"):
-        return ["sandbox-exec", "-p", "(version 1)(allow default)(deny network*)"]
+        cands.append(["sandbox-exec", "-p", "(version 1)(allow default)(deny network*)"])
     if shutil.which("unshare"):
-        return ["unshare", "-rn"]
+        cands.append(["unshare", "-rn"])
+    for c in cands:
+        if subprocess.run([*c, "true"], capture_output=True).returncode == 0:
+            return c
     return None
+
+
+def confine(sandbox: list[str], d: str) -> list[str]:
+    """On macOS also deny writes outside the temp dir."""
+    if sandbox[0] != "sandbox-exec":
+        return sandbox
+    root = os.path.realpath(d)
+    prof = f'(version 1)(allow default)(deny network*)(deny file-write* (require-not (require-any (subpath "{root}") (subpath "/dev"))))'
+    return ["sandbox-exec", "-p", prof]
 
 
 def has_nix() -> bool:
@@ -69,17 +87,21 @@ def check(task: dict, code: str, sandbox: list[str]) -> tuple[bool, str]:
         d_ = Path(d)
         (d_ / f"solution.{EXT[task['kind']]}").write_text(code)
         (d_ / "test_hidden.py").write_text(task["test"])
+        # Model code gets no secrets: a bare env, HOME in the temp dir.
+        env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": d, "LANG": "C.UTF-8"}
+        proc = subprocess.Popen(
+            [*confine(sandbox, d), sys.executable, "-B", "test_hidden.py"],
+            cwd=d, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True,
+        )
         try:
-            p = subprocess.run(
-                [*sandbox, "timeout", str(CHECK_TIMEOUT), sys.executable, "-B", "test_hidden.py"],
-                cwd=d, capture_output=True, text=True, timeout=CHECK_TIMEOUT + 10,
-            )
+            out, err = proc.communicate(timeout=CHECK_TIMEOUT)
         except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, signal.SIGKILL)
+            proc.communicate()
             return False, "timeout"
+        p = subprocess.CompletedProcess(proc.args, proc.returncode, out, err)
     if p.returncode == 0:
         return True, ""
-    if p.returncode == 124:
-        return False, "timeout"
     last = (p.stderr.strip().splitlines() or ["exit %d" % p.returncode])[-1]
     return False, last[:200]
 
@@ -129,9 +151,13 @@ def run_target(t: dict, tasks: list[dict], key: str | None, args, sandbox: list[
                 out = call(t["url"], t["model"], key if t["key"] else None, task["prompt"], args.max_tokens, args.timeout)
                 streak = 0
                 break
-            except (urllib.error.URLError, TimeoutError, ConnectionError, KeyError, json.JSONDecodeError) as e:
+            except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError, KeyError, IndexError,
+                    ValueError, json.JSONDecodeError) as e:
                 out = {"error": f"{type(e).__name__}: {e}"[:200]}
-                time.sleep(2 * (attempt + 1))
+                if isinstance(e, urllib.error.HTTPError) and e.code < 500 and e.code != 429:
+                    break
+                if attempt < 2:
+                    time.sleep(2 * (attempt + 1))
         if "error" in out:
             streak += 1
             res.update(out, passed=False, reason="request error")
@@ -139,6 +165,9 @@ def run_target(t: dict, tasks: list[dict], key: str | None, args, sandbox: list[
             print(f"[{t['label']}] {task['id']}: ERROR {out['error']}", file=sys.stderr)
             if streak >= 3:
                 print(f"[{t['label']}] 3 tasks in a row failed to get a reply; stopping this target", file=sys.stderr)
+                for rest in tasks[len(results):]:
+                    results.append({"target": t["label"], "task": rest["id"], "kind": rest["kind"],
+                                    "passed": False, "reason": "not run"})
                 break
             continue
         ok, why = check(task, extract_code(out["reply"]), sandbox)

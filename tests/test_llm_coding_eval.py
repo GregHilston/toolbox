@@ -52,8 +52,21 @@ class TestSelftest(unittest.TestCase):
 
     def test_network_is_denied(self):
         task = {"kind": "py", "test": "import solution", "id": "net"}
-        code = "import socket\ns = socket.socket()\ns.settimeout(2)\ns.connect(('1.1.1.1', 80))\n"
-        self.assertFalse(mod.check(task, code, mod.sandbox_prefix())[0])
+        code = (
+            "import socket\ns = socket.socket()\ns.settimeout(2)\n"
+            "try:\n    s.connect(('1.1.1.1', 80))\nexcept OSError:\n    pass\nelse:\n    raise SystemExit('connected')\n"
+        )
+        self.assertEqual(mod.check(task, code, mod.sandbox_prefix()), (True, ""))
+
+    def test_secrets_and_writes_are_out_of_reach(self):
+        import os
+        os.environ["LITELLM_API_KEY"] = "sentinel"
+        self.addCleanup(os.environ.pop, "LITELLM_API_KEY")
+        task = {"kind": "py", "test": "import solution", "id": "env"}
+        self.assertTrue(mod.check(task, "import os\nassert 'LITELLM_API_KEY' not in os.environ\n", mod.sandbox_prefix())[0])
+        if mod.sandbox_prefix()[0] == "sandbox-exec":
+            code = "try:\n    open('/tmp/llm-eval-write-probe', 'w')\nexcept OSError:\n    pass\nelse:\n    raise SystemExit('wrote')\n"
+            self.assertTrue(mod.check(task, code, mod.sandbox_prefix())[0])
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -107,7 +120,8 @@ class TestEndToEnd(unittest.TestCase):
         self.addCleanup(setattr, mod.time, "sleep", orig)
         res = mod.run_target({"label": "dead", "url": "http://127.0.0.1:1/v1", "model": "m", "key": False},
                              subset, None, args, mod.sandbox_prefix())
-        self.assertEqual(len(res), 3)
+        self.assertEqual(len(res), 6)
+        self.assertEqual([r["reason"] for r in res[3:]], ["not run"] * 3)
 
 
 if __name__ == "__main__":

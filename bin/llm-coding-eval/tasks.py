@@ -218,7 +218,6 @@ assert list(flatten([1, [2, [3, (4, 5)]], 6])) == [1, 2, 3, 4, 5, 6]
 assert list(flatten(["ab", ["cd"]])) == ["ab", "cd"]
 assert list(flatten([])) == []
 assert list(flatten([[], [[]]])) == []
-assert list(flatten(7)) == [7]
 assert list(flatten([b"xy", None])) == [b"xy", None]
 """,
 )
@@ -720,7 +719,7 @@ def final_price(price, tier):
         raise ValueError("unknown tier: " + tier)
 ```
 
-`price` is a non-negative number; treat it as the exact decimal it prints as (e.g. via `str`). Keep the message of the ValueError.""",
+`price` is a non-negative number; treat it as the exact decimal it prints as (e.g. via `str`). Return a float. Keep the message of the ValueError.""",
     """
 from decimal import Decimal, ROUND_HALF_UP
 

@@ -18,9 +18,12 @@ else dmi=(nix shell nixpkgs#dmidecode -c dmidecode); fi
 "${dmi[@]}" -t memory 2>/dev/null | grep -E "^\s+(Speed|Configured Memory Speed):" | sort | uniq -c \
   || echo "dmidecode unavailable; check the BIOS or 'sudo dmidecode -t memory'"
 
+command -v python3 >/dev/null || { echo "python3 not on root's PATH; try sudo env PATH=\"\$PATH\" $0" >&2; exit 1; }
 was_active=0
 systemctl is-active --quiet llama-cpp && was_active=1
-trap '[ "$was_active" = 1 ] && systemctl start --no-block llama-cpp' EXIT
+restart() { if [ "$was_active" = 1 ]; then systemctl start --no-block llama-cpp; fi; }
+trap restart EXIT
+trap 'exit 130' INT TERM
 systemctl stop llama-cpp
 
 # Flags after -- append to the service's base flags; later wins.

@@ -15,7 +15,10 @@ CORPUS = ["argparse.py", "dataclasses.py", "logging/__init__.py", "pathlib/__ini
 def service_bin():
     """llama-server path of the running service, so the bench uses the deployed build."""
     unit = subprocess.run(["systemctl", "cat", "llama-cpp"], capture_output=True, text=True).stdout
-    return re.search(r"^ExecStart=(\S*llama-server)", unit, re.M).group(1)
+    m = re.search(r"^ExecStart=[-@+!]*(\S*/llama-server)(?=\s|$)", unit, re.M)
+    if not m:
+        sys.exit("cannot find llama-server in the llama-cpp unit; set QBIN")
+    return m.group(1)
 
 
 def ensure_corpus():
@@ -27,7 +30,6 @@ def ensure_corpus():
             open(dst, "w").write(open(f"{std}/{rel}", errors="ignore").read())
 
 
-BIN = os.environ.get("QBIN") or service_bin()
 MODEL = os.environ.get("QMODEL", "/var/cache/llama-cpp/qwen4/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf")
 PORT = 8081
 URL = f"http://127.0.0.1:{PORT}"
@@ -82,6 +84,8 @@ def rec(label, test, run, r, extra=None):
 
 
 def main():
+    global BIN
+    BIN = os.environ.get("QBIN") or service_bin()
     ensure_corpus()
     label, tests = sys.argv[1], sys.argv[2].split(",")
     extra = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -90,14 +94,15 @@ def main():
     try:
         for _ in range(600):
             if proc.poll() is not None:
-                print(json.dumps({"label": label, "error": "server exited"}))
-                return
+                sys.exit(f"{label}: server exited, see {WORK}/{label}.log")
             try:
                 if json.load(urllib.request.urlopen(URL + "/health", timeout=2)).get("status") == "ok":
                     break
             except Exception:
                 pass
             time.sleep(1)
+        else:
+            sys.exit(f"{label}: server not healthy after 600 s")
         vram = subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
                               capture_output=True, text=True).stdout.strip()
         print(json.dumps({"label": label, "vram_mib": vram, "flags": extra}), flush=True)
@@ -128,7 +133,10 @@ def main():
                     rec(label, "cache2", run, chat([sysm, u1, a1, u2], 128, True))
     finally:
         proc.terminate()
-        proc.wait(timeout=60)
+        try:
+            proc.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            proc.kill()
 
 
 def summary(prefix):
