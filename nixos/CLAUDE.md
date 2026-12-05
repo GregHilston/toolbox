@@ -788,6 +788,11 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
   inside `bwrap` with the real home bound read-only.
 - **After a switch on bree, run `bree-doctor.sh`** (`bin/`): read-only PASS/FAIL/N/A table of what
   the recent PRs changed. It is N/A, never FAIL, when a precondition is absent.
+- **After an NVIDIA driver bump on bree, `just fb bree` and reboot; don't switch.** A switch
+  loads the new userspace driver against the old kernel module until reboot, which breaks the
+  GPU. Anecdotal: 26.11 reports (https://discourse.nixos.org/t/nixos-26-11-released/81616).
+- **Moonlight via Sunshine with a pad rumbling non-stop: set Sunshine `gamepad = "x360"`.**
+  xpadneo grabs the virtual pad (https://www.nijho.lt/post/gaming-on-nixos/).
 - **Never build on bree while a benchmark runs.** The build's CPU load skews the numbers.
 - **The stowed `~/.zshrc` needs `~/Git/toolbox` cloned first.** Until then Konsole opens zsh's
   new-user wizard. Clone toolbox at first login, then re-run activation or rebuild.

@@ -124,6 +124,7 @@
       extest.enable = true;
       extraCompatPackages = [pkgs.proton-ge-bin];
       gamescopeSession.enable = true;
+      package = pkgs.steam.override {extraEnv.MANGOHUD = true;};
     };
     gamemode.enable = true;
     gamescope.enable = true;

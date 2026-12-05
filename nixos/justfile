@@ -40,6 +40,10 @@ fr host flake_path=flake_path: # Default to current directory
 ft host flake_path=flake_path: # Default to current directory
   nh os test --hostname {{host}} {{flake_path}}
 
+# Build for next boot, no switch (NVIDIA driver bumps)
+# Usage: `just fb <hostname>`
+fb host flake_path=flake_path:
+  nh os boot --hostname {{host}} {{flake_path}}
 # Update and Rebuild Flake
 # Usage: `just fu <hostname>` flake_path defaults to the cwd
 fu host flake_path=flake_path:
