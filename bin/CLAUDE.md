@@ -11,7 +11,7 @@ for every zsh, and Claude Code's Bash tool, whose snapshot resets `PATH`, gets i
 All bash scripts must use the [unofficial bash strict mode](http://redsymbol.net/articles/unofficial-bash-strict-mode/):
 
 ```bash
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 IFS=$'\n\t'
 ```

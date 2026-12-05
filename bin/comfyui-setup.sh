@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Install or upgrade ComfyUI for the launchd agent in nixos/modules/darwin/comfyui.nix.
 #
 # Clones ComfyUI at a pinned release into $COMFYUI_DIR, builds its uv venv with

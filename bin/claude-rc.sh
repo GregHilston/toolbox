@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Serve one ~/Git repo to the Claude app over Remote Control.
 #
 # dungeon runs one per repo as a launchd agent; moria runs them in zellij

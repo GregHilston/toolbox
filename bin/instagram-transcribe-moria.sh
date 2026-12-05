@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # moria's half of instagram-transcript.py: prints a reel's metadata as one
 # JSON line, then its Parakeet transcript. Hermes' key may run only this
 # (hosts/macs/moria), so sshd hands over the URL in SSH_ORIGINAL_COMMAND.

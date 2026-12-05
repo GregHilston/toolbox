@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Configure ONE oMLX arm: patch model_settings.json, restart the server clean, wait
 # for health.
 #

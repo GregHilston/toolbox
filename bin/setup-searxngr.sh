@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Setup searxngr CLI for searching local SearXNG instance
 # Installs searxngr via uv and stows config from ~/Git/toolbox/dot/searxngr
 

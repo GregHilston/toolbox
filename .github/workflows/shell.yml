@@ -37,6 +37,21 @@ jobs:
           done < <(find bin -type f -name '*.sh')
           exit "$fail"
 
+      # NixOS has no /bin/bash, so a script with that shebang fails there
+      # with "bad interpreter".
+      - name: Portable shebangs
+        run: |
+          set -euo pipefail
+          fail=0
+          while IFS= read -r -d '' file; do
+            first=$(head -n 1 "$file")
+            if [[ $first == '#!/bin/bash' || $first == '#!/bin/bash '* ]]; then
+              echo "::error file=$file::first line is '#!/bin/bash' (no /bin/bash on NixOS); use '#!/usr/bin/env bash' and put flags in a 'set' line"
+              fail=1
+            fi
+          done < <(git ls-files -z -- bin)
+          exit "$fail"
+
       # bin/ is roughly half Python (PEP 723 single-file scripts), and the
       # paths: filter above fires on those too — without this the job would go
       # green having checked nothing.
