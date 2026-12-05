@@ -9,8 +9,8 @@ vim.opt.winbar = "%=%m %f"
 -- If no prettier config file is found, the formatter will not be used
 vim.g.lazyvim_prettier_needs_config = true
 
--- Yank over SSH lands in the local terminal's clipboard.
-if vim.env.SSH_TTY then
+-- Yank over SSH or mosh lands in the local clipboard.
+if vim.env.SSH_CONNECTION then
   local osc52 = require("vim.ui.clipboard.osc52")
   -- Paste from the unnamed register: OSC 52 reads hang in most terminals.
   local function paste()
