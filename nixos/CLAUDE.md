@@ -747,8 +747,32 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
 - **Claude Code on NixOS comes from nixpkgs `claude-code`**, added to
   `modules/home/default.nix` — *not* the `curl|bash` native installer in `tui/claude.nix`
   (that installer assumes `~/.local/bin` is on PATH, which it isn't on the VM, so it
-  silently no-ops). Darwin keeps the native self-updating installer; the installer's
-  `! command -v claude` guard makes it defer to the nix-installed binary on NixOS.
+  silently no-ops). Darwin keeps the native self-updating installer. On NixOS the
+  installer also checks `/etc/profiles/per-user/$USER/bin/claude`, because activation's
+  stripped PATH hides the nixpkgs binary from `command -v` (bree, 2026-12-04).
+- **plasma-manager needs a writable `~/.config/kdeglobals`.** `modules/home/default.nix`
+  writes it as a read-only home-manager file (animations off) on every GUI host, and
+  plasma-manager's activation then crashes, so no KDE setting applies. bree drops that file
+  and sets `AnimationDurationFactor` through plasma-manager. The old symlink survives the fix,
+  because plasma-manager runs before home-manager prunes stale links: move it aside once and
+  re-run activation. Any host that adopts plasma-manager needs the same.
+- **plasma-manager's login scripts race KWin.** `plasma-apply-*` and `kscreen-doctor` ran 40 ms
+  after KWin made its Wayland socket, failed with "Failed to create wl_display" and
+  core-dumped; KDE's crash handler then froze login for ~10 s. Put such commands in a
+  `startup.startupScript` that sleeps and retries (bree's `theme` script).
+- **The stowed `~/.zshrc` needs `~/Git/toolbox` cloned first.** Until then Konsole opens zsh's
+  new-user wizard. Clone toolbox at first login, then re-run activation or rebuild.
+- **KDE suspends an idle desktop by default.** An always-on host needs both
+  `systemd.sleep.settings.Sleep.AllowSuspend = "no"` (and the hibernate keys) and
+  plasma-manager's `powerdevil.AC.autoSuspend.action = "nothing"`. bree slept within the hour;
+  Wake-on-LAN brought it back.
+- **llama.cpp's `--fit` gives up if `-ngl`, `--n-cpu-moe` or `-ot` is set.** Leave them unset and
+  it sizes the GPU/RAM split itself; setting any of them gave CUDA out-of-memory on bree.
+- **Build on the target as the user, switch as Greg.** NixOS hosts have no passwordless sudo,
+  and dungeon takes no build load, so `nixos-rebuild build --flake ...` over SSH (no sudo)
+  verifies and caches the build; Greg's `switch`/`boot` then only activates.
+- **`pkill -f <pattern>` over SSH kills its own shell** when the pattern appears in the command
+  line (even `[l]lama-server` matches a path containing it). Anchor it: `pkill -f "^/path/to/bin"`.
 
 ## Verification Workflow
 
