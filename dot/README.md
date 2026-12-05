@@ -84,8 +84,8 @@ them (`just list-all` flags both):
   `justfile` and by `nixos/modules/programs/tui/claude.nix`.
 - **`omlx/`** — deployed by direct `ln` in `nixos/modules/darwin/omlx.nix`. Stowing it
   creates a `toolbox/.omlx` symlink *inside the repo working tree*, because a bare `stow`
-  from `dot/` targets the parent directory rather than `$HOME` (see "Stow gotchas" in the
-  repo's `CLAUDE.md`).
+  from `dot/` targets the parent directory rather than `$HOME` (see "Dotfiles" in the
+  root `CLAUDE.md`).
 
 The `*-all` recipes use an explicit allowlist rather than a `*/` glob, so a package that
 stops being used can't keep deploying itself to `$HOME` until someone notices.
