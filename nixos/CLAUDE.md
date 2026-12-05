@@ -779,8 +779,11 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
   The transient unit's default PATH has no `sudo` wrapper or system tools.
 - **Test desktop config without switching: a nested session.** Run a virtual `kwin_wayland`
   with a throwaway `HOME` and dbus for Plasma rices; run Hyprland under `bwrap` with the GPU
-  and input hidden. How it was done: PRs #209 and #210, and
-  `~/Git/notes/llm/bree-rices-v2-gallery.md`.
+  and input hidden. How it was done: PRs #209, #210 and #214, and
+  `~/Git/notes/llm/bree-rices-v2-gallery.md`. **plasma-manager's generated scripts write
+  absolute `/home/ghilston/...` paths**, so a throwaway `HOME` alone still writes the live
+  `kdeglobals`/`kwinrc`/`konsolerc` (happened 2026-12-05). Rewrite those paths first, or run
+  inside `bwrap` with the real home bound read-only.
 - **After a switch on bree, run `bree-doctor.sh`** (`bin/`): read-only PASS/FAIL/N/A table of what
   the recent PRs changed. It is N/A, never FAIL, when a precondition is absent.
 - **Never build on bree while a benchmark runs.** The build's CPU load skews the numbers.
