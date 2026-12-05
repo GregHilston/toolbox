@@ -74,6 +74,7 @@
         ./flake-modules/hosts.nix
         ./flake-modules/treefmt.nix
         ./flake-modules/dev.nix
+        ./flake-modules/templates.nix
       ];
     };
 }
