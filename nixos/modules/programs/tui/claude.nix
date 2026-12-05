@@ -2,9 +2,10 @@
   config,
   lib,
   pkgs,
+  vars,
   ...
 }: let
-  toolboxDir = "${config.home.homeDirectory}/Git/toolbox";
+  toolboxDir = "${config.home.homeDirectory}/${vars.paths.toolbox}";
   claudeDir = "${config.home.homeDirectory}/.claude";
   claudeBin = "${config.home.homeDirectory}/.local/bin/claude";
 

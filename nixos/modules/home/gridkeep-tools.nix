@@ -3,6 +3,7 @@
 {
   lib,
   pkgs,
+  vars,
   ...
 }: let
   # Prebuilt: 0.27.0's Cargo.lock names an unfetchable git dep.
@@ -56,7 +57,7 @@ in {
   # generated models.json is ignored: home-manager writes it. Must
   # run before installPiPackages, which npm-installs the stowed extensions.
   home.activation.stowPi = lib.hm.dag.entryBetween ["installPiPackages"] ["writeBoundary"] ''
-    DOTFILES="$HOME/Git/toolbox/dot"
+    DOTFILES="$HOME/${vars.paths.toolbox}/dot"
     if [ -d "$DOTFILES/pi" ]; then
       cd "$DOTFILES"
       # --no-folding: pi writes sessions and logs under ~/.pi.

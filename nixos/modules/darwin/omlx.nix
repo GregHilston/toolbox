@@ -9,7 +9,7 @@
   user = vars.user.name;
   host = config.networking.hostName;
 
-  modelDir = "/Users/${user}/Git/toolbox/dot/omlx/.omlx/models";
+  modelDir = "/Users/${user}/${vars.paths.toolbox}/dot/omlx/.omlx/models";
 
   # Per-host oMLX settings overlay, generated from this host's cacheSize and
   # user. Deep-merged (jq) onto the shared base settings.json during activation.
@@ -135,7 +135,7 @@ in {
         # written by the jq merge; cache/logs/models are runtime or referenced by
         # absolute path. See ~/Git/toolbox/dot/omlx/README.md.
         export PATH="${pkgs.jq}/bin:$PATH"
-        TOOLBOX="/Users/${user}/Git/toolbox/dot"
+        TOOLBOX="/Users/${user}/${vars.paths.toolbox}/dot"
         OMLX_DIR="/Users/${user}/.omlx"
         mkdir -p "$OMLX_DIR"
 
@@ -203,7 +203,7 @@ in {
       # Fetch backgrounded: 17 GB must not block `just dr`.
       (lib.mkIf cfg.enable (lib.mkAfter ''
         install -o ${user} -m 644 ${modelsManifest} "/Users/${user}/.omlx/models.manifest"
-        OMLX_MODELS_SH="/Users/${user}/Git/toolbox/bin/omlx-models.sh"
+        OMLX_MODELS_SH="/Users/${user}/${vars.paths.toolbox}/bin/omlx-models.sh"
         if OMLX_MODELS="$(sudo -H -u ${user} "$OMLX_MODELS_SH" --check)"; then
           echo "✓ oMLX declared models present"
         else
@@ -220,7 +220,7 @@ in {
       (lib.mkAfter ''
         # Models live in ~/Git/toolbox/dot/omlx/.omlx/models (per .stow-local-ignore)
         # and are accessed directly by oMLX via settings.json model_dir.
-        MODELS_DIR="/Users/${user}/Git/toolbox/dot/omlx/.omlx/models"
+        MODELS_DIR="/Users/${user}/${vars.paths.toolbox}/dot/omlx/.omlx/models"
         if [ -d "$MODELS_DIR" ]; then
           # Qwen3.6-35B-A3B-8bit-long-context: extended context (1M tokens).
           # Only create if source exists and target doesn't.

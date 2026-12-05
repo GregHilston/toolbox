@@ -25,7 +25,7 @@
   # Otari is Mozilla's: only the work laptop has the key.
   environment.systemPackages = [
     (pkgs.writeShellScriptBin "otari-ask" ''
-      exec /Users/${vars.user.name}/Git/toolbox/bin/otari-ask.py "$@"
+      exec /Users/${vars.user.name}/${vars.paths.toolbox}/bin/otari-ask.py "$@"
     '')
   ];
 

@@ -1,4 +1,7 @@
-_: {
+_: let
+  # Relative to the home dir; each site joins its own prefix.
+  toolbox = "Git/toolbox";
+in {
   user = {
     # The *local* account name on the machine being built. citadel (work)
     # overrides this to "greghilston". Note this is deliberately not the same
@@ -24,7 +27,9 @@ _: {
   };
 
   paths = {
-    nixosFlake = "$HOME/Git/toolbox/nixos";
+    inherit toolbox;
+    homeLab = "Git/home-lab";
+    nixosFlake = "$HOME/${toolbox}/nixos";
   };
 
   system = {

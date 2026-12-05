@@ -67,7 +67,7 @@ in {
         install -d -o "${user}" -g staff "${home}/.config" "$PI_WEB_CONFIG_DIR"
 
         PI_WEB_CONFIG="$PI_WEB_CONFIG_DIR/config.json"
-        PI_WEB_REPO_CONFIG="${home}/Git/toolbox/dot/pi-web/.config/pi-web/config.json"
+        PI_WEB_REPO_CONFIG="${home}/${vars.paths.toolbox}/dot/pi-web/.config/pi-web/config.json"
 
         # Same clobber guard as link_repo in modules/programs/tui/claude.nix.
         # It matters here specifically: if `just pi-web-setup` runs before this
