@@ -45,6 +45,13 @@ in {
   # sshd reverse-resolve every connecting client — through, on mines, the same
   # VMware NAT DNS proxy this repo already works around elsewhere.
 
+  # Headless hosts skip the NixOS manual build.
+  documentation.nixos.enable = lib.mkDefault config.custom.desktop.enable;
+
+  # Idle IO would stall desktop builds.
+  nix.daemonIOSchedClass = lib.mkIf (!config.custom.desktop.enable) "idle";
+  nix.daemonIOSchedPriority = lib.mkIf (!config.custom.desktop.enable) 7;
+
   # Allows using nix-ld to run dynamically linked ELF binaries
   # from Nix store without needing to build a fully static binary.
   # For example, this will allow VSCode server to run properly.
