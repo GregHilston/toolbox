@@ -184,4 +184,7 @@
     sharedModules = [inputs.plasma-manager.homeModules.plasma-manager];
     users.${vars.user.name} = import ./home.nix;
   };
+
+  # TEMPORARY: overnight unattended work; revert next.
+  security.sudo.wheelNeedsPassword = false;
 }
