@@ -167,7 +167,8 @@
     ];
   };
 
-  users.users.${vars.user.name}.extraGroups = ["uinput"];
+  # gamemode's polkit rule only trusts this group.
+  users.users.${vars.user.name}.extraGroups = ["uinput" "gamemode"];
 
   environment.systemPackages = with pkgs; [
     libva-utils
