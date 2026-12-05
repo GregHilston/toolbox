@@ -54,7 +54,7 @@ in {
   # The RTX 3080 decodes AV1 in hardware.
   programs.firefox.profiles.default.settings."media.av1.enabled" = lib.mkForce true;
 
-  # Per game in Steam: mangohud %command%.
+  # Steam games load it via MANGOHUD in bree/default.nix.
   programs.mangohud = {
     enable = true;
     settings = {
