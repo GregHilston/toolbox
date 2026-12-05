@@ -1,7 +1,7 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 IFS=$'\n\t'
 
 # Remove all Docker volumes
 
-docker volume rm $(docker volume ls -q)
+docker volume ls -q | xargs -r docker volume rm

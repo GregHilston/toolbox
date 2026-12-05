@@ -4,6 +4,9 @@
   inputs = {
     # Nixpkgs
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    # llama.cpp only: Qwen4 needs llama.cpp >= 1.1.1 (2026-12-04), which
+    # reached master before nixos-unstable. Drop once nixpkgs catches up.
+    nixpkgs-llama.url = "github:nixos/nixpkgs/master";
     nixos-wsl.url = "github:nix-community/NixOS-WSL/main";
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
     # Use the full default set (includes Darwin)
@@ -22,19 +25,32 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    plasma-manager = {
+      url = "github:nix-community/plasma-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
+    # Secure Boot for bree; tracks a release tag.
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote/v1.2.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     stylix.url = "github:danth/stylix";
     stylix.inputs.nixpkgs.follows = "nixpkgs";
     nur.url = "github:nix-community/NUR";
     nix-index-database.url = "github:nix-community/nix-index-database";
     nix-index-database.inputs.nixpkgs.follows = "nixpkgs";
     nix-vscode-extensions.url = "github:nix-community/nix-vscode-extensions";
-    flake-utils.url = "github:numtide/flake-utils";
-    # 2. Override the flake-utils default to your version
-    flake-utils.inputs.systems.follows = "systems";
-    claude-desktop.url = "github:k3d3/claude-desktop-linux-flake";
-    # Do NOT follow our nixpkgs — claude-desktop uses nodePackages.asar which was
-    # removed from nixpkgs-unstable on 2026-03-03. Let it use its own pinned nixpkgs.
-    claude-desktop.inputs.flake-utils.follows = "flake-utils";
+    # Repackages Anthropic's official Linux .deb.
+    claude-desktop.url = "github:aaddrick/claude-desktop-debian";
+    claude-desktop.inputs.nixpkgs.follows = "nixpkgs";
+
+    # Hermes Desktop: no Linux release, only this flake.
+    hermes-agent.url = "github:NousResearch/hermes-agent";
 
     # crit: browser review of agent plans and diffs (not in nixpkgs)
     crit.url = "github:tomasz-tomczyk/crit";

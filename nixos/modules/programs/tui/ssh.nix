@@ -16,6 +16,7 @@
 #     every host. Repeating it per block bought nothing.
 {
   lib,
+  osConfig ? {},
   vars,
   ...
 }: let
@@ -28,7 +29,15 @@
     ${name} = common // {HostName = h.lan;};
     "${name}ts" = common // {HostName = "${name}.${tailnet}";};
   };
-  mesh = lib.mergeAttrsList (map meshHost ["moria" "dungeon" "citadel" "foundation"]);
+  # Dead links drop in 90s instead of hanging a session.
+  mesh = lib.mapAttrs (_: h: h // {ServerAliveInterval = 30;}) (lib.mergeAttrsList (map meshHost ["moria" "dungeon" "citadel" "foundation" "bree"]));
+  # Reused sockets ride out Wi-Fi blips; bree only, since parallel agent
+  # sessions to the Macs would hit sshd's MaxSessions.
+  keepAlive = {
+    ControlMaster = "auto";
+    ControlPath = "~/.ssh/cm-%C";
+    ControlPersist = "10m";
+  };
 in {
   programs.ssh = {
     enable = true;
@@ -37,6 +46,8 @@ in {
     settings =
       mesh
       // {
+        bree = mesh.bree // keepAlive;
+        breets = mesh.breets // keepAlive;
         "github.com" = {
           HostName = "github.com";
           User = "git";
@@ -80,9 +91,15 @@ in {
           IdentityFile = "\"~/.ssh/foo hetzner server\"";
           IdentitiesOnly = true;
         };
-        "*" = {
-          IdentityFile = "~/.ssh/id_rsa";
-        };
+        "*" =
+          {
+            # bree has only an ed25519 key; missing files are skipped.
+            IdentityFile = ["~/.ssh/id_rsa" "~/.ssh/id_ed25519"];
+          }
+          // lib.optionalAttrs (osConfig.custom.desktop.enable or false) {
+            # Needs "Use the SSH agent" on in 1Password.
+            IdentityAgent = "~/.1password/agent.sock";
+          };
       };
   };
 }

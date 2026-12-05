@@ -6,10 +6,11 @@
 {
   lib,
   pkgs,
+  vars,
   ...
 }: {
   home.activation.stowHerdr = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    DOTFILES="$HOME/Git/toolbox/dot"
+    DOTFILES="$HOME/${vars.paths.toolbox}/dot"
     if [ -d "$DOTFILES/herdr" ]; then
       cd "$DOTFILES"
       # --no-folding: Herdr keeps sockets, logs and session.json in

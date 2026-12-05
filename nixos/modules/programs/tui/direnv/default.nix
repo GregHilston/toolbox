@@ -1,5 +1,9 @@
 # nixos/modules/programs/tui/direnv/default.nix
-{config, ...}: {
+{
+  config,
+  vars,
+  ...
+}: {
   programs.direnv = {
     enable = true;
     nix-direnv.enable = true;
@@ -11,8 +15,8 @@
     # on NixOS, /Users/<user> on Darwin. Hardcoding /Users/... meant the whitelist
     # never matched on NixOS, so direnv didn't auto-allow these repos there.
     config.whitelist.prefix = [
-      "${config.home.homeDirectory}/Git/home-lab"
-      "${config.home.homeDirectory}/Git/toolbox"
+      "${config.home.homeDirectory}/${vars.paths.homeLab}"
+      "${config.home.homeDirectory}/${vars.paths.toolbox}"
     ];
   };
 }

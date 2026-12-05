@@ -15,6 +15,7 @@ from unittest import mock
 from _loader import load
 
 jr = load("jira-rank.py")
+import jira_client as jc  # noqa: E402  on sys.path once jira-rank.py loads
 
 _NO_TOOLBOX = tempfile.mkdtemp()  # never read the real work.env
 ENV = {"JIRA_EMAIL": "me@example.com", "JIRA_API_TOKEN": "t", "TOOLBOX_HOME": _NO_TOOLBOX}
@@ -43,7 +44,7 @@ def _methods(urlopen: mock.MagicMock) -> list[str]:
 def _run(argv: list[str], responses: list) -> tuple[int, mock.MagicMock, str]:
     """Run main with canned responses; return code, mock, stderr."""
     err = io.StringIO()
-    with mock.patch.object(jr.urllib.request, "urlopen", side_effect=responses) as urlopen, \
+    with mock.patch.object(jc.urllib.request, "urlopen", side_effect=responses) as urlopen, \
             redirect_stdout(io.StringIO()), redirect_stderr(err):
         code = jr.main(argv)
     return code, urlopen, err.getvalue()
@@ -66,7 +67,7 @@ class TestToKeys(unittest.TestCase):
 class FreshSecrets(unittest.TestCase):
     def setUp(self) -> None:
         """Drop cached secrets between tests."""
-        jr.secret.cache_clear()
+        jc.secret.cache_clear()
 
 
 class TestSecret(FreshSecrets):
@@ -80,60 +81,60 @@ class TestSecret(FreshSecrets):
 
     def test_env_wins_and_skips_op(self):
         with mock.patch.dict(os.environ, {"JIRA_EMAIL": "env@example.com"}), \
-                mock.patch.object(jr.subprocess, "run") as run:
-            self.assertEqual(jr.secret("JIRA_EMAIL"), "env@example.com")
+                mock.patch.object(jc.subprocess, "run") as run:
+            self.assertEqual(jc.secret("JIRA_EMAIL"), "env@example.com")
         run.assert_not_called()
 
     def test_ref_from_work_env_is_resolved_by_op(self):
         root = self._toolbox("OTHER=x\nJIRA_API_TOKEN_REF=V/Item/credential\n")
         done = mock.Mock(stdout="tok\n")
         with mock.patch.dict(os.environ, {"JIRA_API_TOKEN": "", "JIRA_API_TOKEN_REF": "", "TOOLBOX_HOME": root}), \
-                mock.patch.object(jr.subprocess, "run", return_value=done) as run:
-            self.assertEqual(jr.secret("JIRA_API_TOKEN"), "tok")
+                mock.patch.object(jc.subprocess, "run", return_value=done) as run:
+            self.assertEqual(jc.secret("JIRA_API_TOKEN"), "tok")
         self.assertEqual(run.call_args.args[0], ["op", "read", "op://V/Item/credential"])
 
     def test_op_failure_gives_none(self):
         with mock.patch.dict(os.environ, {"JIRA_API_TOKEN": "", "JIRA_API_TOKEN_REF": "op://V/I/c"}), \
-                mock.patch.object(jr.subprocess, "run", side_effect=FileNotFoundError("op")), \
+                mock.patch.object(jc.subprocess, "run", side_effect=FileNotFoundError("op")), \
                 redirect_stderr(io.StringIO()):
-            self.assertIsNone(jr.secret("JIRA_API_TOKEN"))
+            self.assertIsNone(jc.secret("JIRA_API_TOKEN"))
 
     def test_no_value_and_no_ref_gives_none(self):
         with mock.patch.dict(os.environ, {"JIRA_API_TOKEN": "", "JIRA_API_TOKEN_REF": "", "TOOLBOX_HOME": _NO_TOOLBOX}):
-            self.assertIsNone(jr.secret("JIRA_API_TOKEN"))
+            self.assertIsNone(jc.secret("JIRA_API_TOKEN"))
 
 
 @mock.patch.dict(os.environ, ENV)
 class TestRequests(FreshSecrets):
     def test_rank_puts_the_rest_after_the_first(self):
-        with mock.patch.object(jr.urllib.request, "urlopen", return_value=_response(204, None)) as urlopen:
+        with mock.patch.object(jc.urllib.request, "urlopen", return_value=_response(204, None)) as urlopen:
             jr.rank(["MNTOR-1", "MNTOR-2", "MNTOR-3"])
         req = urlopen.call_args.args[0]
         self.assertEqual(req.get_method(), "PUT")
-        self.assertTrue(req.full_url.startswith(jr.DEFAULT_BASE_URL))
+        self.assertTrue(req.full_url.startswith(jc.DEFAULT_BASE_URL))
         self.assertEqual(json.loads(req.data), {"issues": ["MNTOR-2", "MNTOR-3"], "rankAfterIssue": "MNTOR-1"})
 
     def test_base_url_can_be_overridden(self):
         with mock.patch.dict(os.environ, {"JIRA_BASE_URL": "https://x.example"}), \
-                mock.patch.object(jr.urllib.request, "urlopen", return_value=_response(204, None)) as urlopen:
+                mock.patch.object(jc.urllib.request, "urlopen", return_value=_response(204, None)) as urlopen:
             jr.rank(["MNTOR-1", "MNTOR-2"])
         self.assertEqual(urlopen.call_args.args[0].full_url, "https://x.example" + jr.RANK_PATH)
 
     def test_partial_failure_names_the_failed_ticket(self):
         body = {"entries": [{"issueKey": "MNTOR-2", "status": 200}, {"issueKey": "MNTOR-3", "status": 403}]}
-        with mock.patch.object(jr.urllib.request, "urlopen", return_value=_response(207, body)):
+        with mock.patch.object(jc.urllib.request, "urlopen", return_value=_response(207, body)):
             with self.assertRaisesRegex(jr.JiraError, "MNTOR-3") as ctx:
                 jr.rank(["MNTOR-1", "MNTOR-2", "MNTOR-3"])
         self.assertNotIn("MNTOR-2 ", str(ctx.exception))
 
     def test_207_with_all_successes_does_not_raise(self):
         body = {"entries": [{"issueKey": "MNTOR-2", "status": 200}]}
-        with mock.patch.object(jr.urllib.request, "urlopen", return_value=_response(207, body)):
+        with mock.patch.object(jc.urllib.request, "urlopen", return_value=_response(207, body)):
             jr.rank(["MNTOR-1", "MNTOR-2"])
 
     def test_search_asks_for_every_key(self):
         keys = [f"MNTOR-{n}" for n in range(1, 52)]
-        with mock.patch.object(jr.urllib.request, "urlopen", return_value=_search(*keys)) as urlopen:
+        with mock.patch.object(jc.urllib.request, "urlopen", return_value=_search(*keys)) as urlopen:
             self.assertEqual(jr.current_order(keys), keys)
         sent = json.loads(urlopen.call_args.args[0].data)
         self.assertEqual(sent["maxResults"], 51)
@@ -142,12 +143,12 @@ class TestRequests(FreshSecrets):
     def test_order_comes_from_rank_values_not_result_order(self):
         body = {"issues": [{"key": "MNTOR-1", "fields": {jr.RANK_FIELD: "2|hy0ykq:"}},
                            {"key": "MNTOR-2", "fields": {jr.RANK_FIELD: "2|hy0yko:"}}]}
-        with mock.patch.object(jr.urllib.request, "urlopen", return_value=_response(200, body)):
+        with mock.patch.object(jc.urllib.request, "urlopen", return_value=_response(200, body)):
             self.assertEqual(jr.current_order(["MNTOR-1", "MNTOR-2"]), ["MNTOR-2", "MNTOR-1"])
 
     def test_http_error_carries_method_path_and_hint(self):
         err = urllib.error.HTTPError("u", 401, "no", {}, io.BytesIO(b"nope"))
-        with mock.patch.object(jr.urllib.request, "urlopen", side_effect=err):
+        with mock.patch.object(jc.urllib.request, "urlopen", side_effect=err):
             with self.assertRaisesRegex(jr.JiraError, r"PUT /rest/agile/1.0/issue/rank 401 \(check"):
                 jr.rank(["MNTOR-1", "MNTOR-2"])
 

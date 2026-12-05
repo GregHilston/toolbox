@@ -6,6 +6,8 @@
   vars,
   ...
 }: {
+  imports = [./upkeep.nix];
+
   nix.settings.experimental-features = ["nix-command" "flakes"];
 
   # System-level: the home-manager timer broke foundation's activation.
@@ -45,4 +47,6 @@
     shell = pkgs.${vars.user.packages.shell};
     openssh.authorizedKeys.keys = vars.user.authorizedKeys;
   };
+  # pkexec refuses a SHELL missing from /etc/shells.
+  environment.shells = [pkgs.${vars.user.packages.shell}];
 }

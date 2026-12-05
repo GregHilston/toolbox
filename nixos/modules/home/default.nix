@@ -75,7 +75,7 @@ in {
       # Fonts (needed for GUI)
       nerd-fonts.jetbrains-mono
       jetbrains-mono
-      inputs.claude-desktop.packages.${pkgs.stdenv.hostPlatform.system}.claude-desktop
+      inputs.claude-desktop.packages.${pkgs.stdenv.hostPlatform.system}.claude-desktop-fhs
     ])
     ++ lib.optionals ((pkgs.stdenv.hostPlatform.system != "aarch64-linux") && enableGui) (with pkgs; [
       # x86_64 GUI apps (not on ARM, not on WSL)

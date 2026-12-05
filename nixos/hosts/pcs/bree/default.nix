@@ -1,0 +1,230 @@
+{
+  config,
+  inputs,
+  lib,
+  pkgs,
+  vars,
+  ...
+}: {
+  imports = [
+    inputs.disko.nixosModules.disko
+    ./disko.nix
+    ./hardware-configuration.nix
+    ./hyprland.nix
+    ./llm.nix
+    ./login-theme.nix
+    ./rices.nix
+    ./secure-boot.nix
+    ./upkeep.nix
+    ../../../modules/common
+    ../../../modules/finance.nix
+  ];
+
+  networking.hostName = "bree";
+
+  custom.desktop.enable = true;
+
+  boot.loader = {
+    systemd-boot = {
+      enable = true;
+      editor = false;
+    };
+    efi.canTouchEfiVariables = true;
+  };
+
+  # A live NVIDIA driver swap breaks the session until reboot.
+  system.autoUpgrade = {
+    operation = "boot";
+    allowReboot = lib.mkForce false;
+  };
+
+  # Home-network devices reach local dev servers.
+  networking.firewall.trustedInterfaces = ["enp4s0"];
+
+  # mosh-server on PATH for non-interactive ssh; LAN is trusted already.
+  programs.mosh = {
+    enable = true;
+    openFirewall = false;
+  };
+  # Roaming from the Macs over the tailnet.
+  networking.firewall.interfaces.tailscale0.allowedUDPPortRanges = [
+    {
+      from = 60000;
+      to = 61000;
+    }
+  ];
+
+  # Compressed RAM swap: headroom when a 35 GB model shares RAM with a game.
+  zramSwap.enable = true;
+
+  # Dedupe the store; the 250 GB disk also holds games and models.
+  nix.optimise.automatic = true;
+
+  # CUDA builds (llama.cpp, Sunshine) aren't on cache.nixos.org.
+  # Key from https://wiki.nixos.org/wiki/CUDA.
+  nix.settings = {
+    extra-substituters = ["https://cache.nixos-cuda.org"];
+    extra-trusted-public-keys = ["cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="];
+  };
+
+  # Always on: Sunshine and the factory need it awake.
+  systemd.sleep.settings.Sleep = {
+    AllowSuspend = "no";
+    AllowHibernation = "no";
+    AllowHybridSleep = "no";
+    AllowSuspendThenHibernate = "no";
+  };
+
+  hardware = {
+    graphics = {
+      enable = true;
+      enable32Bit = true;
+      extraPackages = [pkgs.nvidia-vaapi-driver];
+    };
+    nvidia = {
+      # Newest non-beta branch, not the older production one.
+      package = config.boot.kernelPackages.nvidiaPackages.latest;
+      open = true;
+      modesetting.enable = true;
+      powerManagement.enable = true;
+      # Keeps the GPU initialised for the headless llama-cpp service.
+      nvidiaPersistenced = true;
+    };
+    nvidia-container-toolkit.enable = true;
+    bluetooth = {
+      enable = true;
+      powerOnBoot = true;
+      settings.General.Experimental = true;
+    };
+    # Xbox pads over Bluetooth.
+    xpadneo.enable = true;
+  };
+  services.xserver.videoDrivers = ["nvidia"];
+
+  # VA-API on NVIDIA needs the direct backend.
+  environment.sessionVariables = {
+    LIBVA_DRIVER_NAME = "nvidia";
+    NVD_BACKEND = "direct";
+    # nvidia-vaapi-driver needs it in Firefox.
+    MOZ_DISABLE_RDD_SANDBOX = "1";
+    NIXOS_OZONE_WL = "1";
+  };
+  boot.kernelParams = ["nvidia.NVreg_TemporaryFilePath=/var/tmp"];
+
+  # Logout can leave graphical-session.target up.
+  systemd.user.services.sunshine = {
+    wantedBy = ["plasma-workspace.target"];
+    partOf = ["plasma-workspace.target"];
+  };
+
+  programs = {
+    steam = {
+      enable = true;
+      remotePlay.openFirewall = true;
+      extest.enable = true;
+      extraCompatPackages = [pkgs.proton-ge-bin];
+      gamescopeSession.enable = true;
+    };
+    gamemode.enable = true;
+    gamescope.enable = true;
+    gpu-screen-recorder.enable = true;
+    kdeconnect.enable = true;
+  };
+
+  services = {
+    openssh.enable = true;
+
+    sunshine = {
+      enable = true;
+      autoStart = true;
+      openFirewall = true;
+      capSysAdmin = false;
+      package = pkgs.sunshine.override {cudaSupport = true;};
+      settings = {
+        capture = "kwin";
+        encoder = "nvenc";
+      };
+    };
+
+    # Sunshine cannot stream a locked screen.
+    displayManager.autoLogin = {
+      enable = true;
+      user = vars.user.name;
+    };
+    # Logout re-enters Plasma, so Sunshine returns for Moonlight.
+    displayManager.sddm.settings.Autologin.Relogin = true;
+
+    lact.enable = true;
+    tailscale.enable = true;
+    udev.packages = [pkgs.streamcontroller pkgs.headsetcontrol];
+
+    pipewire.wireplumber.extraConfig.bluetoothEnhancements."monitor.bluez.properties" = {
+      "bluez5.enable-msbc" = true;
+      "bluez5.enable-sbc-xq" = true;
+      "bluez5.codecs" = ["sbc" "sbc_xq" "aac"];
+    };
+
+    # Krisp stand-in: pick this mic in Discord.
+    pipewire.extraConfig.pipewire."99-input-denoising"."context.modules" = [
+      {
+        name = "libpipewire-module-filter-chain";
+        args = {
+          "node.description" = "Noise Canceling source";
+          "media.name" = "Noise Canceling source";
+          "filter.graph".nodes = [
+            {
+              type = "ladspa";
+              name = "rnnoise";
+              plugin = "${pkgs.rnnoise-plugin}/lib/ladspa/librnnoise_ladspa.so";
+              label = "noise_suppressor_mono";
+              control = {
+                "VAD Threshold (%)" = 50.0;
+                "VAD Grace Period (ms)" = 200;
+                "Retroactive VAD Grace (ms)" = 0;
+              };
+            }
+          ];
+          "capture.props" = {
+            "node.name" = "capture.rnnoise_source";
+            "node.passive" = true;
+            "audio.rate" = 48000;
+          };
+          "playback.props" = {
+            "node.name" = "rnnoise_source";
+            "media.class" = "Audio/Source";
+            "audio.rate" = 48000;
+          };
+        };
+      }
+    ];
+  };
+
+  users.users.${vars.user.name}.extraGroups = ["uinput"];
+
+  environment.systemPackages = with pkgs; [
+    libva-utils
+    headsetcontrol
+    mangohud
+    streamcontroller
+    kdotool
+    nvtop
+    nix-tree
+    duf
+    gping
+    trippy # raw sockets: run `sudo trip`
+    localsend # LAN enp4s0 is trusted, so no port rule
+    kdePackages.qtstyleplugin-kvantum
+    qpwgraph
+    pavucontrol
+    gpu-screen-recorder-gtk
+    # ~3.5 GB closure: bundles the whole agent.
+    inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.desktop
+  ];
+
+  home-manager = {
+    sharedModules = [inputs.plasma-manager.homeModules.plasma-manager];
+    users.${vars.user.name} = {
+      imports = [./home.nix ./factory-worker.nix];
+    };
+  };
+}

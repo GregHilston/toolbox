@@ -17,11 +17,6 @@
         inputs.nix-vscode-extensions.overlays.default
       ];
       config.allowUnfree = true;
-      # bitwarden-desktop (isengard/mines) currently pins Electron 39, which
-      # nixpkgs now marks EOL/insecure. Allow just that version until nixpkgs
-      # moves Bitwarden to a supported Electron (then drop this line). Only the
-      # x86 GUI hosts pull it; it's a no-op everywhere else.
-      config.permittedInsecurePackages = ["electron-39.8.10"];
     };
   };
 
@@ -113,6 +108,12 @@ in {
       system = "x86_64-linux";
       modulePath = ../hosts/pcs/isengard;
       extraModules = [nixos-hardware.nixosModules.lenovo-thinkpad-t420];
+    };
+
+    # Gaming PC (NVIDIA, Sunshine); disko owns its disk layout.
+    bree = mkNixos {
+      system = "x86_64-linux";
+      modulePath = ../hosts/pcs/bree;
     };
 
     home-lab = mkNixos {

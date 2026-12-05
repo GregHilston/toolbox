@@ -43,9 +43,6 @@
       "shortcat"
       "tailscale-app"
 
-      # AI
-      "claude"
-
       # Other
       "flux-app"
       "steam"

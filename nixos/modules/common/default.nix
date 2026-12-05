@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   vars,
   ...
@@ -62,7 +63,10 @@ in {
   # GUI) lives in ./desktop.nix, gated on custom.desktop.enable.
 
   # Top up the base user (defined in ./core.nix) with desktop/docker groups.
-  users.users.${vars.user.name}.extraGroups = ["input" "docker"];
+  users.users.${vars.user.name}.extraGroups =
+    ["input" "docker"]
+    # gamemode's polkit rule only trusts this group.
+    ++ lib.optional config.programs.gamemode.enable "gamemode";
 
   environment = {
     # Shared baseline (config/base-packages.nix) plus NixOS-only extras.
@@ -85,6 +89,13 @@ in {
 
     sessionVariables = {
       EDITOR = "nvim";
+    };
+
+    variables = {
+      # Nix Python can't load wheels' libstdc++.
+      UV_PYTHON_PREFERENCE = "only-managed";
+      # uv's standalone Python misses NixOS's CA bundle.
+      SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
     };
   };
 

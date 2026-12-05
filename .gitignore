@@ -88,3 +88,6 @@ dot/pi/.pi/agent/extensions/bash-guard/node_modules/
 # cache under a UUID directory — generated, not authored, and it churns on
 # every sync.
 skills/synced/
+
+# In-repo worktrees; most live in ~/Git/toolbox-worktrees/
+/worktrees/

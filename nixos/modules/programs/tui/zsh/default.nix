@@ -37,6 +37,7 @@
   lib,
   pkgs,
   osConfig ? null,
+  vars,
   ...
 }: {
   # zsh plugins/theme as nix packages.
@@ -51,7 +52,7 @@
   ];
 
   home.activation.stowDotfiles = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    DOTFILES="$HOME/Git/toolbox/dot"
+    DOTFILES="$HOME/${vars.paths.toolbox}/dot"
 
     # Call stow by its absolute nix path. home-manager activation runs with a
     # minimal PATH that excludes the system profile (/run/current-system/sw/bin),
@@ -71,13 +72,13 @@
           /nix/store/*-home-manager-files/"$f") rm -f "$HOME/$f" ;;
         esac
       done
-      for pkg in zsh aerospace tmux ${lib.optionalString pkgs.stdenv.isDarwin "karabiner"}; do
+      for pkg in zsh aerospace tmux ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin "karabiner"}; do
         ${pkgs.stow}/bin/stow -v -t "$HOME" "$pkg" 2>&1 \
           || echo "stow: conflict for $pkg — backup conflicting dotfiles in ~ then re-run home-manager"
       done
     fi
 
-    ${lib.optionalString pkgs.stdenv.isDarwin ''
+    ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
       # Karabiner needs ~/.config/karabiner to be a *directory* symlink: it replaces
       # a symlinked karabiner.json on save and won't notice edits through one. Stow
       # folds the directory that way only if the target doesn't exist yet —

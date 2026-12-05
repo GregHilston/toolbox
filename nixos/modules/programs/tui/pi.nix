@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   vars,
   ...
 }: let
@@ -81,7 +80,7 @@ in {
     # leaves us owning contextWindow/maxTokens/cost forever. Don't.
     #
     # It stays direct beside the gateway's `cloud` alias, which serves
-    # Flash only: /orchestrate-pi workers run deepseek-flash, and
+    # Flash only: pi workers run deepseek-flash, and
     # deepseek-preflight.py checks the balance of this very key.
     #
     # The key comes from nixos/secrets/.env (op inject -> .zshrc), so this
@@ -111,7 +110,8 @@ in {
     otariModels = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
       default = {
-        "deepseek/deepseek-v4.1-flash" = "low";
+        # 1017 takes low, high or max only.
+        "deepseek/deepseek-v4.1-flash-1017" = "high";
         "deepseek/deepseek-v4-pro" = "high";
         "moonshotai/kimi-k3.1-pro" = "high";
       };
@@ -304,10 +304,15 @@ in {
             // lib.optionalAttrs cfg.gateway {"litellm/cloud" = "low";})
           // lib.optionalAttrs cfg.otari (lib.mapAttrs' (id: level: lib.nameValuePair "otari/${id}" level) cfg.otariModels);
 
-        compaction.modelOverrides = lib.genAttrs smallWindowModels (_: {
-          reserveTokens = 8192;
-          keepRecentTokens = 10000;
-        });
+        compaction.modelOverrides =
+          lib.genAttrs smallWindowModels (_: {
+            reserveTokens = 8192;
+            keepRecentTokens = 10000;
+          })
+          // lib.optionalAttrs cfg.otari {
+            # Compact near 800k, like DeepSeek's guide.
+            "otari/deepseek/deepseek-v4.1-flash-1017".reserveTokens = 200000;
+          };
 
         # synced/ is claude.ai's; pi can't use it.
         # Absolute: pi's globs skip dot-directories like .claude.
@@ -315,7 +320,7 @@ in {
           "${config.home.homeDirectory}/.claude/skills"
           "!${config.home.homeDirectory}/.claude/skills/synced/**"
           # Absolute path: oncall, triage, post-reboot from any cwd.
-          "${config.home.homeDirectory}/Git/home-lab/.claude/skills"
+          "${config.home.homeDirectory}/${vars.paths.homeLab}/.claude/skills"
         ];
 
         # pi-powerline-footer. This file is a read-only /nix/store symlink, so

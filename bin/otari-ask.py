@@ -55,13 +55,16 @@ def _load(name: str, file: str):
 
 pi_ask = _load("_pi_ask", "pi-ask.py")
 
-MODEL = os.environ.get("OTARI_MODEL", "deepseek/deepseek-v4.1-flash")
+MODEL = os.environ.get("OTARI_MODEL", "deepseek/deepseek-v4.1-flash-1017")
 BASE_URL = "https://api.otari.ai/api"
 # $/M tokens, input, cache read, output: /api/v1/models.
 # Only if Otari omits its own cost_usd.
 FALLBACK_PRICES = (0.30, 0.006, 1.20)
 # Otari's price per search; never streamed.
 WEB_SEARCH_COST = 0.01
+# Healthy runs cache 96%; short runs can't.
+MIN_HIT_RATE = 0.90
+MIN_REQUESTS_FOR_HIT = 10
 KEEP_LOGS_DAYS = 30
 
 # Grep and Glob ignore the read fence.
@@ -232,6 +235,10 @@ class Tally:
         self.text = ""
         self.cost = 0.0
         self.searches = 0
+        self.fresh = 0
+        self.cached = 0
+        self.hosts: list[str] = []
+        self.thinking_chars = 0
 
     def feed(self, event: dict) -> None:
         kind = event.get("type")
@@ -239,13 +246,19 @@ class Tally:
             # Otari zeroes usage everywhere else.
             inner = event.get("event") or {}
             if inner.get("type") == "message_delta" and inner.get("usage"):
-                self.cost += turn_cost(inner["usage"])
+                usage = inner["usage"]
+                self.cost += turn_cost(usage)
+                self.fresh += usage.get("input_tokens") or 0
+                self.cached += usage.get("cache_read_input_tokens") or 0
+                self.hosts.append(usage.get("pricing_source") or "unknown")
         elif kind == "system" and event.get("subtype") == "init":
             self.session_id = event.get("session_id")
         elif kind == "assistant":
             message = event.get("message") or {}
             for block in message.get("content") or []:
-                if block.get("type") == "text" and block.get("text", "").strip():
+                if block.get("type") == "thinking":
+                    self.thinking_chars += len(block.get("thinking") or "")
+                elif block.get("type") == "text" and block.get("text", "").strip():
                     self.text = block["text"]
                     self.narrate("·", brief(block["text"]))
                 elif block.get("type") == "tool_use":
@@ -262,6 +275,23 @@ class Tally:
                     self.narrate("✗", brief(block.get("content")))
         elif kind == "result":
             self.result = event
+
+    def hit_rate(self) -> float:
+        return self.cached / max(1, self.fresh + self.cached)
+
+    def switches(self) -> int:
+        return sum(a != b for a, b in zip(self.hosts, self.hosts[1:]))
+
+    def summary(self) -> str:
+        """Cache, hosts and thinking, for the done line."""
+        if not self.hosts:
+            return ""
+        counts = ", ".join(f"{h} {self.hosts.count(h)}" for h in dict.fromkeys(self.hosts))
+        n = self.switches()
+        moved = f", {n} host switch{'es' if n > 1 else ''}" if n else ""
+        # About 4 characters a token.
+        k = round(self.thinking_chars / 4000)
+        return f" · {self.hit_rate():.0%} cached, {counts}{moved} · {f'~{k}k' if k else '<1k'} thinking"
 
 
 def unlogged(event: dict) -> bool:
@@ -355,6 +385,8 @@ def main() -> int:
     p.add_argument("--idle", type=int, default=300, help="kill after N silent seconds")
     p.add_argument("--max-cost", type=float, default=0.50, help="stop past $N of Otari spend (default 0.50)")
     p.add_argument("--max-turns", type=int, default=80, help="stop past N model turns (default 80)")
+    p.add_argument("--effort", choices=("off", "low", "high", "max"), default="low",
+                   help="thinking effort (default low); off still thinks at the provider's default")
     p.add_argument("prompt", help="the task, or @file to read it from")
     args = p.parse_args()
 
@@ -425,6 +457,8 @@ def main() -> int:
                 "--output-format", "stream-json", "--verbose", "--include-partial-messages",
                 "--max-turns", str(args.max_turns), "--tools", ",".join(tools), "--allowedTools", *allowed,
                 "--permission-mode", "dontAsk", "--append-system-prompt-file", str(brief_file)]
+    if args.effort in ("low", "high", "max"):
+        base_cmd += ["--effort", args.effort]
 
     log_path = cache / f"{args.session}.log"
     events_path = cache / f"{args.session}.jsonl"
@@ -446,7 +480,11 @@ def main() -> int:
     for sig in SIGNALS:
         signal.signal(sig, on_signal)
     # DEVNULL: claude -p reads piped stdin first.
-    proc = subprocess.Popen(cmd, cwd=workdir, env=worker_env(key, args.session, args.model, home, web),
+    env = worker_env(key, args.session, args.model, home, web)
+    if args.effort == "off":
+        # Drops the thinking param entirely.
+        env["MAX_THINKING_TOKENS"] = "0"
+    proc = subprocess.Popen(cmd, cwd=workdir, env=env,
                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=log, start_new_session=True)
     print(f"otari-ask: {args.session} running in {workdir}; narration in {log_path}", flush=True)
     tally = Tally(narrate)
@@ -480,9 +518,12 @@ def main() -> int:
             else f"claude exited {code}; see {log_path}"
     turns = result.get("num_turns", "?")
     searches = f", {tally.searches} searches" if tally.searches else ""
-    narrate("■", f"done: {turns} turns{searches}, {secs}s, ${tally.cost:.4f}")
+    if len(tally.hosts) >= MIN_REQUESTS_FOR_HIT and tally.hit_rate() < MIN_HIT_RATE:
+        alert(f"only {tally.hit_rate():.0%} of input was cached; see the Otari session trace")
+    stats = tally.summary()
+    narrate("■", f"done: {turns} turns{searches}, {secs}s, ${tally.cost:.4f}{stats}")
 
-    print(f"\n=== answer ({args.session}: {turns} turns{searches}, {secs}s, ${tally.cost:.4f} on Otari) ===")
+    print(f"\n=== answer ({args.session}: {turns} turns{searches}, {secs}s, ${tally.cost:.4f} on Otari{stats}) ===")
     print(text or "(no answer)")
     if error:
         print(f"=== the worker failed: {error} ===")

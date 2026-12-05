@@ -6,6 +6,7 @@
 """Turn an approved concept into raw.glb with TRELLIS.2 in moria's ComfyUI.
 
     game-model.py <asset dir> [--seed N] [--resolution 32|64] [--tool trellis|hunyuan]
+                  [--ticket ID]
 
 Reads <asset dir>/concept.png, writes <asset dir>/raw.glb, and records the
 tool, weights, settings, seed and time in asset.json under "model". Free and
@@ -21,6 +22,7 @@ import argparse
 import hashlib
 import json
 import os
+import signal
 import sys
 import time
 import urllib.parse
@@ -57,7 +59,8 @@ def weight_hashes() -> dict:
 def call(path: str, body: bytes | None = None, ctype: str = "application/json") -> dict:
     req = urllib.request.Request(COMFY + path, data=body, headers={"Content-Type": ctype} if body else {})
     with urllib.request.urlopen(req, timeout=60) as r:
-        return json.load(r)
+        raw = r.read()
+    return json.loads(raw) if raw.strip() else {}
 
 
 def upload(png: Path) -> str:
@@ -136,7 +139,29 @@ def hunyuan_graph(image: str, seed: int, prefix: str) -> dict:
     }
 
 
+CAP_SECONDS = 45 * 60
+MINE: list[str] = []
+
+
+def cancel(prompt_id: str) -> None:
+    """Never interrupt another ticket's run."""
+    try:
+        running = [i[1] for i in call("/queue").get("queue_running", [])]
+        call("/queue", json.dumps({"delete": [prompt_id]}).encode())
+        if prompt_id in running:
+            call("/interrupt", b"{}")
+    except Exception as e:
+        print(f"cancel failed: {e}", file=sys.stderr)
+
+
+def reap(signum: int, _frame) -> None:
+    for pid in MINE:
+        cancel(pid)
+    sys.exit(128 + signum)
+
+
 def wait(prompt_id: str) -> dict:
+    deadline = time.monotonic() + CAP_SECONDS
     while True:
         h = call(f"/history/{prompt_id}")
         if prompt_id in h:
@@ -146,6 +171,9 @@ def wait(prompt_id: str) -> dict:
                 msgs = [m for m in status.get("messages", []) if m[0] == "execution_error"]
                 sys.exit(f"ComfyUI failed: {json.dumps(msgs)[:1500]}")
             return entry
+        if time.monotonic() > deadline:
+            cancel(prompt_id)
+            sys.exit(f"timed out after {CAP_SECONDS} s; cancelled {prompt_id}")
         time.sleep(10)
 
 
@@ -156,7 +184,13 @@ def main() -> None:
     ap.add_argument("--resolution", choices=("32", "64"), default="32")
     ap.add_argument("--tool", choices=("trellis", "hunyuan"), default="trellis",
                     help="hunyuan: Hunyuan3D 2.1, shape only; its licence excludes the EU, UK and South Korea")
+    ap.add_argument("--ticket", default=os.environ.get("FACTORY_TICKET"),
+                    help="ticket id for ComfyUI's client_id (default: env FACTORY_TICKET)")
+    ap.add_argument("--cap-min", type=float, default=float(os.environ.get("GAME_MODEL_CAP_MIN", 45)),
+                    help="minutes to wait for ComfyUI before cancelling")
     a = ap.parse_args()
+    global CAP_SECONDS
+    CAP_SECONDS = round(a.cap_min * 60)
     folder = a.asset.resolve()
     concept = folder / "concept.png"
     if not concept.exists():
@@ -165,7 +199,11 @@ def main() -> None:
     started = time.time()
     image = upload(concept)
     g = hunyuan_graph(image, a.seed, prefix) if a.tool == "hunyuan" else graph(image, a.seed, a.resolution, prefix)
-    pid = call("/prompt", json.dumps({"prompt": g}).encode())["prompt_id"]
+    client_id = f"af-{a.ticket}" if a.ticket else "game-model"
+    pid = call("/prompt", json.dumps({"prompt": g, "client_id": client_id}).encode())["prompt_id"]
+    MINE.append(pid)
+    signal.signal(signal.SIGTERM, reap)
+    signal.signal(signal.SIGINT, reap)
     print(f"queued {pid}", file=sys.stderr)
     entry = wait(pid)
     files = [f for out in entry["outputs"].values() for v in out.values() if isinstance(v, list)

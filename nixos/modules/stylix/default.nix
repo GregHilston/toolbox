@@ -1,12 +1,25 @@
-{pkgs, ...}: let
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}: let
   opacity = 0.95;
   fontSize = 11;
 in {
-  stylix = {
+  options.custom.theme.scheme = lib.mkOption {
+    type = lib.types.str;
+    default = "gruvbox-dark-medium";
+    description = "base16 scheme name from pkgs.base16-schemes.";
+  };
+
+  config.stylix = {
     enable = true;
+    # Stylix master lags nixpkgs' version bump.
+    enableReleaseChecks = false;
     image = ./a-house-in-the-snow.png;
     polarity = "dark";
-    base16Scheme = "${pkgs.base16-schemes}/share/themes/gruvbox-dark-medium.yaml";
+    base16Scheme = "${pkgs.base16-schemes}/share/themes/${config.custom.theme.scheme}.yaml";
 
     fonts = {
       # Set each font family individually

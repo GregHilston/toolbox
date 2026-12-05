@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # The Craigslist search terms dungeon's market bot watches: list, add, remove.
 #
 # The list lives in the hermes container's digest state, so this runs

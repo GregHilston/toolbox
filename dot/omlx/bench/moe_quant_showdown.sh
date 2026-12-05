@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Qwen3.6-35B-A3B-4bit vs its 4-bit-DWQ sibling, on the axis the original
 # comparison never measured.
 #

@@ -1,4 +1,7 @@
-_: {
+_: let
+  # Relative to the home dir; each site joins its own prefix.
+  toolbox = "Git/toolbox";
+in {
   user = {
     # The *local* account name on the machine being built. citadel (work)
     # overrides this to "greghilston". Note this is deliberately not the same
@@ -12,6 +15,7 @@ _: {
       "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCmEoG6aAA559ZIVc4citslV5TxVTb3tbheaSTB/+bo1uOi/IDVS/yEgDqObY2KvP7uqeNqn10diVoe0Pg4yLiFTuNriFA6aPmhs00DjazttGj8WyFDOJnBIg1NL9BlewvkxlSXa/LsWfN8JanZ1Cwknff8jxxbm+s1CxV8+XWWK4MHsfHixfD69UP437cJ9QuomKFrWZ4A+s4SUHfKVknFn0xDgclay3/h6cAdc9+rlYe73UY6AzeqgKlOxL1S1NNn2TIyhmBQm32xhsW++LLpG/4jv1+pgRHeghmJYPk1+ZeGkGRi/oRSibMActa960WBccHOMxCTVDhF/Rkyw4RoMCU/gU3zFY8Nm92xM34+SU23Sf1xdP6Gs2/raQIf49bVOkGNZXtmHBh+dvnTBxmgXcyHHoJGLPYy/Ct/IYYoeRn6lRxiBSidu0kk9hwL0JqF75a7wDlHXN4hWLXvma4RKrIgGt8pJGsjjIa1bWSKKUowuLgm56PCDC0Dxa95fBE= moria (macbook pro)"
       "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDH+/1isYqdcDmQ9S3crcezjCfqRc4mIgxF3dYfbjYBmsfnEcd/hCujfcmJMJTyQ1ZMyGyOCk+3B2P2D3HxB7OJg74qnUya9Wfwza3O6v+l6Gttu02bZ3eV16lKgrqUm+mpD3bxlbhvmFGEQKbAuy+EB9kTQKm1FM2vaeWr76B43U/9ToFJYsns29gTRaeKYTFzm5F3n1Rl2dKJrL7YhT+h9GnQ9cTzbzYFmyctIh6lLvHAOszHxow07ybuBwEzqbAALcslUzvjkx2TDTUmsaEysxFWHPMCvsiiBWow12e84nMeHcq1pazNLHptLuSh7ziRYhQ1gWNsbe5FKd33Ac5S06U7QHF+VjpfYahmFO40XGJLMOwyFTbWFGpiT6pl8alfOjwp7f4oiq+jqHvSAl0xjLjogZNajWiaKc6kS0a14BtnD9c34kglVIbo50EpNvG7O5FVcZhxxAqWgZgQJrQWqklsucL4s5yBDyjln4u52441C+TC1tpDxaq2VRWeA7c= citadel"
       "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCgza0/oRd+XKbP1SmGBwlkYh4T2NPk8nlb/XsHvlMow4ItEsu9C4Dvo+ueLAhI7+pOYTLwdTdgA+mR5Abqp8hfzQnElLiGT5/GF+RB7V8E7X/U0H3ypL/iTdu/NqRtbaPQdaApxqaMeiIn3LLDR8PJqhYFSoSGveodC7NghNNMFtw8odHy38PyjGZjgSbVwUAtDTQjlz2opqk2l81eGpcplLzJWSuqYkGIAAhVxngq9bbBYteNukfY2f0dD2VEWvyybAPOkCZxk7oIAjQD7eyzmJl40giO7+8cTNxmts01+lV4DmZa1xRFfNFbMc8rLErOZJx+V6ANvzlCNb4ltkEaqTyhYXhhoLiIYW2pmI8c20iSdmwJ6hhfaK4MvOVPGpW5X05ZcBkVxO+rMe+PkM2T25JQyvIOMFS2EaP1oFNBiMQwhHv3KT529kvHjtmCXumsjV/pC/hIuhef/so7dEHFmzyl72gQ5EWSMQ5ijmhlQM0uP+c7DIM2LBnwEBKVYZU= foundation"
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBT8T9IROaK8qqogVpke8k2rZ6yv1piL0LocHA/nqm9V bree"
     ];
     packages = {
       # Consumed by modules/common/core.nix and modules/darwin/common.nix to set
@@ -23,7 +27,9 @@ _: {
   };
 
   paths = {
-    nixosFlake = "$HOME/Git/toolbox/nixos";
+    inherit toolbox;
+    homeLab = "Git/home-lab";
+    nixosFlake = "$HOME/${toolbox}/nixos";
   };
 
   system = {
@@ -89,6 +95,11 @@ _: {
         tailscale = "100.93.190.106";
         # specifically NOT ghilston
         user = "greghilston";
+      };
+      bree = {
+        # NixOS on the gaming PC; Avahi publishes bree.local.
+        lan = "bree.local";
+        user = "ghilston";
       };
       foundation = {
         # Windows' own mDNS name; WSL has none.

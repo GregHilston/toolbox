@@ -36,7 +36,7 @@
       "Bash(pnpm test *)"
     ]
   },
-  "model": "opus",
+  "model": "opus[1m]",
   "hooks": {
     "SessionStart": [
       {
@@ -64,6 +64,10 @@
           {
             "type": "command",
             "command": "~/.claude/hooks/no-build-on-dungeon.py"
+          },
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/no-repo-moves-in-subagents.py"
           },
           {
             "type": "command",
@@ -159,10 +163,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/log-order.py"
-          },
-          {
-            "type": "command",
             "command": "~/.claude/hooks/dradis-hook.sh UserPromptSubmit",
             "timeout": 2,
             "async": true
@@ -192,10 +192,6 @@
           },
           {
             "type": "command",
-            "command": "~/.claude/hooks/shift-drain.py"
-          },
-          {
-            "type": "command",
             "command": "~/.claude/hooks/dradis-hook.sh Stop",
             "timeout": 2
           },
@@ -222,9 +218,13 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "$HOME/.npm-global/bin/ccstatusline",
+    "command": "$HOME/Git/toolbox/bin/statusline-post.py",
     "padding": 0,
     "refreshInterval": 10
+  },
+  "enabledPlugins": {
+    "context7@claude-plugins-official": true,
+    "crit@crit": true
   },
   "extraKnownMarketplaces": {
     "crit": {
@@ -234,11 +234,12 @@
       }
     }
   },
-  "enabledPlugins": {
-    "context7@claude-plugins-official": true,
-    "crit@crit": true
-  },
   "effortLevel": "high",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  },
   "autoCompactWindow": 1000000,
   "tui": "fullscreen",
   "autoMemoryEnabled": false,

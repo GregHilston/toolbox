@@ -189,6 +189,11 @@ in {
 
   # Post-activation reminder for manual setup steps
   system.activationScripts.postActivation.text = ''
+    # Runs before /run/current-system moves to the new generation.
+    if [ -e /run/current-system ]; then
+      ${pkgs.nvd}/bin/nvd --nix-bin-dir=/nix/var/nix/profiles/default/bin diff /run/current-system "$systemConfig" || true
+    fi
+
     echo ""
     echo "NOTE: There are manual steps that may need to be applied for an initial setup."
     echo "      See nixos/modules/darwin/README.md"

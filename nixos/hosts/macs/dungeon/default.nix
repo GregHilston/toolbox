@@ -1,5 +1,5 @@
 {
-  config,
+  pkgs,
   vars,
   lib,
   ...
@@ -67,7 +67,7 @@
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/periodicals/${name}/run.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/periodicals/${name}/run.sh"
       ];
       RunAtLoad = false;
       StartCalendarInterval = [
@@ -88,7 +88,7 @@
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/toolbox/bin/claude-rc.sh"
+        "/Users/${vars.user.name}/${vars.paths.toolbox}/bin/claude-rc.sh"
         repo
       ];
       RunAtLoad = true;
@@ -104,6 +104,8 @@ in {
     ../../../modules/darwin/homebrew-server.nix
     ../../../modules/darwin/home.nix
     ../../../modules/darwin/omlx.nix
+    # Never citadel: personal finance stays off the work laptop.
+    ../../../modules/finance.nix
   ];
 
   networking.hostName = "dungeon";
@@ -114,6 +116,11 @@ in {
 
   # Enable SSH (Remote Login) for remote access
   services.openssh.enable = true;
+
+  # moria's factory key: rsync into ~/factory-media only, no shell.
+  users.users.${vars.user.name}.openssh.authorizedKeys.keys = [
+    "restrict,command=\"${pkgs.rrsync}/bin/rrsync /Users/${vars.user.name}/factory-media\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIeaDzOqVyzEA57ta81HLneZdUoOEWTAGI997x6Uiigl factory-media"
+  ];
 
   # Server mode — prevent sleep when lid is closed (clamshell mode)
   #
@@ -217,7 +224,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/orb-usb-attach.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/orb-usb-attach.sh"
       ];
       RunAtLoad = true;
       StartInterval = 60;
@@ -233,7 +240,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/nfs-stale-check.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/nfs-stale-check.sh"
       ];
       RunAtLoad = true;
       StartInterval = 300; # every 5 min — probe is cheap (a few `docker exec ls`)
@@ -253,7 +260,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/power-watch.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/power-watch.sh"
       ];
       RunAtLoad = true;
       # Every 60s. Far tighter than nfs-stale-check's 5 min because the whole point is to
@@ -284,7 +291,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/port-sync-check.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/port-sync-check.sh"
       ];
       RunAtLoad = true;
       StartInterval = 900;
@@ -310,7 +317,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/frigate-genai-check.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/frigate-genai-check.sh"
       ];
       RunAtLoad = true;
       # Every 30 min. Far looser than port-sync-check's 15 min: a missing description is
@@ -347,7 +354,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/frigate-recording-check.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/frigate-recording-check.sh"
       ];
       RunAtLoad = true;
       # Every 15 min, matching port-sync-check. With a 30-min staleness threshold and a
@@ -366,7 +373,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/unraid-disk-metrics.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/unraid-disk-metrics.sh"
       ];
       RunAtLoad = true;
       StartInterval = 600;
@@ -380,7 +387,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/adguard-stats.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/adguard-stats.sh"
       ];
       RunAtLoad = true;
       StartInterval = 300;
@@ -412,7 +419,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/gluetun-health-check.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/gluetun-health-check.sh"
       ];
       RunAtLoad = true;
       StartInterval = 300;
@@ -427,13 +434,33 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/arr-auto-import.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/arr-auto-import.sh"
         "--apply"
       ];
       RunAtLoad = true;
       StartInterval = 900;
       StandardOutPath = "/Users/${vars.user.name}/Library/Logs/arr-auto-import.log";
       StandardErrorPath = "/Users/${vars.user.name}/Library/Logs/arr-auto-import.log";
+    };
+  };
+
+  # Runbook: home-lab/docs/runbooks/arr-wrong-language.md.
+  launchd.user.agents.arr-language-check = {
+    serviceConfig = {
+      ProgramArguments = [
+        "/bin/bash"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/arr-language-check.sh"
+      ];
+      RunAtLoad = false;
+      StartCalendarInterval = [
+        {
+          Weekday = 0;
+          Hour = 14;
+          Minute = 17;
+        }
+      ];
+      StandardOutPath = "/Users/${vars.user.name}/Library/Logs/arr-language-check.log";
+      StandardErrorPath = "/Users/${vars.user.name}/Library/Logs/arr-language-check.log";
     };
   };
 
@@ -448,7 +475,7 @@ in {
         "run"
         "--project"
         "/Users/${vars.user.name}/Git/dradis"
-        "factory"
+        "dradis"
         "serve"
         "--host"
         "127.0.0.1"
@@ -462,7 +489,7 @@ in {
         DRADIS_VAPID_FILE = "/Users/${vars.user.name}/.config/dradis/vapid.json";
         DRADIS_PUSHOVER_FILE = "/Users/${vars.user.name}/.config/dradis/pushover.json";
         DRADIS_VAULT = "/Users/${vars.user.name}/Git/notes";
-        DRADIS_SERVICES_YAML = "/Users/${vars.user.name}/Git/home-lab/homepage/services.yaml";
+        DRADIS_SERVICES_YAML = "/Users/${vars.user.name}/${vars.paths.homeLab}/homepage/services.yaml";
         DRADIS_GRAFANA_URL = "https://grafana.grehg2.xyz";
         PATH = "/Users/${vars.user.name}/.local/bin:/etc/profiles/per-user/${vars.user.name}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin";
       };
@@ -496,7 +523,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/backup-tier1.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/backup-tier1.sh"
       ];
       RunAtLoad = false;
       StartCalendarInterval = [
@@ -517,7 +544,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/backup-offsite.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/backup-offsite.sh"
       ];
       # Starts a backup; never on rebuild. After Tier 1.
       RunAtLoad = false;
@@ -538,7 +565,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/backup-snapshot-probe.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/backup-snapshot-probe.sh"
       ];
       RunAtLoad = false;
       StartCalendarInterval = [
@@ -558,7 +585,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/paperless-inbox-check.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/paperless-inbox-check.sh"
       ];
       RunAtLoad = true;
       StartInterval = 600;
@@ -573,7 +600,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/paperless-export.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/paperless-export.sh"
       ];
       RunAtLoad = false;
       StartCalendarInterval = [
@@ -594,7 +621,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/backup-restore-drill.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/backup-restore-drill.sh"
       ];
       RunAtLoad = false;
       StartCalendarInterval = [
@@ -650,7 +677,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/config-drift-check.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/config-drift-check.sh"
       ];
       # false: a nix-darwin rebuild is not a reason to audit config, and RunAtLoad would
       # fire it mid-deploy when services are legitimately half-up.
@@ -674,7 +701,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/service-audit-check.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/service-audit-check.sh"
       ];
       # false: mid-deploy the compose file is legitimately half-applied.
       RunAtLoad = false;
@@ -695,7 +722,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/home-lab/scripts/lab-sweep.sh"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/lab-sweep.sh"
       ];
       RunAtLoad = false;
       StartCalendarInterval = [
@@ -771,7 +798,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/toolbox/bin/home-lab-sync.sh"
+        "/Users/${vars.user.name}/${vars.paths.toolbox}/bin/home-lab-sync.sh"
       ];
       RunAtLoad = true;
       StartInterval = 21600; # 6h
@@ -837,7 +864,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/toolbox/bin/mac-battery-textfile.sh"
+        "/Users/${vars.user.name}/${vars.paths.toolbox}/bin/mac-battery-textfile.sh"
       ];
       RunAtLoad = true;
       StartInterval = 60;
@@ -851,7 +878,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/toolbox/bin/mac-memory-textfile.sh"
+        "/Users/${vars.user.name}/${vars.paths.toolbox}/bin/mac-memory-textfile.sh"
       ];
       RunAtLoad = true;
       StartInterval = 60;
@@ -865,7 +892,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/usr/bin/python3"
-        "/Users/${vars.user.name}/Git/toolbox/bin/omlx-textfile.py"
+        "/Users/${vars.user.name}/${vars.paths.toolbox}/bin/omlx-textfile.py"
       ];
       RunAtLoad = true;
       StartInterval = 60;
@@ -879,7 +906,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/usr/bin/python3"
-        "/Users/${vars.user.name}/Git/toolbox/bin/attic-textfile.py"
+        "/Users/${vars.user.name}/${vars.paths.toolbox}/bin/attic-textfile.py"
       ];
       RunAtLoad = true;
       StartInterval = 60;
@@ -898,17 +925,20 @@ in {
   # SearXNG is a container on this host, so pi talks to it directly instead of
   # bouncing out to the tailnet address and back. Every other host keeps the
   # default in modules/programs/tui/pi.nix.
-  home-manager.users.${vars.user.name}.custom.programs.pi = {
-    searxngBaseUrl = lib.mkForce "http://localhost:8214";
-    # RAM is nearly full: the 64k oMLX profile is the fallback.
-    wideFallback = false;
+  home-manager.users.${vars.user.name} = {
+    home.packages = with pkgs; [nix-tree lazydocker duf gping trippy];
+    custom.programs.pi = {
+      searxngBaseUrl = lib.mkForce "http://localhost:8214";
+      # RAM is nearly full: the 64k oMLX profile is the fallback.
+      wideFallback = false;
+    };
   };
 
   # Nightly pi config check, no LLM. Pushover only on a problem.
   launchd.user.agents.pi-doctor = {
     serviceConfig = {
       ProgramArguments = [
-        "/Users/${vars.user.name}/Git/toolbox/bin/pi-doctor.py"
+        "/Users/${vars.user.name}/${vars.paths.toolbox}/bin/pi-doctor.py"
         "--push"
       ];
       EnvironmentVariables.PATH = "/etc/profiles/per-user/${vars.user.name}/bin:/Users/${vars.user.name}/.nix-profile/bin:/opt/homebrew/bin:/usr/bin:/bin";
