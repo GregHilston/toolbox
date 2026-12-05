@@ -90,6 +90,8 @@ if systemctl is-active --quiet llama-cpp; then
   code=$(http_code localhost:8080/health)
   if [ "$code" = 200 ]; then
     add PASS "llama-cpp" "active, /health 200"
+  elif [ "$code" = 503 ]; then
+    add N/A "llama-cpp" "still loading the model; rerun in a minute"
   else
     add FAIL "llama-cpp" "active, /health ${code:-none}" "journalctl -u llama-cpp -e (it loads for a minute after start)"
   fi
@@ -185,6 +187,8 @@ PY
     # 401 still proves the server answers; only no answer is a failure.
     if [ -n "$code" ] && [ "$code" != 000 ]; then
       add PASS "handy llm endpoint" "$base answers ($code)"
+    elif ! systemctl is-active --quiet llama-cpp; then
+      add N/A "handy llm endpoint" "llama-cpp stopped (gamemode?); Handy types raw text"
     else
       add FAIL "handy llm endpoint" "$base unreachable" "systemctl start llama-cpp, or fix Handy's base URL"
     fi
