@@ -24,7 +24,7 @@ in {
     extraArgs = lib.mkForce "--keep-since 14d --keep 5";
   };
 
-  # Model downloads can eat 30 GB between weekly cleans.
+  # Store grows faster than the weekly clean.
   nix.settings = {
     min-free = 20 * 1024 * 1024 * 1024;
     max-free = 50 * 1024 * 1024 * 1024;
