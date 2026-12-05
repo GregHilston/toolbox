@@ -14,6 +14,7 @@
     ./rices.nix
     ./upkeep.nix
     ../../../modules/common
+    ../../../modules/finance.nix
   ];
 
   networking.hostName = "bree";

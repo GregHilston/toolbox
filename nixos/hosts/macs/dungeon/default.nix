@@ -106,7 +106,7 @@ in {
     ../../../modules/darwin/home.nix
     ../../../modules/darwin/omlx.nix
     # Never citadel: personal finance stays off the work laptop.
-    ../../../modules/darwin/finance.nix
+    ../../../modules/finance.nix
   ];
 
   networking.hostName = "dungeon";

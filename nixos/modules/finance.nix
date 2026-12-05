@@ -1,4 +1,4 @@
-# What the home-lab ledger's uv env can't install.
+# What the home-lab ledger's uv env can't install (NixOS and Darwin).
 {
   pkgs,
   vars,

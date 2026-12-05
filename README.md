@@ -14,9 +14,9 @@ See the [nixos/](nixos/) directory for NixOS and nix-darwin host configurations.
 
 ## Household Finances
 
-moria and dungeon get the tools for a plain-text household ledger (Beancount and
-Fava) through `nixos/modules/darwin/finance.nix`. How the ledger works is in the
-private home-lab repo:
+moria, dungeon and bree get `pdftotext` for the plain-text household ledger
+(Beancount and Fava, installed by uv in the home-lab repo) through
+`nixos/modules/finance.nix`. How the ledger works is in the private home-lab repo:
 [`finance/README.md`](https://github.com/GregHilston/home-lab/blob/main/finance/README.md).
 No financial data or categories live here.
 
