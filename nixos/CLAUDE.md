@@ -843,10 +843,12 @@ Local LLM inference is configured via **oMLX** (MLX GUI wrapper with prefix cach
 **Configuration files:**
 - **Settings**: `~/Git/toolbox/dot/omlx/.omlx/settings.json` — server config, model dirs, sampling params, caching
 - **Models**: `~/Git/toolbox/dot/omlx/.omlx/models/` — downloaded models (gitignored, stored locally)
+
 **Topology:** moria runs oMLX for itself only; dungeon is the shared inference server for
 low-power remote clients (foundation, the Pixel 8) at `:8000`. The two are independent. rohan
-uses the LiteLLM gateway, not either server (`nixos/README.md`, "Pi Mono"). Models and tuning
-per host: `dot/omlx/CLAUDE.md`.
+uses the LiteLLM gateway, not either server (`nixos/README.md`, "Pi Mono"). Models and
+sampling settings: `dot/omlx/CLAUDE.md`.
+
 **Why oMLX?**
 - Prefix caching: Repeated prompts (like roger's system prompt) reuse cached representations (~1.55x faster TTFT on cache hits)
 - Full JSON config: Reproducible, declarative, git-tracked
