@@ -81,6 +81,8 @@
       powerOnBoot = true;
       settings.General.Experimental = true;
     };
+    # Xbox pads over Bluetooth.
+    xpadneo.enable = true;
   };
   services.xserver.videoDrivers = ["nvidia"];
 
