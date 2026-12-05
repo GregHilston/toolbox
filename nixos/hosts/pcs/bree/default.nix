@@ -34,6 +34,8 @@
   system.autoUpgrade = {
     operation = "boot";
     allowReboot = lib.mkForce false;
+    # TEMPORARY: main lacks bree until merge.
+    flake = lib.mkForce "github:GregHilston/toolbox/bree?dir=nixos#bree";
   };
 
   # Compressed RAM swap: headroom when a 35 GB model shares RAM with a game.
