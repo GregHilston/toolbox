@@ -15,6 +15,8 @@
     inherit (pkgs.stdenv.hostPlatform) system;
     config.allowUnfree = true;
   };
+  # Root-only, not in git: `openssl rand -hex 32 > file; chmod 600`.
+  keyFile = "/etc/llama-cpp-api-key";
 in {
   services.llama-cpp = {
     enable = true;
@@ -24,6 +26,8 @@ in {
     settings = {
       # LAN trusted; tailnet gets 8080 (below).
       host = "0.0.0.0";
+      # /health stays open for gamemode and the gateway.
+      api-key-file = "/run/credentials/llama-cpp.service/api-key";
       # Fetched by hand: disk lacks room for hf-repo.
       model = "/var/cache/llama-cpp/qwen4/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf";
       alias = "qwen4-35b-a3b";
@@ -64,9 +68,12 @@ in {
     };
   };
 
+  # DynamicUser can't read a root-only file directly.
+  systemd.services.llama-cpp.serviceConfig.LoadCredential = "api-key:${keyFile}";
+
   systemd.services.llama-cpp.unitConfig = {
-    # Skip, don't crash-loop, without the GGUF.
-    ConditionPathExists = config.services.llama-cpp.settings.model;
+    # Skip, don't crash-loop, without the GGUF or the key (fails closed).
+    ConditionPathExists = [config.services.llama-cpp.settings.model keyFile];
     # Gamemode bursts trip the default limit.
     StartLimitIntervalSec = 60;
     StartLimitBurst = 30;
