@@ -197,7 +197,12 @@ fi
 
 # --- xpadneo ----------------------------------------------------------------
 if ! modinfo hid_xpadneo >/dev/null 2>&1; then
-  add FAIL "xpadneo" "module not available" "switch to main (hardware.xpadneo)"
+  # modprobe reads the booted system's modules.
+  if compgen -G "/run/current-system/kernel-modules/lib/modules/*/updates/hid-xpadneo.ko*" >/dev/null; then
+    add FAIL "xpadneo" "in the new system, not the booted one" "reboot"
+  else
+    add FAIL "xpadneo" "module not available" "switch to main (hardware.xpadneo)"
+  fi
 elif grep -qiE 'xbox|x-box' /proc/bus/input/devices 2>/dev/null; then
   if lsmod | grep -q '^hid_xpadneo'; then
     add PASS "xpadneo" "available, loaded for the connected pad"
@@ -210,7 +215,7 @@ fi
 
 # --- tools, ssh, network ----------------------------------------------------
 missing=""
-for t in hyperfine watchexec glow xh jless nvtop nix-tree duf gping trip localsend; do
+for t in hyperfine watchexec glow xh jless nvtop nix-tree duf gping trip localsend_app; do
   command -v "$t" >/dev/null || missing="$missing $t"
 done
 if [ -z "$missing" ]; then
