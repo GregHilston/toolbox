@@ -23,8 +23,6 @@
   boot.loader = {
     systemd-boot = {
       enable = true;
-      # Each NVIDIA generation's kernel and initrd land on the 1 GB ESP.
-      configurationLimit = 10;
       editor = false;
     };
     efi.canTouchEfiVariables = true;
@@ -180,8 +178,7 @@
     ];
   };
 
-  # gamemode's polkit rule only trusts this group.
-  users.users.${vars.user.name}.extraGroups = ["uinput" "gamemode"];
+  users.users.${vars.user.name}.extraGroups = ["uinput"];
 
   environment.systemPackages = with pkgs; [
     libva-utils
