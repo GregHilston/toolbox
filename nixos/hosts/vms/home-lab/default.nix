@@ -28,6 +28,8 @@
   virtualisation.docker.autoPrune = {
     enable = true;
     dates = "weekly";
+    # Stopped services keep their images.
+    flags = [];
   };
 
   # Disable firewall - services are protected by Tailscale/Caddy

@@ -24,10 +24,10 @@ in {
     extraArgs = lib.mkForce "--keep-since 14d --keep 5";
   };
 
-  virtualisation.docker.autoPrune = {
-    enable = true;
-    dates = "Sun 04:00";
-    flags = ["--all" "--filter" "until=168h"];
+  # Store grows faster than the weekly clean.
+  nix.settings = {
+    min-free = 20 * 1024 * 1024 * 1024;
+    max-free = 50 * 1024 * 1024 * 1024;
   };
 
   # No catch-up run right after a switch.
@@ -35,16 +35,6 @@ in {
   systemd.timers.docker-prune.timerConfig.Persistent = lib.mkForce false;
 
   services.fwupd.enable = true;
-
-  # Shows what each switch changed, autoUpgrade included.
-  system.activationScripts.diff = {
-    supportsDryActivation = true;
-    text = ''
-      if [[ -e /run/current-system ]]; then
-        ${pkgs.nvd}/bin/nvd --nix-bin-dir=${config.nix.package}/bin diff /run/current-system "$systemConfig" || true
-      fi
-    '';
-  };
 
   environment.systemPackages = [check-update];
 
