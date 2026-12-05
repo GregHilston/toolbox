@@ -200,7 +200,4 @@
       imports = [./home.nix ./factory-worker.nix];
     };
   };
-
-  # TEMPORARY: overnight unattended work; revert next.
-  security.sudo.wheelNeedsPassword = false;
 }
