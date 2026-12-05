@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Download any oMLX model this host declares but does not have.
 #
 # The declaration is nix's services.omlxDeploy (lightModel plus models), written
