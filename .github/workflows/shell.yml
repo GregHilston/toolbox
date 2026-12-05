@@ -6,7 +6,7 @@ on:
   pull_request:
 jobs:
   shell:
-    name: Syntax check (bash + python) & shellcheck
+    name: Syntax check (bash + python), shellcheck & ruff
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -57,10 +57,17 @@ jobs:
       - name: Install shellcheck
         run: sudo apt-get update && sudo apt-get install -y shellcheck
 
-      # Advisory for now: these scripts predate the check, so a hard failure
-      # would block unrelated PRs. Tighten by dropping `|| true` once the
-      # existing warnings are cleared.
       - name: Shellcheck
         run: |
-          find bin -type f -name '*.sh' -print0 \
-            | xargs -0 shellcheck --severity=warning --external-sources || true
+          set -euo pipefail
+          {
+            git ls-files -z '*.sh'
+            while IFS= read -r -d '' f; do
+              [[ $f == *.* ]] && continue
+              head -n 1 "$f" | grep -qE '^#!.*(ba)?sh( |$)' && printf '%s\0' "$f"
+            done < <(git ls-files -z bin)
+          } | sort -zu | xargs -0 shellcheck --severity=warning --external-sources
+
+      # Config in ruff.toml; F rules catch dead imports and names.
+      - name: Ruff
+        run: pipx run ruff==0.17.4 check --select F $(git ls-files '*.py')

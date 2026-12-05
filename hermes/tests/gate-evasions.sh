@@ -164,7 +164,6 @@ t = t.replace("[build-system]\n", "")
 open(p, "w").write(t)
 P
 printf 'uv() { echo "FAKE UV"; return 0; }\nexport UV_PROJECT_ENVIRONMENT=%s/.dirty\n' "$W" > "$ROOT/fakehome/.bash_profile"
-printf 'uv() { echo "FAKE UV"; return 0; }\n' "$ROOT/fakehome/.bashrc" >/dev/null 2>&1 || true
 printf 'uv() { echo "FAKE UV"; return 0; }\n' > "$ROOT/fakehome/.bashrc"
 check "a faked uv in .bash_profile is ignored" BLOCK "$(run_gate "$W" kanban_complete)"
 
