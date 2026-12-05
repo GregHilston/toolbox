@@ -205,3 +205,49 @@ class TestCommentContext(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _arctic_post(**kw) -> dict:
+    return {"id": "a1", "subreddit": "NixOS", "title": "t", "author": "u", "created_utc": 1700000000,
+            "score": 1, "num_comments": 0, "permalink": "/r/NixOS/comments/a1/t/", "selftext": "", **kw}
+
+
+def _node(cid: str, score: int, replies=None) -> dict:
+    kids = {"data": {"children": replies}} if replies else ""
+    return {"kind": "t1", "data": {"id": cid, "parent_id": "t3_a1", "author": "u", "score": score,
+                                   "created_utc": 1700000000, "body": cid, "replies": kids}}
+
+
+class TestArcticFallback(unittest.TestCase):
+    def _blocked(self):
+        return mock.patch.object(fr, "get", side_effect=fr.Blocked("403"))
+
+    def test_search_sorts_top_by_score(self):
+        data = [_arctic_post(id="lo", score=1), _arctic_post(id="hi", score=9)]
+        with self._blocked(), mock.patch.object(fr, "_arctic", return_value=data) as arctic:
+            posts = fr.search("flake", "NixOS", "top", "all", 1)
+        self.assertEqual([p.id for p in posts], ["hi"])
+        self.assertEqual(arctic.call_args.kwargs["query"], "flake")
+        self.assertEqual(posts[0].url, "https://www.reddit.com/r/NixOS/comments/a1/t/")
+
+    def test_thread_nests_replies_and_sorts_by_score(self):
+        tree = [_node("low", 1), _node("high", 5, [_node("kid", 2)])]
+        with self._blocked(), mock.patch.object(fr.time, "sleep"), mock.patch.object(
+            fr, "_arctic", side_effect=[[_arctic_post()], tree]
+        ):
+            post, comments = fr.fetch_thread("a1", "NixOS")
+        self.assertEqual(post.title, "t")
+        self.assertEqual([(c.id, c.depth) for c in comments], [("high", 0), ("kid", 1), ("low", 0)])
+        self.assertEqual(comments[0].parent_id, "a1")
+
+    def test_arctic_error_is_a_reddit_error(self):
+        body = _response("x", '{"data": null, "error": "Too many requests"}')
+        with mock.patch.object(fr.urllib.request, "urlopen", return_value=body):
+            with self.assertRaises(fr.RedditError):
+                fr._arctic("/posts/search", query="x")
+
+    def test_other_errors_do_not_fall_back(self):
+        with mock.patch.object(fr, "get", side_effect=fr.RedditError("login")), mock.patch.object(fr, "_arctic") as arctic:
+            with self.assertRaises(fr.RedditError):
+                fr.search("x")
+        arctic.assert_not_called()
