@@ -48,7 +48,6 @@
       HoverVirtualKeyboardButtonTextColor = c.base0C;
     };
   };
-
 in {
   services.displayManager.sddm = {
     theme = "sddm-astronaut-theme";

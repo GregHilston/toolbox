@@ -30,10 +30,12 @@
     fi
   '';
 
-  bindWs = lib.concatMap (n: [
-    "ALT, ${ws n}, workspace, ${ws n}"
-    "ALT SHIFT, ${ws n}, movetoworkspace, ${ws n}"
-  ]) workspaces;
+  bindWs =
+    lib.concatMap (n: [
+      "ALT, ${ws n}, workspace, ${ws n}"
+      "ALT SHIFT, ${ws n}, movetoworkspace, ${ws n}"
+    ])
+    workspaces;
 
   dirs = {
     h = "l";
@@ -94,7 +96,10 @@ in {
       general = {
         gaps_in = rice.gap / 2;
         gaps_out = rice.gap;
-        border_size = if rice.titlebar.border == "None" then 1 else 2;
+        border_size =
+          if rice.titlebar.border == "None"
+          then 1
+          else 2;
         layout = "dwindle";
       };
 

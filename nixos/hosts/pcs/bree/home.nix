@@ -108,21 +108,21 @@ in {
 
   # .p10k.zsh sources this when present; Macs have no such file.
   home.file.".p10k-rice.zsh".text = ''
-      typeset -g POWERLEVEL9K_OS_ICON_FOREGROUND='#${colors.base05}'
-      typeset -g POWERLEVEL9K_DIR_FOREGROUND='#${colors.base0D}'
-      typeset -g POWERLEVEL9K_DIR_SHORTENED_FOREGROUND='#${colors.base04}'
-      typeset -g POWERLEVEL9K_DIR_ANCHOR_FOREGROUND='#${colors.base0C}'
-      typeset -g POWERLEVEL9K_PROMPT_CHAR_OK_{VIINS,VICMD,VIVIS,VIOWR}_FOREGROUND='#${colors.base0B}'
-      typeset -g POWERLEVEL9K_PROMPT_CHAR_ERROR_{VIINS,VICMD,VIVIS,VIOWR}_FOREGROUND='#${colors.base08}'
-      typeset -g POWERLEVEL9K_VCS_CLEAN_FOREGROUND='#${colors.base0B}'
-      typeset -g POWERLEVEL9K_VCS_UNTRACKED_FOREGROUND='#${colors.base0B}'
-      typeset -g POWERLEVEL9K_VCS_MODIFIED_FOREGROUND='#${colors.base0A}'
-      typeset -g POWERLEVEL9K_STATUS_OK_FOREGROUND='#${colors.base0B}'
-      typeset -g POWERLEVEL9K_STATUS_ERROR_FOREGROUND='#${colors.base08}'
-      typeset -g POWERLEVEL9K_COMMAND_EXECUTION_TIME_FOREGROUND='#${colors.base04}'
-      typeset -g POWERLEVEL9K_NIX_SHELL_FOREGROUND='#${colors.base0C}'
-      typeset -g POWERLEVEL9K_DIRENV_FOREGROUND='#${colors.base0A}'
-    '';
+    typeset -g POWERLEVEL9K_OS_ICON_FOREGROUND='#${colors.base05}'
+    typeset -g POWERLEVEL9K_DIR_FOREGROUND='#${colors.base0D}'
+    typeset -g POWERLEVEL9K_DIR_SHORTENED_FOREGROUND='#${colors.base04}'
+    typeset -g POWERLEVEL9K_DIR_ANCHOR_FOREGROUND='#${colors.base0C}'
+    typeset -g POWERLEVEL9K_PROMPT_CHAR_OK_{VIINS,VICMD,VIVIS,VIOWR}_FOREGROUND='#${colors.base0B}'
+    typeset -g POWERLEVEL9K_PROMPT_CHAR_ERROR_{VIINS,VICMD,VIVIS,VIOWR}_FOREGROUND='#${colors.base08}'
+    typeset -g POWERLEVEL9K_VCS_CLEAN_FOREGROUND='#${colors.base0B}'
+    typeset -g POWERLEVEL9K_VCS_UNTRACKED_FOREGROUND='#${colors.base0B}'
+    typeset -g POWERLEVEL9K_VCS_MODIFIED_FOREGROUND='#${colors.base0A}'
+    typeset -g POWERLEVEL9K_STATUS_OK_FOREGROUND='#${colors.base0B}'
+    typeset -g POWERLEVEL9K_STATUS_ERROR_FOREGROUND='#${colors.base08}'
+    typeset -g POWERLEVEL9K_COMMAND_EXECUTION_TIME_FOREGROUND='#${colors.base04}'
+    typeset -g POWERLEVEL9K_NIX_SHELL_FOREGROUND='#${colors.base0C}'
+    typeset -g POWERLEVEL9K_DIRENV_FOREGROUND='#${colors.base0A}'
+  '';
 
   programs.konsole = {
     enable = true;
@@ -172,7 +172,11 @@ in {
           && ${pkgs.kdePackages.plasma-workspace}/libexec/plasma-changeicons ${rice.icons} \
           && plasma-apply-wallpaperimage ${config.stylix.image} \
           && plasma-apply-cursortheme ${rice.cursor} \
-          && ${kw "kdeglobals" "KDE" "widgetStyle" (if rice.kvantum then "kvantum" else "breeze")} \
+          && ${kw "kdeglobals" "KDE" "widgetStyle" (
+        if rice.kvantum
+        then "kvantum"
+        else "breeze"
+      )} \
           && ${kw "kwinrc" "org.kde.kdecoration2" "ButtonsOnLeft" tb.left} \
           && ${kw "kwinrc" "org.kde.kdecoration2" "ButtonsOnRight" tb.right} \
           && ${kw "kwinrc" "org.kde.kdecoration2" "BorderSize" tb.border} \
