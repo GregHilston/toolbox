@@ -25,6 +25,6 @@
       space = "A-space";
     };
 
-    nomac.leftalt = "layer(alt)";
+    nomac.leftalt = "leftalt";
   };
 }
