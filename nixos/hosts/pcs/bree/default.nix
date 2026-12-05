@@ -92,6 +92,12 @@
   };
   boot.kernelParams = ["nvidia.NVreg_TemporaryFilePath=/var/tmp"];
 
+  # Logout can leave graphical-session.target up.
+  systemd.user.services.sunshine = {
+    wantedBy = ["plasma-workspace.target"];
+    partOf = ["plasma-workspace.target"];
+  };
+
   programs = {
     steam = {
       enable = true;
