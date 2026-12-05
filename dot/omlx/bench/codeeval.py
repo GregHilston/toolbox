@@ -5,7 +5,7 @@ Executable coding eval against oMLX models.
 For each task: prompt the model, extract the fenced python block, exec it in a
 subprocess, run the task's assertions, record pass/fail. Objective, no judging.
 """
-import json, os, re, subprocess, sys, tempfile, time, urllib.request, argparse, statistics
+import json, os, re, subprocess, sys, tempfile, time, urllib.request, argparse
 from tasks import TASKS
 
 BASE = "http://127.0.0.1:8000/v1"
