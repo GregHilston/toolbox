@@ -30,6 +30,13 @@
     "${name}ts" = common // {HostName = "${name}.${tailnet}";};
   };
   mesh = lib.mergeAttrsList (map meshHost ["moria" "dungeon" "citadel" "foundation" "bree"]);
+  # Reused sockets and keepalives ride out Wi-Fi blips; bree only.
+  keepAlive = {
+    ControlMaster = "auto";
+    ControlPath = "~/.ssh/cm-%C";
+    ControlPersist = "10m";
+    ServerAliveInterval = 30;
+  };
 in {
   programs.ssh = {
     enable = true;
@@ -38,6 +45,8 @@ in {
     settings =
       mesh
       // {
+        bree = mesh.bree // keepAlive;
+        breets = mesh.breets // keepAlive;
         "github.com" = {
           HostName = "github.com";
           User = "git";
