@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import json
+import os
 import unittest
+import urllib.error
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
@@ -73,6 +76,31 @@ class DelayedRev(unittest.TestCase):
     def test_release_url_carries_rev_and_last_modified(self):
         url = dr.release_url("nixos/unstable/n-1.a", "abc", datetime(2026, 12, 1, 1, 18, tzinfo=UTC))
         self.assertEqual(url, "https://releases.nixos.org/nixos/unstable/n-1.a/nixexprs.tar.zst?rev=abc&lastModified=1796087880")
+
+    def test_commit_time_reads_committer_date_and_sends_token(self):
+        body = {"commit": {"author": {"date": "2020-01-01T00:00:00Z"}, "committer": {"date": "2026-12-01T01:18:00Z"}}}
+        with mock.patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps(body).encode())) as uo, \
+             mock.patch.dict(os.environ, {"GH_TOKEN": "tok"}):
+            got = dr.commit_time("abc")
+        self.assertEqual(got, datetime(2026, 12, 1, 1, 18, tzinfo=UTC))
+        self.assertEqual(uo.call_args[0][0].get_header("Authorization"), "Bearer tok")
+
+    def test_release_rev_strips_whitespace(self):
+        with mock.patch.object(dr, "get", return_value=io.BytesIO(b"abc123\n")):
+            self.assertEqual(dr.release_rev("k"), "abc123")
+
+    def test_get_retries_5xx_then_succeeds(self):
+        err = urllib.error.HTTPError("u", 503, "x", {}, None)
+        with mock.patch("urllib.request.urlopen", side_effect=[err, err, "ok"]) as uo, mock.patch("time.sleep"):
+            self.assertEqual(dr.get("http://x"), "ok")
+        self.assertEqual(uo.call_count, 3)
+
+    def test_get_does_not_retry_404(self):
+        err = urllib.error.HTTPError("u", 404, "x", {}, None)
+        with mock.patch("urllib.request.urlopen", side_effect=err) as uo, mock.patch("time.sleep"):
+            with self.assertRaises(urllib.error.HTTPError):
+                dr.get("http://x")
+        self.assertEqual(uo.call_count, 1)
 
     def run_main(self, locked_ts: int, locked_rev: str = "old") -> tuple[str, str]:
         entries, _ = dr.parse_listing(LISTING.format(more="false"))

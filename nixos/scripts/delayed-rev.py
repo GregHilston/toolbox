@@ -16,6 +16,8 @@ import argparse
 import json
 import os
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -64,8 +66,16 @@ def release_url(key: str, rev: str, commit_time: datetime) -> str:
     return f"{RELEASES}{key}/nixexprs.tar.zst?rev={rev}&lastModified={int(commit_time.timestamp())}"
 
 
-def get(url: str, method: str = "GET"):
-    return urllib.request.urlopen(urllib.request.Request(url, method=method), timeout=30)
+def get(url: str, method: str = "GET", headers: dict[str, str] | None = None):
+    req = urllib.request.Request(url, method=method, headers=headers or {})
+    for attempt in range(3):
+        try:
+            return urllib.request.urlopen(req, timeout=30)
+        except urllib.error.URLError as e:
+            transient = not isinstance(e, urllib.error.HTTPError) or e.code >= 500
+            if not transient or attempt == 2:
+                raise
+            time.sleep(2)
 
 
 def release_rev(key: str) -> str:
@@ -73,10 +83,8 @@ def release_rev(key: str) -> str:
 
 
 def commit_time(rev: str) -> datetime:
-    req = urllib.request.Request(f"https://api.github.com/repos/NixOS/nixpkgs/commits/{rev}")
-    if token := os.environ.get("GH_TOKEN"):
-        req.add_header("Authorization", f"Bearer {token}")
-    with urllib.request.urlopen(req, timeout=30) as resp:
+    headers = {"Authorization": f"Bearer {t}"} if (t := os.environ.get("GH_TOKEN")) else {}
+    with get(f"https://api.github.com/repos/NixOS/nixpkgs/commits/{rev}", headers=headers) as resp:
         return parse_date(json.load(resp)["commit"]["committer"]["date"])
 
 
@@ -103,7 +111,7 @@ def main() -> None:
     with open(args.lock) as f:
         lock_time, lock_rev = locked(f.read())
     if lock_rev == rev or lock_time >= when:
-        print(f"lock ({lock_time:%Y-%m-%dT%H:%M:%SZ}) is at or past that release: no pin", file=sys.stderr)
+        print(f"lock ({lock_time:%Y-%m-%dT%H:%M:%SZ}) is at or past that release ({when:%Y-%m-%dT%H:%M:%SZ}): no pin", file=sys.stderr)
         return
     print(release_url(key, rev, when))
 
