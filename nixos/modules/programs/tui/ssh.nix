@@ -28,7 +28,7 @@
     ${name} = common // {HostName = h.lan;};
     "${name}ts" = common // {HostName = "${name}.${tailnet}";};
   };
-  mesh = lib.mergeAttrsList (map meshHost ["moria" "dungeon" "citadel" "foundation"]);
+  mesh = lib.mergeAttrsList (map meshHost ["moria" "dungeon" "citadel" "foundation" "bree"]);
 in {
   programs.ssh = {
     enable = true;
@@ -81,7 +81,8 @@ in {
           IdentitiesOnly = true;
         };
         "*" = {
-          IdentityFile = "~/.ssh/id_rsa";
+          # bree has only an ed25519 key; missing files are skipped.
+          IdentityFile = ["~/.ssh/id_rsa" "~/.ssh/id_ed25519"];
         };
       };
   };

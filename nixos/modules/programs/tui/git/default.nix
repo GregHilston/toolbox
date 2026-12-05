@@ -30,6 +30,8 @@
 
   programs.git = {
     enable = true;
+    # `git lfs install` can't write home-manager's config.
+    lfs.enable = true;
 
     # Globally ignored paths -> written to ~/.config/git/ignore on rebuild.
     # NOTE: enabling this makes home-manager OWN that file, replacing any

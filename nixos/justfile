@@ -240,7 +240,7 @@ secrets:
   # denylist: a renamed work host must fail closed, not receive the key.
   strip=""
   case "$(hostname -s)" in
-    moria|dungeon|isengard|foundation|home-lab|mines|rohan) ;;
+    moria|dungeon|isengard|bree|foundation|home-lab|mines|rohan) ;;
     *) strip="/^LITELLM_API_KEY=/d;" ;;
   esac
   if [ "$(hostname -s)" = "citadel" ]; then

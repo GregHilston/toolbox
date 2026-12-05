@@ -5,6 +5,21 @@
   pkgs,
   ...
 }: let
+  # Prebuilt: 0.27.0's Cargo.lock names an unfetchable git dep.
+  gdscript-formatter = pkgs.stdenv.mkDerivation rec {
+    pname = "gdscript-formatter";
+    version = "0.27.0";
+    src = pkgs.fetchurl {
+      url = "https://github.com/GDQuest/GDScript-formatter/releases/download/${version}/gdscript-formatter-${version}-linux-x86_64.zip";
+      hash = "sha256-Vsi3VmtrpuuHOBVsoTsuk8JIm2ahWuYHCuoDIdN6UyM=";
+    };
+    nativeBuildInputs = [pkgs.unzip pkgs.autoPatchelfHook];
+    buildInputs = [pkgs.stdenv.cc.cc.lib];
+    unpackPhase = "unzip $src";
+    installPhase = "install -Dm755 gdscript-formatter* $out/bin/gdscript-formatter";
+    meta.platforms = ["x86_64-linux"];
+  };
+
   # loser-picks' toolchain check wants this exact version.
   gitCliff = pkgs.stdenv.mkDerivation {
     pname = "git-cliff";
@@ -34,10 +49,6 @@ in {
     {
       assertion = lib.hasPrefix "4.7.2" pkgs.godot_4.version;
       message = "gridkeep needs godot 4.7.2, nixpkgs has ${pkgs.godot_4.version}";
-    }
-    {
-      assertion = pkgs.gdscript-formatter.version == "0.27.0";
-      message = "gridkeep needs gdscript-formatter 0.27.0, nixpkgs has ${pkgs.gdscript-formatter.version}";
     }
   ];
 

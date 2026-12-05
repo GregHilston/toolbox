@@ -45,4 +45,6 @@
     shell = pkgs.${vars.user.packages.shell};
     openssh.authorizedKeys.keys = vars.user.authorizedKeys;
   };
+  # pkexec refuses a SHELL missing from /etc/shells.
+  environment.shells = [pkgs.${vars.user.packages.shell}];
 }

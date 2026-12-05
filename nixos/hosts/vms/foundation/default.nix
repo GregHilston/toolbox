@@ -58,19 +58,14 @@
     targets.plymouth.enable = false; # WSL has no boot splash screen
   };
 
-  # uv's standalone Python misses NixOS's CA bundle.
-  environment.variables.SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
-
   # pi runs need a Linux sandbox.
   environment.systemPackages = with pkgs; [bubblewrap socat];
 
   # Second orchestrator host (loser-picks #187): pi reaches the LiteLLM
   # gateway, op reads the service-account token from ~/.config/op.
   home-manager.users.${vars.user.name} = {pkgs, ...}: {
-    imports = [../../../modules/programs/tui/pi.nix ./gridkeep-tools.nix ./bd.nix];
+    imports = [../../../modules/programs/tui/pi.nix ../../../modules/home/gridkeep-tools.nix ./bd.nix];
     home.packages = with pkgs; [pi-coding-agent _1password-cli];
-    # Git's config is read-only here, so `git lfs install` can't run.
-    programs.git.lfs.enable = true;
     # Triton shells out to /sbin/ldconfig otherwise; NixOS has none.
     systemd.user.services.comfyui = {
       Unit.Description = "ComfyUI";

@@ -37,7 +37,7 @@ and `curl -s localhost:8000/health` for what oMLX thinks its ceiling is.
 
 `just list-hosts`. Three are Darwin (**moria** M4 Max/oMLX server, **dungeon** M3 Pro
 headless Docker server, **citadel** M5 Pro work laptop) and take `just dt`/`dr`;
-the rest are NixOS and take `just ft`/`fr`. **mines** is a NixOS guest on moria — not
+the rest are NixOS and take `just ft`/`fr`. **bree** is the NVIDIA gaming PC (disko, plasma-manager). **mines** is a NixOS guest on moria — not
 a Darwin host. **rohan** is a console-only writerdeck that skips the workstation layer.
 
 ## Home-manager profiles: three layers, pick the lowest one that fits
@@ -85,7 +85,7 @@ desktop stack (xserver/sddm/plasma6/pipewire/1Password GUI) and the GUI home pac
 in `modules/home/default.nix`, which reads it back with
 `osConfig.custom.desktop.enable`. One switch, so the two halves can't disagree.
 
-- **GUI host** (isengard, mines): sets `custom.desktop.enable = true`.
+- **GUI host** (isengard, mines, bree): sets `custom.desktop.enable = true`.
 - **Headless host** (foundation, home-lab): sets nothing — no desktop, no GUI
   packages, no per-service `mkForce` overrides needed.
 
@@ -110,7 +110,7 @@ declared in two places by platform, with truly-shared CLI tools hoisted into
 - **NixOS GUI:** the `enableGui` block in `modules/home/default.nix` (a local binding
   reading `osConfig.custom.desktop.enable`), or a managed `programs.*` module under
   `modules/programs/gui/` — currently `firefox`, `ghostty`, `vscode`, which get stylix
-  theming for free. GUI apps reach every `enableGui` NixOS host (mines + isengard), so add
+  theming for free. GUI apps reach every `enableGui` NixOS host (mines + isengard + bree), so add
   there rather than per-host unless you want just one.
 
 **aarch64 caveat:** mines is aarch64-linux. Several proprietary GUI apps (slack, spotify,
@@ -747,8 +747,44 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
 - **Claude Code on NixOS comes from nixpkgs `claude-code`**, added to
   `modules/home/default.nix` — *not* the `curl|bash` native installer in `tui/claude.nix`
   (that installer assumes `~/.local/bin` is on PATH, which it isn't on the VM, so it
-  silently no-ops). Darwin keeps the native self-updating installer; the installer's
-  `! command -v claude` guard makes it defer to the nix-installed binary on NixOS.
+  silently no-ops). Darwin keeps the native self-updating installer. On NixOS the
+  installer also checks `/etc/profiles/per-user/$USER/bin/claude`, because activation's
+  stripped PATH hides the nixpkgs binary from `command -v` (bree, 2026-12-04).
+- **plasma-manager needs a writable `~/.config/kdeglobals`.** `modules/home/default.nix`
+  writes it as a read-only home-manager file (animations off) on every GUI host, and
+  plasma-manager's activation then crashes, so no KDE setting applies. bree drops that file
+  and sets `AnimationDurationFactor` through plasma-manager. The old symlink survives the fix,
+  because plasma-manager runs before home-manager prunes stale links: move it aside once and
+  re-run activation. Any host that adopts plasma-manager needs the same.
+- **plasma-manager's login scripts race KWin.** `plasma-apply-*` and `kscreen-doctor` ran 40 ms
+  after KWin made its Wayland socket, failed with "Failed to create wl_display" and
+  core-dumped; KDE's crash handler then froze login for ~10 s. Put such commands in a
+  `startup.startupScript` that sleeps and retries (bree's `theme` script).
+- **bree's rices are specialisations; switching one needs the theme script re-run.**
+  `sudo /nix/var/nix/profiles/system/specialisation/<name>/bin/switch-to-configuration switch`
+  (the base profile's `bin/` for the default), then in the session run
+  `bash ~/.local/share/plasma-manager/scripts/0_script_theme.sh`, or log out and in. Every
+  rice in `rices.nix` sets every key it touches, so the default restores cleanly. Never
+  `systemctl restart display-manager`: the user manager outlives it, the new login drops
+  `WAYLAND_DISPLAY` from the user environment and plasmashell crash-loops until the
+  `plasma-workspace.target` units are stopped and SDDM started again (2026-12-05).
+- **The stowed `~/.zshrc` needs `~/Git/toolbox` cloned first.** Until then Konsole opens zsh's
+  new-user wizard. Clone toolbox at first login, then re-run activation or rebuild.
+- **KDE suspends an idle desktop by default.** An always-on host needs both
+  `systemd.sleep.settings.Sleep.AllowSuspend = "no"` (and the hibernate keys) and
+  plasma-manager's `powerdevil.AC.autoSuspend.action = "nothing"`. bree slept within the hour;
+  Wake-on-LAN brought it back.
+- **llama.cpp's `--fit` gives up if `-ngl`, `--n-cpu-moe` or `-ot` is set.** Leave them unset and
+  it sizes the GPU/RAM split itself; setting any of them gave CUDA out-of-memory on bree.
+- **Build on the target as the user, switch as Greg.** NixOS hosts have no passwordless sudo,
+  and dungeon takes no build load, so `nixos-rebuild build --flake ...` over SSH (no sudo)
+  verifies and caches the build; Greg's `switch`/`boot` then only activates.
+- **gamemode fails silently without its group and `/etc/shells`.** Its CPU-governor switch runs
+  through `pkexec`, which polkit allows only for the `gamemode` group and which refuses a `$SHELL`
+  missing from `/etc/shells` (zsh was). `modules/common/core.nix` lists the user's shell; a gaming
+  host adds the group. Check mid-game: `scaling_governor` reads `performance`.
+- **`pkill -f <pattern>` over SSH kills its own shell** when the pattern appears in the command
+  line (even `[l]lama-server` matches a path containing it). Anchor it: `pkill -f "^/path/to/bin"`.
 
 ## Verification Workflow
 

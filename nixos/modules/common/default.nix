@@ -86,6 +86,13 @@ in {
     sessionVariables = {
       EDITOR = "nvim";
     };
+
+    variables = {
+      # Nix Python can't load wheels' libstdc++.
+      UV_PYTHON_PREFERENCE = "only-managed";
+      # uv's standalone Python misses NixOS's CA bundle.
+      SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
+    };
   };
 
   system.stateVersion = "24.05";

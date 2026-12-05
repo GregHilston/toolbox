@@ -10,15 +10,12 @@
 # Both platforms emit F18 for dictation. No tap = Escape on either: a tap/hold
 # split delays every recording, and Escape has its own key.
 #
-# Gated on custom.desktop.enable (isengard, mines): dictation needs a graphical
+# Gated on custom.desktop.enable (isengard, mines, bree): dictation needs a graphical
 # session and audio, so the headless hosts and rohan's TTY writerdeck skip it.
 #
-# NOT YET EXERCISED ON LINUX. Only the old macOS setup (Karabiner hold → F18 →
-# Handy) ran end to end, on moria; this half is verified only by eval. The risk worth knowing when you do
-# deploy it: Handy's X11 hotkey path has historically delivered key-press more
-# reliably than key-release, and push-to-talk needs the release. If a hold starts
-# recording and never stops, switch Handy to toggle mode rather than chasing keyd.
-# Test on isengard first — mines is RAM-capped and OOM-prone (see nixos/CLAUDE.md).
+# Only bree is verified; isengard and mines are untested.
+# Hold-to-talk works on bree (Plasma Wayland). If a hold never stops
+# recording on X11, switch Handy to toggle mode rather than chasing keyd.
 {
   config,
   lib,

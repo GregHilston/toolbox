@@ -8,6 +8,8 @@
 {
   config,
   lib,
+  options,
+  pkgs,
   vars,
   ...
 }: {
@@ -33,6 +35,35 @@
     };
 
     security.rtkit.enable = true;
+
+    # Playwright's downloaded Chromium runs through nix-ld.
+    programs.nix-ld.libraries =
+      options.programs.nix-ld.libraries.default
+      ++ (with pkgs; [
+        glib
+        nss
+        nspr
+        atk
+        at-spi2-atk
+        at-spi2-core
+        dbus
+        expat
+        libx11
+        libxcomposite
+        libxdamage
+        libxext
+        libxfixes
+        libxrandr
+        libxcb
+        libxkbcommon
+        libgbm
+        libdrm
+        alsa-lib
+        cups
+        pango
+        cairo
+        gtk3
+      ]);
 
     # 1Password GUI (desktop app + polkit integration). The CLI
     # (programs._1password) stays in modules/common for headless hosts.
