@@ -68,10 +68,10 @@ things cannot be expressed in nix and the agent fails — loudly, nightly — wi
       ⚠️ This password is **not recoverable**. restic repositories are encrypted at rest, so a
       backup whose password is lost is indistinguishable from no backup at all. It lives in
       1Password specifically so it is not stored only on the machine being backed up.
-- [ ] Authorise dungeon's SSH key on the offsite Pi: `ssh-copy-id -i ~/.ssh/id_rsa.pub pi@100.98.200.16`
+- [ ] Authorise dungeon's SSH key on the offsite Pi: `ssh-copy-id -i ~/.ssh/id_rsa.pub fob`
       (run from dungeon; interactive, needs the Pi's password once).
 - [ ] Verify both destinations answer before trusting the schedule:
-      `ssh root@192.168.1.2 true && ssh fob true`
+      `ssh unraid true && ssh fob true`
 - [ ] Dry-run it, which stages everything but writes no repository:
       `cd ~/Git/home-lab && bash scripts/backup-tier1.sh --dry-run`
 - [ ] Then one real run by hand, and confirm the Pushover notification arrives. Success is

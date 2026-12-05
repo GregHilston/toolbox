@@ -1,8 +1,7 @@
 # Evaluating a local model against the incumbents
 
 How we decide whether a new model (Qwen 4, a new Swift, a non-Qwen family) replaces one
-we run. Written after the 2026-10-02 evaluation; the `/compare-local-models` skill
-follows this page. `docs/local-llm-benchmarks.md` holds the history and every finding;
+we run. Written after the 2026-10-02 evaluation. `docs/local-llm-benchmarks.md` holds the history and every finding;
 this page holds the method and the numbers a new candidate must beat.
 
 ## Hosts and roles
