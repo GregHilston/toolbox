@@ -43,8 +43,10 @@ blocked or login-walled.
   rate-limited (429), and two reads back to back trip the limit: leave about a minute
   between threads (75 seconds worked 4 of 4). A DeepSeek Search summary holds the post
   body when the thread is indexed, but it missed 2 of 2 posts on 2026-11-08.
-- When every route 403s (2026-11-10: moria, dungeon and `read-page.py`'s jina), read the
-  [Arctic Shift](https://arctic-shift.photon-reddit.com) archive. It mirrors posts and
+- When Reddit 403s or 429s (2026-11-10: moria, dungeon and `read-page.py`'s jina),
+  `reddit-search.py` (with a subreddit) and `fetch-thread.py` fall back to the
+  [Arctic Shift](https://arctic-shift.photon-reddit.com) archive on their own and say so on
+  stderr. Its data lags and scores are stale. To query it by hand: it mirrors posts and
   comments, costs nothing, and never touches Reddit:
 
   ```bash
@@ -54,7 +56,7 @@ blocked or login-walled.
   - It returns `{"data": [...], "error": ...}`. Records are huge: print only `id`,
     `title`, `selftext`, `score`, `num_comments` and `created_utc` with `python3 -I -c`.
   - Filter by `subreddit`, `title`, `selftext`, `author`, `after`/`before` (`YYYY-MM-DD`)
-    and `limit` (100 at most). It rejects `sort=desc` and a `permalink` field.
+    and `limit` (100 at most). A `query` needs a `subreddit` or `author`.
   - Comments: `/api/comments/tree?link_id=<post id>&limit=500`.
   - `data: null` with `Timeout. Maybe slow down a bit` is throttling: one caller at a
     time, a few seconds apart.
