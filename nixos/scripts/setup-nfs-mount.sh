@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Setup NFS auto-mount for NixOS VM on macOS
 # This script configures autofs to automatically mount the VM filesystem at /vm/mines
 
