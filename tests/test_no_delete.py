@@ -117,12 +117,21 @@ class TestNoDelete(unittest.TestCase):
             Path(quoted).write_text('echo "a # b"; rm -rf z\n')
             Path(step).write_text("echo \"Step # 1\"\ngrep \"rm -rf\" f\necho x # it's fine\n")
             Path(flagc).write_text("rm -rf z\n")
+            leak = f"{d}/leak.sh"
+            Path(leak).write_text("cat <<EOF\ndon\'t do it\nEOF\n# it\'s done\ngrep \"rm -rf\" log\n")
+            esc, ansi = f"{d}/esc.sh", f"{d}/ansi.sh"
+            Path(esc).write_text("echo a\\ #b; rm -rf z\n")
+            Path(ansi).write_text("echo $\'a\\\'b # c\'; rm -rf z\n")
             Path(shebang).write_text("#!/bin/sh\n# do not rm\nls\n")
             blocked = [
                 f"bash {bad}",
                 f"sh -e {bad}",
                 f"bash -o pipefail {bad}",
                 f"bash {quoted}",
+                f"bash {esc}",
+                f"bash {ansi}",
+                f"bash +x {bad}",
+                f"bash --rcfile x {bad}",
                 f"bash {flagc} -c",
                 f"source {bad}",
                 f". {bad}",
@@ -135,6 +144,8 @@ class TestNoDelete(unittest.TestCase):
                 f"bash -n {good}",
                 f"source {comment}",
                 f"bash {step}",
+                f"bash {leak}",
+                f"cat > {d}/f.sh <<\'E\'\n# don\'t\ngrep \"rm -rf\" f\nE\nbash {d}/f.sh",
                 f"bash {shebang}",
                 f"cat > {d}/new.sh <<'E'\nrm -rf x\nE\nls",
                 f"{bad}",

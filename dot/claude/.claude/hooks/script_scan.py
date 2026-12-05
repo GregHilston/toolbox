@@ -2,7 +2,7 @@
 
 Not covered: executable-path runs (./f, /abs/f), variable or $(...) paths,
 stdin scripts (`bash -s < f`, `cat f | bash`), python, a script's own
-source/bash lines, files over 64KB.
+source/bash lines, `cd` across script lines, files over 64KB.
 """
 import os
 import re
@@ -11,9 +11,11 @@ from pathlib import Path
 CAP = 64 * 1024
 RUNNERS = {"bash", "sh", "zsh", "dash"}
 SOURCERS = {"source", "."}
+HEREDOC = re.compile(r"<<-?\s*([\x27\"]?)(\w+)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*(?:\n|$)", re.S)
 HEREDOC_WRITE = re.compile(
     r"^([^\n]*?)<<-?\s*([\x27\"]?)(\w+)\2([^\n]*)\n(.*?)\n[ \t]*\3[ \t]*(?:\n|$)", re.S | re.M
 )
+# One level deep only.
 _active = []
 
 
@@ -22,8 +24,10 @@ def _script_path(word, args):
     if base in RUNNERS:
         rest = iter(args)
         for a in rest:
-            if a in ("-o", "-O"):
+            if a in ("-o", "-O", "+o", "+O", "--rcfile", "--init-file"):
                 next(rest, None)
+            elif a.startswith("+"):
+                continue
             elif not a.startswith("-"):
                 return a
             elif "c" in a and not a.startswith("--"):
@@ -34,26 +38,33 @@ def _script_path(word, args):
     return None
 
 
-def _strip_comments(text):
-    """Drop comments the way a shell reads them; an apostrophe there breaks the parser."""
-    out, quote, i = [], None, 0
-    while i < len(text):
-        c = text[i]
-        if c == "\\" and quote != "'" and i + 1 < len(text):
-            out.append(text[i : i + 2])
+def _strip_comment(line):
+    quote, ansi, escaped, i = None, False, False, 0
+    while i < len(line):
+        c = line[i]
+        if c == "\\" and (quote != "'" or ansi):
             i += 2
+            escaped = True
             continue
         if quote:
             quote = None if c == quote else quote
         elif c in "'\"":
-            quote = c
-        elif c == "#" and (not out or out[-1][-1] in " \t\n;&|("):
-            while i < len(text) and text[i] != "\n":
-                i += 1
-            continue
-        out.append(c)
+            quote, ansi = c, c == "'" and line[i - 1 : i] == "$"
+        elif c == "#" and not escaped and (i == 0 or line[i - 1] in " \t;&|("):
+            return line[:i]
+        escaped = False
         i += 1
-    return "".join(out)
+    return line
+
+
+def scan_text(text, check):
+    """`check` over each line: one bad quote can't hide the rest."""
+    text = HEREDOC.sub("\n", text).replace("\\\n", " ")
+    for line in text.splitlines():
+        found = check(_strip_comment(line))
+        if found:
+            return found
+    return None
 
 
 def script_refusal(word, args, check, cwd=None):
@@ -72,10 +83,10 @@ def script_refusal(word, args, check, cwd=None):
         return None
     if b"\0" in data:
         return None
-    code = _strip_comments(data.decode(errors="replace"))
+    text = data.decode(errors="replace")
     _active.append(real)
     try:
-        return check(code)
+        return scan_text(text, check)
     finally:
         _active.pop()
 
@@ -88,7 +99,7 @@ def heredoc_script_refusal(command, check):
             continue
         path = re.escape(target.group(1))
         if re.search(rf"(?:\b(?:bash|sh|zsh|dash|source)|\s\.)\s+(?:-\S+\s+)*[\x27\"]?{path}\b", command):
-            found = check(match.group(5))
+            found = scan_text(match.group(5), check)
             if found:
                 return found
     return None

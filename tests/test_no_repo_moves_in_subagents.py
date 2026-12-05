@@ -36,6 +36,7 @@ BLOCKED = [
     ("git fetch && git checkout x", G / "gridkeep"),
     ("git -c core.x=1 checkout x", G / "gridkeep"),
     ("bash -c 'git checkout x'", G / "gridkeep"),
+    ("cat <<EOF\ndon't\nEOF\ngit reset --hard", G / "gridkeep"),
 ]
 
 ALLOWED = [

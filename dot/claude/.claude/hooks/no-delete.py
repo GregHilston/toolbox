@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from script_scan import heredoc_script_refusal, script_refusal  # noqa: E402
+from script_scan import HEREDOC, heredoc_script_refusal, script_refusal  # noqa: E402
 
 DELETERS = {"rm", "rmdir", "unlink", "shred", "srm", "trash", "dd", "worktree_gc.sh"}
 # Run the command named in their arguments.
@@ -29,7 +29,6 @@ WRAPPERS = {
 SHELLS = {"bash", "sh", "zsh", "dash", "fish", "eval"}
 SEPARATORS = {";", "&", "&&", "|", "||", "|&", "(", ")", ";;", "\n"}
 GIT_VALUE_FLAGS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
-HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*(?:\n|$)", re.S)
 QUOTED_HEREDOC = re.compile(r"<<-?\s*(['\"])(\w+)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*(?:\n|$)", re.S)
 SINGLE_QUOTED = re.compile(r"'[^']*'")
 SUBSTITUTION = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
