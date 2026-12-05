@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Replay every known evasion against require-green.sh and assert it refuses.
 #
 # Runs on the HOST against a throwaway project, so it needs no container and no

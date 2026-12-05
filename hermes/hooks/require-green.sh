@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Refuse `kanban_complete` unless the suite and the entrypoint actually pass,
 # and unless what passed would also pass for somebody who just cloned the tree.
 #
