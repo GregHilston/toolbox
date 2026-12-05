@@ -5,25 +5,27 @@ gives what changed, why, which files, how to undo it, and the sources.
 
 ## Considered and skipped
 
-- **dendritic / import-tree**: a layout rewrite with no problem here that it solves.
-- **NixOS VM tests**: hosts are real hardware; `nixos/scripts/eval-hosts.sh` covers eval.
-- **mcp-nixos**: nothing in this setup needs an MCP server for package lookup.
-- **sops-nix**: 1Password stays the source of truth (`docs/secrets.md`).
-- **nix-homebrew**: the current Homebrew setup works.
-- **Limine**: no gain over the current bootloader setup.
-- **impermanence**: large rework for a gain these hosts do not need.
-- **CachyOS kernel**: a compromised cache for it was reported (see the #229 sources).
-- **LACT**: GPU tuning is not needed.
-- **colmena / deploy-rs**: `just fr` per host is enough at nine hosts.
-- **Jovian**: bree is a desktop with Steam, not a Steam Deck style console.
-- **nix-gaming**: nixpkgs covers the gaming setup.
-- **nixvim**: no reason to move the editor setup.
-- **devenv**: plain flake devshells (see "Devshell templates") cover the need.
+- **dendritic / import-tree**: opinion on r/NixOS is split; hosts are already thin, it is a large restructure, and LLM agents handle it poorly.
+- **NixOS VM tests (runNixOSTest)**: bree's real config cannot run in a VM (NVIDIA, lanzaboote) and its closure is large; rohan is rarely used. Eval-only CI stays.
+- **mcp-nixos**: adds tools to every Claude session's context; nixd and `nix search`/`nix eval` already answer option and package questions.
+- **sops-nix**: no NixOS host needs a boot-time secret; 1Password `op` covers the rest.
+- **nix-homebrew**: Homebrew is a one-time manual install per Mac; skipped by choice.
+- **Limine**: replaces lanzaboote, which works today.
+- **impermanence**: persist lists are painful on a gaming desktop (Steam libraries, saves); only rohan fits and it is rarely used.
+- **CachyOS kernel**: a third-party kernel risks lanzaboote signing and NVIDIA module mismatches, the gain on NVIDIA is small, and a compromised cache for it was reported (see the #229 sources).
+- **LACT declarative settings**: needs a tuned undervolt profile first.
+- **colmena / deploy-rs**: they do not target nix-darwin hosts; `nixos-rebuild --target-host` and nh cover the few NixOS hosts.
+- **Jovian**: it is a Steam Deck UI; bree is a KDE desktop and Sunshine/Moonlight covers couch play.
+- **nix-gaming**: only four sysctls were relevant; bree needs nothing else from it.
+- **nixvim / nvf**: would move the LazyVim config into Nix and lose the `dot/` symlink flow.
+- **devenv / flox / devbox**: `mkShell`, git-hooks.nix and nix-direnv cover the projects; none needs declared services.
 
 ## Ticketed
 
-- **MicroVM agent sandbox on bree**: `.scratch/bree-agent-microvm`.
-- **nixos-anywhere at the next install**: `.scratch/nixos-anywhere-installs`.
+Local tickets, not in the repo:
+
+- **MicroVM agent sandbox on bree**: `bree-agent-microvm`.
+- **nixos-anywhere at the next install**: `nixos-anywhere-installs`.
 
 ## Reddit fallback to Arctic Shift (#225)
 
@@ -219,7 +221,7 @@ steadier, try `scx_lavd --performance` through the loader's per-scheduler mode c
 - https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/scheduling/scx-loader.nix
 - https://github.com/sched-ext/scx-loader/blob/main/crates/scx_loader/configuration.md
 
-## bree: model dir /var/lib/llama-models (#233, open)
+## bree: model dir /var/lib/llama-models (#233)
 
 **What.** llama.cpp models move to `/var/lib/llama-models`, owned by `ghilston:users`
 0755.
