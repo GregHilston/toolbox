@@ -4,4 +4,4 @@ IFS=$'\n\t'
 
 # Force-remove all Docker images
 
-docker rmi -f $(docker images -a -q)
+docker images -a -q | xargs -r docker rmi -f
