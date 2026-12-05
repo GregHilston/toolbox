@@ -12,7 +12,8 @@ IFS=$'\n\t'
 repo=${1:?usage: claude-rc.sh <repo under ~/Git>}
 
 # launchd's PATH has none of these.
-export PATH="$HOME/.orbstack/bin:$HOME/.local/bin:/etc/profiles/per-user/$(id -un)/bin:/run/current-system/sw/bin:/opt/homebrew/bin:$PATH"
+me=$(id -un)
+export PATH="$HOME/.orbstack/bin:$HOME/.local/bin:/etc/profiles/per-user/$me/bin:/run/current-system/sw/bin:/opt/homebrew/bin:$PATH"
 
 spawn=worktree
 [[ $repo == notes ]] && spawn=same-dir

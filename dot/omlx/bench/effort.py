@@ -7,7 +7,7 @@ so an unconfigured Qwen3.8 spends the maximum on thinking for every request.
 This measures how many tokens each level actually burns, and the wall-clock to a
 finished answer -- which is what latency feels like, not raw tok/s.
 """
-import json, sys, time, urllib.request, os, statistics
+import json, sys, time, urllib.request, os
 
 BASE = "http://127.0.0.1:8000/v1"
 HERE = os.path.dirname(os.path.abspath(__file__))

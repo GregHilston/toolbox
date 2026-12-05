@@ -12,7 +12,7 @@ which is the number bandwidth-bound analysis actually predicts. Note the first
 token is emitted at the end of the prefill span, so this very slightly overstates
 decode for every model equally - it does not affect ratios.
 """
-import json, sys, time, urllib.request, statistics, argparse, os
+import json, time, urllib.request, statistics, argparse
 
 BASE = "http://127.0.0.1:8000/v1"
 from _key import load_key
@@ -126,7 +126,6 @@ def stream_once(model, prompt, max_tokens=200, temperature=0.0, extra=None, time
     )
     t0 = time.perf_counter()
     t_first = None
-    t_last = None
     n = 0
     usage = None
     text = []
@@ -151,7 +150,6 @@ def stream_once(model, prompt, max_tokens=200, temperature=0.0, extra=None, time
                     now = time.perf_counter()
                     if t_first is None:
                         t_first = now
-                    t_last = now
                     n += 1
                     text.append(piece)
     t_end = time.perf_counter()
@@ -220,7 +218,7 @@ def bench_model(model, reps=3, max_tokens=200, extra=None, families=None):
             }
     if out:
         print(
-            f"  --> MEDIAN decode: "
+            "  --> MEDIAN decode: "
             + "  ".join(f"{k}={v['decode_tps']:.2f}" for k, v in out.items())
             + f"   AVG={statistics.mean(v['decode_tps'] for v in out.values()):.2f} t/s",
             flush=True,
