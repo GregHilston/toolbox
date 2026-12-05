@@ -186,6 +186,15 @@ validate:
 
   echo "All configurations valid!"
 
+# Uncapped, bree's eval worker gets killed.
+# Fast local check; skips eval-warning gate.
+eval-fast flake_path=flake_path:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  cd {{flake_path}}
+  nix run nixpkgs#nix-fast-build -- --dry-run --eval-workers 4 --eval-max-memory-size 8192 --flake .#nixosConfigurations --select 'cs: builtins.mapAttrs (_: c: c.config.system.build.toplevel) cs'
+  nix run nixpkgs#nix-fast-build -- --dry-run --eval-workers 4 --eval-max-memory-size 8192 --flake .#darwinConfigurations --select 'cs: builtins.mapAttrs (_: c: c.system) cs'
+
 # Generate secret files from 1Password templates.
 # Run this once after cloning, or after updating secrets in 1Password.
 #

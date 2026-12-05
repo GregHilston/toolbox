@@ -244,3 +244,12 @@ systemctl start llama-cpp
 **Revert.** Revert #233 and move the files back.
 
 **Sources.** https://unsloth.ai/docs/models/qwen4
+
+## nix-fast-build for local eval (`just eval-fast`)
+
+**What.** `just eval-fast` evaluates every host in parallel with
+nix-fast-build (https://github.com/Mic92/nix-fast-build). Warm on moria it takes
+~46 s, against 114-126 s serially.
+
+**Why.** Quick local checks. CI still uses `nixos/scripts/eval-hosts.sh`, because
+nix-fast-build does not fail on evaluation warnings.
