@@ -186,8 +186,9 @@ validate:
 
   echo "All configurations valid!"
 
-# Uncapped, bree's eval worker gets killed.
-# Fast local check; skips eval-warning gate.
+# No warning gate here; CI runs eval-hosts.sh.
+
+# Caps eval memory: bree's worker dies uncapped.
 eval-fast flake_path=flake_path:
   #!/usr/bin/env bash
   set -euo pipefail
