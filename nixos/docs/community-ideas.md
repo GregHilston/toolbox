@@ -9,15 +9,15 @@ gives what changed, why, which files, how to undo it, and the sources.
 - **NixOS VM tests**: hosts are real hardware; `nixos/scripts/eval-hosts.sh` covers eval.
 - **mcp-nixos**: nothing in this setup needs an MCP server for package lookup.
 - **sops-nix**: 1Password stays the source of truth (`docs/secrets.md`).
-- **nix-homebrew**: Determinate Nix and the existing Homebrew setup work.
-- **Limine**: bree uses Secure Boot through `hosts/pcs/bree/secure-boot.nix`.
+- **nix-homebrew**: the current Homebrew setup works.
+- **Limine**: no gain over the current bootloader setup.
 - **impermanence**: large rework for a gain these hosts do not need.
 - **CachyOS kernel**: a compromised cache for it was reported (see the #229 sources).
-- **LACT**: no GPU tuning need on bree.
+- **LACT**: GPU tuning is not needed.
 - **colmena / deploy-rs**: `just fr` per host is enough at nine hosts.
 - **Jovian**: bree is a desktop with Steam, not a Steam Deck style console.
-- **nix-gaming**: nixpkgs already covers what bree uses.
-- **nixvim**: the editor setup already works.
+- **nix-gaming**: nixpkgs covers the gaming setup.
+- **nixvim**: no reason to move the editor setup.
 - **devenv**: plain flake devshells (see "Devshell templates") cover the need.
 
 ## Ticketed
