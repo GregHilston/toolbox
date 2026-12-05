@@ -1,23 +1,16 @@
-# Local LLM: Qwen4-35B-A3B on the RTX 3080 (10 GB) with the rest in RAM (64 GB).
-#
-# Model: https://huggingface.co/Qwen/Qwen4-35B-A3B — a mixture-of-experts model,
-# 35B parameters in total but only ~3B active per token, so most of its weights
-# (the routed experts) can sit in system RAM while the GPU runs attention.
-# Discussion this follows: https://news.ycombinator.com/item?id=50755448 and
-# https://unsloth.ai/docs/models/qwen4 (Greg's reading list, 2026-12-04).
+# Qwen4-35B-A3B on the 3080: attention on GPU, experts in RAM.
+# Tuning history and sources: Greg's note qwen4-llama-cpp-tuning-bree.
 #
 # Runs from boot; stops while gamemode is on. By hand, no password:
 #   systemctl start|stop llama-cpp    # OpenAI API at http://127.0.0.1:8080/v1
 {
+  config,
   inputs,
   pkgs,
   vars,
   ...
 }: let
-  # Qwen4 support landed in llama.cpp PR #33626 (merged 2026-12-03); the first
-  # release with it is v1.1.1. Our main nixpkgs has 1.1.0, so llama.cpp alone
-  # comes from the newer `nixpkgs-llama` input.
-  # https://github.com/ggml-org/llama.cpp/pull/33626
+  # Main nixpkgs' llama.cpp predates Qwen4 support.
   pkgsLlama = import inputs.nixpkgs-llama {
     inherit (pkgs.stdenv.hostPlatform) system;
     config.allowUnfree = true;
@@ -31,58 +24,39 @@ in {
 
     # Each key becomes a llama-server flag: `ctx-size = 131072` -> `--ctx-size 131072`.
     settings = {
-      # Unsloth's UD-Q4_K_M quant: 23.7 GB of weights plus an 11.5 GB "engram"
-      # (Qwen4's n-gram embedding table), ~35 GB in all, which fits in 64 GB RAM.
-      # Fetched by hand: the disk lacks room for hf-repo's second copy.
-      # https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF
+      # Fetched by hand: disk lacks room for hf-repo.
       model = "/var/cache/llama-cpp/qwen4/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf";
-      # The name clients use in API calls (`"model": "qwen4-35b-a3b"`).
       alias = "qwen4-35b-a3b";
-      # The image projector isn't needed for coding agents.
       no-mmproj = true;
 
-      # GPU vs RAM split. Left to llama.cpp's `--fit` (on by default): it sizes
-      # GPU layers and moves MoE experts to the CPU until the model fits in free
-      # VRAM with a 1 GB margin. Setting -ngl, --n-cpu-moe *or* -ot by hand turns
-      # --fit off: Unsloth's `-ot per_layer_token_embd=CPU` did, and the load then
-      # tried to put 22 GB on the GPU (tested on bree 2026-12-04). Measured: --fit
-      # uses ~7.4 GB of the 3080, total VRAM ~9 GB with the desktop.
-      # Memory-map the file and read the engram (per-layer embeddings) lazily,
-      # one row per token, as Unsloth advises: it stays in RAM, and the model
-      # loads in ~5 s.
+      # Never set -ngl, -ot or --n-cpu-moe: they disable --fit.
+      # Engram stays in RAM, read lazily.
       load-mode = "mmap";
       lazy-mode = "on";
 
-      # Only 10 of Qwen4's 40 layers use full attention, so the KV cache is
-      # small (~1.3 GB at 128k with q8_0): long context is cheap.
       ctx-size = 131072;
       cache-type-k = "q8_0";
       cache-type-v = "q8_0";
       flash-attn = "on";
-      # One agent stream at a time; less state memory.
+      # One agent stream; saves state memory.
       parallel = 1;
 
       # Prefill streams RAM experts once per ubatch.
       batch-size = 4096;
       ubatch-size = 4096;
-      # 4096 pushed experts off the GPU.
+      # Keeps decode speed with ubatch 4096.
       spec-draft-n-ubatch = 512;
-      # No gain: moe-cache, IQ4_XS, performance governor.
 
-      # Multi-token prediction: Qwen4 ships a draft head inside every quant.
-      # Unsloth found depth 2 fastest with the whole model on the GPU; with the
-      # experts in RAM, depth 1 won on bree (2026-12-04, 400-token coding prompt):
-      #   no MTP 33.2 tok/s, depth 2 29-36 tok/s (noisy), depth 1 35.8 tok/s.
+      # Depth 1 beats 2 with experts in RAM.
       spec-type = "draft-mtp";
       spec-draft-n-max = 1;
 
-      # Chat template from the GGUF; needed for tool calling.
+      # Needed for tool calling.
       jinja = true;
-      # The 5800X's 8 physical cores; SMT threads don't help decode.
+      # Physical cores only; SMT doesn't help decode.
       threads = 8;
 
-      # Qwen's recommended sampling for thinking mode (the default).
-      # https://huggingface.co/Qwen/Qwen4-35B-A3B
+      # Qwen's recommended thinking-mode sampling.
       temp = 1.0;
       top-p = 0.95;
       top-k = 20;
@@ -90,8 +64,10 @@ in {
     };
   };
 
-  # gamemode start/stop bursts tripped the default 5-in-10s.
   systemd.services.llama-cpp.unitConfig = {
+    # Skip, don't crash-loop, without the GGUF.
+    ConditionPathExists = config.services.llama-cpp.settings.model;
+    # Gamemode bursts trip the default limit.
     StartLimitIntervalSec = 60;
     StartLimitBurst = 30;
   };
