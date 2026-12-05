@@ -19,7 +19,7 @@ in {
   services.llama-cpp = {
     enable = true;
     package = pkgsLlama.llama-cpp.override {cudaSupport = true;};
-    # Open to the LAN and tailnet (below).
+    # LAN trusted; tailnet gets 8080 (below).
     host = "0.0.0.0";
 
     # Each key becomes a llama-server flag: `ctx-size = 131072` -> `--ctx-size 131072`.
@@ -72,8 +72,8 @@ in {
     StartLimitBurst = 30;
   };
 
-  # LAN and tailnet clients, the gateway included.
-  networking.firewall.allowedTCPPorts = [8080];
+  # The LiteLLM gateway on dungeon calls it.
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [8080];
 
   # Games need the VRAM the model holds.
   programs.gamemode.settings.custom = {

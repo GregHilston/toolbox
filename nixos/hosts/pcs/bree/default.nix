@@ -36,6 +36,9 @@
     allowReboot = lib.mkForce false;
   };
 
+  # Home-network devices reach local dev servers.
+  networking.firewall.trustedInterfaces = ["enp4s0"];
+
   # Compressed RAM swap: headroom when a 35 GB model shares RAM with a game.
   zramSwap.enable = true;
 
