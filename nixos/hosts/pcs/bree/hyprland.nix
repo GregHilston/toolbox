@@ -1,9 +1,5 @@
 # A second login session, chosen at the SDDM greeter; Plasma stays the autologin.
-{
-  lib,
-  pkgs,
-  ...
-}: {
+{pkgs, ...}: {
   programs.hyprland.enable = true;
   security.pam.services.hyprlock = {};
 
