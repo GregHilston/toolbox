@@ -113,11 +113,17 @@ class TestNoDelete(unittest.TestCase):
             Path(bad).write_text("echo hi\nrm -rf x\n")
             Path(good).write_text("grep 'rm -rf' x\n")
             Path(comment).write_text("# don't panic\nalias a=1  # don't\ndocker run --rm img\n")
+            quoted, step, flagc = (f"{d}/{n}.sh" for n in ("quoted", "step", "flagc"))
+            Path(quoted).write_text('echo "a # b"; rm -rf z\n')
+            Path(step).write_text("echo \"Step # 1\"\ngrep \"rm -rf\" f\necho x # it's fine\n")
+            Path(flagc).write_text("rm -rf z\n")
             Path(shebang).write_text("#!/bin/sh\n# do not rm\nls\n")
             blocked = [
                 f"bash {bad}",
                 f"sh -e {bad}",
                 f"bash -o pipefail {bad}",
+                f"bash {quoted}",
+                f"bash {flagc} -c",
                 f"source {bad}",
                 f". {bad}",
                 f"cd /tmp && bash {bad}",
@@ -128,6 +134,7 @@ class TestNoDelete(unittest.TestCase):
                 f"bash {d}/missing.sh",
                 f"bash -n {good}",
                 f"source {comment}",
+                f"bash {step}",
                 f"bash {shebang}",
                 f"cat > {d}/new.sh <<'E'\nrm -rf x\nE\nls",
                 f"{bad}",
