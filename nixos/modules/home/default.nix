@@ -5,7 +5,6 @@
 # lowest layer that's still correct — anything that also belongs on the Macs
 # goes in ./workstation.nix, not here.
 {
-  config,
   inputs,
   osConfig,
   pkgs,
