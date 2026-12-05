@@ -67,6 +67,21 @@ class Refusal(unittest.TestCase):
                 self.assertIsNone(hook.refusal(command, cwd))
 
 
+class ScriptRuns(unittest.TestCase):
+    def test_script_and_heredoc(self) -> None:
+        d = Path("/tmp/test-no-repo-moves-scripts")
+        d.mkdir(exist_ok=True)
+        (d / "bad.sh").write_text("git checkout x\n")
+        (d / "good.sh").write_text("git status\n")
+        cwd = G / "gridkeep"
+        for command in (f"bash {d}/bad.sh", f"source {d}/bad.sh", f"cat > {d}/n.sh <<'E'\ngit reset --hard\nE\nsh {d}/n.sh"):
+            with self.subTest(command=command):
+                self.assertIsNotNone(hook.refusal(command, cwd))
+        for command in (f"bash {d}/good.sh", f"bash {d}/missing.sh"):
+            with self.subTest(command=command):
+                self.assertIsNone(hook.refusal(command, cwd))
+
+
 class Payload(unittest.TestCase):
     def run_hook(self, **extra) -> int:
         event = {"tool_input": {"command": "git checkout origin/main"}, "cwd": str(G / "loser-picks"), **extra}

@@ -16,6 +16,9 @@ import shlex
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from script_scan import heredoc_script_refusal, script_refusal  # noqa: E402
+
 HOME = Path(os.path.expanduser("~"))
 PROTECTED = [HOME / "Git" / name for name in ("gridkeep", "loser-picks", "dradis", "auto-factory")]
 MOVES = {
@@ -73,11 +76,14 @@ def _simple(words, cwd):
         for i, arg in enumerate(args):
             if name == "eval" or (arg.startswith("-") and "c" in arg and not arg.startswith("--")):
                 return refusal(" ".join(args[i + (name != "eval") :]), cwd)
-    return None
+    return script_refusal(words[0], args, lambda text: refusal(text, cwd), cwd)
 
 
 def refusal(command, cwd):
     """The moving git subcommand `command` runs in a protected repo, or None."""
+    found = heredoc_script_refusal(command, lambda body: refusal(body, cwd))
+    if found:
+        return found
     lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()\n")
     lexer.commenters = ""
     lexer.whitespace = " \t\r"
