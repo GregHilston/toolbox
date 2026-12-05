@@ -1,7 +1,6 @@
-# Greeter and boot splash in the active rice's palette.
+# Greeter in the active rice's palette; Stylix themes Plymouth.
 {
   config,
-  lib,
   pkgs,
   ...
 }: let
@@ -50,43 +49,6 @@
     };
   };
 
-  # Script-module theme: palette background and a progress bar.
-  plymouthTheme = pkgs.runCommand "rice-plymouth" {nativeBuildInputs = [pkgs.imagemagick];} ''
-    dir=$out/share/plymouth/themes/rice
-    mkdir -p $dir
-    magick -size 360x6 xc:'${c.base02}' $dir/track.png
-    magick -size 360x6 xc:'${c.base0D}' $dir/fill.png
-    cat > $dir/rice.plymouth <<EOT
-    [Plymouth Theme]
-    Name=rice
-    ModuleName=script
-
-    [script]
-    ImageDir=$dir
-    ScriptFile=$dir/rice.script
-    EOT
-    cat > $dir/rice.script <<'EOT'
-    Window.SetBackgroundTopColor(${rgb01 "base00"});
-    Window.SetBackgroundBottomColor(${rgb01 "base00"});
-    track = Image("track.png");
-    fill = Image("fill.png");
-    cx = Window.GetWidth() / 2;
-    cy = Window.GetHeight() / 2;
-    track_sprite = Sprite(track);
-    track_sprite.SetPosition(cx - track.GetWidth() / 2, cy + 20, 1);
-    bar = Sprite();
-    bar.SetPosition(cx - track.GetWidth() / 2, cy + 20, 2);
-    fun progress(duration, progress) {
-      bar.SetImage(fill.Scale(Math.Max(1, track.GetWidth() * progress), fill.GetHeight()));
-    }
-    Plymouth.SetBootProgressFunction(progress);
-    EOT
-  '';
-
-  rgb01 = n: let
-    col = config.lib.stylix.colors;
-    f = ch: lib.strings.floatToString (lib.toInt col."${n}-dec-${ch}" / 255.0);
-  in "${f "r"}, ${f "g"}, ${f "b"}";
 in {
   services.displayManager.sddm = {
     theme = "sddm-astronaut-theme";
@@ -95,11 +57,8 @@ in {
   environment.systemPackages = [sddmTheme];
 
   boot = {
-    plymouth = {
-      enable = true;
-      theme = "rice";
-      themePackages = [plymouthTheme];
-    };
+    # Stylix themes the splash from the active palette.
+    plymouth.enable = true;
     consoleLogLevel = 3;
     kernelParams = ["quiet" "udev.log_level=3"];
   };
