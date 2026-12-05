@@ -1,23 +1,18 @@
 {
   description = "Example Python dev environment (direnv + Nix flake)";
 
-  inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    flake-utils.url = "github:numtide/flake-utils";
-  };
+  inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
-  outputs = {
-    nixpkgs,
-    flake-utils,
-    ...
-  }:
-    flake-utils.lib.eachDefaultSystem (system: let
-      pkgs = import nixpkgs {inherit system;};
-      python = pkgs.python3.withPackages (ps: with ps; [requests]);
-    in {
-      devShells.default = pkgs.mkShell {
-        packages = [python pkgs.ruff];
+  outputs = {nixpkgs, ...}: let
+    forAllSystems = f:
+      nixpkgs.lib.genAttrs nixpkgs.lib.systems.flakeExposed
+      (system: f nixpkgs.legacyPackages.${system});
+  in {
+    devShells = forAllSystems (pkgs: {
+      default = pkgs.mkShell {
+        packages = [(pkgs.python3.withPackages (ps: [ps.requests])) pkgs.ruff];
         shellHook = ''echo "python dev shell · $(python --version)"'';
       };
     });
+  };
 }
