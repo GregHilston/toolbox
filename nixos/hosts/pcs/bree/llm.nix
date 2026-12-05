@@ -25,7 +25,7 @@ in {
       # LAN trusted; tailnet gets 8080 (below).
       host = "0.0.0.0";
       # Fetched by hand: disk lacks room for hf-repo.
-      model = "/var/cache/llama-cpp/qwen4/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf";
+      model = "/var/lib/llama-models/qwen4/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf";
       alias = "qwen4-35b-a3b";
       no-mmproj = true;
 
@@ -64,6 +64,8 @@ in {
     };
   };
 
+  # Greg writes models; the DynamicUser service only reads.
+  systemd.tmpfiles.rules = ["d /var/lib/llama-models 0755 ${vars.user.name} users -"];
   systemd.services.llama-cpp.unitConfig = {
     # Skip, don't crash-loop, without the GGUF.
     ConditionPathExists = config.services.llama-cpp.settings.model;
