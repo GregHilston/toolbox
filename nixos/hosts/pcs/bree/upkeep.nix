@@ -4,24 +4,18 @@
   pkgs,
   ...
 }: let
-  flake = lib.head (lib.splitString "#" config.system.autoUpgrade.flake);
   host = config.networking.hostName;
 
   check-update = pkgs.writeShellApplication {
     name = "check-update";
-    runtimeInputs = with pkgs; [config.nix.package nvd libnotify coreutils gnugrep];
+    runtimeInputs = with pkgs; [nvd libnotify gnugrep coreutils];
     text = ''
-      new=$(nix build --no-link --print-out-paths --refresh \
-        "${flake}#nixosConfigurations.${host}.config.system.build.toplevel")
-      # The profile, not current-system: specialisations differ.
-      current=$(readlink -f /nix/var/nix/profiles/system)
-      [ "$new" = "$current" ] && exit 0
-      summary=$(nvd diff "$current" "$new" | grep -E '^\[|Closure size' | tail -n 15)
+      staged=/nix/var/nix/profiles/system
+      [ "$(readlink -f "$staged")" = "$(readlink -f /run/current-system)" ] && exit 0
+      summary=$(nvd diff /run/current-system "$staged" | grep -E '^\[|Closure size' | tail -n 15)
       notify-send --app-name=NixOS --icon=system-software-update \
-        "${host}: update built, not applied" \
-        "$summary
-
-      Apply: nh os switch '${flake}'"
+        "${host}: update staged, reboot to apply" \
+        "$summary"
     '';
   };
 in {
@@ -54,16 +48,16 @@ in {
 
   environment.systemPackages = [check-update];
 
-  # Builds only; Greg switches.
+  # Reads what autoUpgrade staged; builds nothing.
   systemd.user.services.check-update = {
-    description = "Build the latest ${host} config and notify if it differs";
+    description = "Notify when autoUpgrade staged a new ${host} system";
     serviceConfig.Type = "oneshot";
     script = "${check-update}/bin/check-update";
   };
   systemd.user.timers.check-update = {
     wantedBy = ["timers.target"];
     timerConfig = {
-      OnCalendar = "Sun 12:00";
+      OnCalendar = "*-*-* 09:00";
       Persistent = false;
     };
   };
