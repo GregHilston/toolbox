@@ -749,12 +749,13 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
   packages from `settings.json` at startup anyway — it only surfaced when two
   *new* packages failed to appear after a deploy. If an activation block guards
   on `command -v`, give it an explicit PATH first.
-- **Claude Code on NixOS comes from nixpkgs `claude-code`**, added to
+- **Claude Code on NixOS comes from the `llm-agents` flake input (numtide/llm-agents.nix)**, added to
   `modules/home/default.nix` — *not* the `curl|bash` native installer in `tui/claude.nix`
   (that installer assumes `~/.local/bin` is on PATH, which it isn't on the VM, so it
   silently no-ops). Darwin keeps the native self-updating installer. On NixOS the
   installer also checks `/etc/profiles/per-user/$USER/bin/claude`, because activation's
-  stripped PATH hides the nixpkgs binary from `command -v` (bree, 2026-12-04).
+  stripped PATH hides the Nix-installed binary from `command -v` (bree, 2026-12-04). The input does not follow our nixpkgs, so the
+  `cache.numtide.com` substituter (`modules/common/core.nix`) keeps hitting.
 - **plasma-manager needs a writable `~/.config/kdeglobals`.** `modules/home/default.nix`
   writes it as a read-only home-manager file (animations off) on every GUI host, and
   plasma-manager's activation then crashes, so no KDE setting applies. bree drops that file
