@@ -15,7 +15,7 @@
   ...
 }: let
   # Qwen4 support landed in llama.cpp PR #33626 (merged 2026-12-03); the first
-  # release with it is v1.1.1. Our main nixpkgs has 0.8.0, so llama.cpp alone
+  # release with it is v1.1.1. Our main nixpkgs has 1.1.0, so llama.cpp alone
   # comes from the newer `nixpkgs-llama` input.
   # https://github.com/ggml-org/llama.cpp/pull/33626
   pkgsLlama = import inputs.nixpkgs-llama {
@@ -62,16 +62,12 @@ in {
       # One agent stream at a time; less state memory.
       parallel = 1;
 
-      # Prefill streams the RAM-resident experts over PCIe once per ubatch, so
-      # bigger ubatches prefill faster. Measured on bree 2026-12-05 (8k / 32k
-      # prompts): ub 512 305 / 310 tok/s, ub 4096 1208 / 1209; decode stays
-      # ~34 tok/s. A 4096 draft ubatch made --fit push experts off the GPU
-      # (decode 13 tok/s), so the MTP draft keeps 512. VRAM 9.0 GB with desktop.
-      # Tried and dropped: --fit-target 512, --moe-cache-mib (OOM in prefill
-      # at sizes that help), performance governor, UD-IQ4_XS (+13%, under 15%).
+      # Prefill streams RAM experts once per ubatch.
       batch-size = 4096;
       ubatch-size = 4096;
+      # 4096 pushed experts off the GPU.
       spec-draft-n-ubatch = 512;
+      # No gain: moe-cache, IQ4_XS, performance governor.
 
       # Multi-token prediction: Qwen4 ships a draft head inside every quant.
       # Unsloth found depth 2 fastest with the whole model on the GPU; with the

@@ -779,6 +779,10 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
 - **Build on the target as the user, switch as Greg.** NixOS hosts have no passwordless sudo,
   and dungeon takes no build load, so `nixos-rebuild build --flake ...` over SSH (no sudo)
   verifies and caches the build; Greg's `switch`/`boot` then only activates.
+- **gamemode fails silently without its group and `/etc/shells`.** Its CPU-governor switch runs
+  through `pkexec`, which polkit allows only for the `gamemode` group and which refuses a `$SHELL`
+  missing from `/etc/shells` (zsh was). `modules/common/core.nix` lists the user's shell; a gaming
+  host adds the group. Check mid-game: `scaling_governor` reads `performance`.
 - **`pkill -f <pattern>` over SSH kills its own shell** when the pattern appears in the command
   line (even `[l]lama-server` matches a path containing it). Anchor it: `pkill -f "^/path/to/bin"`.
 
