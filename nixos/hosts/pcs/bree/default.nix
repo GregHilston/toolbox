@@ -12,6 +12,7 @@
     ./hardware-configuration.nix
     ./llm.nix
     ./rices.nix
+    ./secure-boot.nix
     ./upkeep.nix
     ../../../modules/common
     ../../../modules/finance.nix
