@@ -61,10 +61,11 @@
 
   resize = keys: x: y:
     bindWith keys "hl.dsp.window.resize({ x = ${ws x}, y = ${ws y}, relative = true })" {repeating = true;};
-  volume = key: cmd: bindWith key "hl.dsp.exec_cmd(${builtins.toJSON cmd})" {
-    locked = true;
-    repeating = true;
-  };
+  volume = key: cmd:
+    bindWith key "hl.dsp.exec_cmd(${builtins.toJSON cmd})" {
+      locked = true;
+      repeating = true;
+    };
   locked = key: cmd: bindWith key "hl.dsp.exec_cmd(${builtins.toJSON cmd})" {locked = true;};
 in {
   home.packages = with pkgs; [
