@@ -10,7 +10,19 @@
       inherit hash;
     };
 
-  widgets = ws: lib.concatMapStrings (w: "p.addWidget(\"${w}\");\n") ws;
+  # Without explicit launchers, icontasks falls back to Plasma's stock set.
+  launchers = "applications:org.kde.dolphin.desktop,applications:com.mitchellh.ghostty.desktop,applications:firefox.desktop,applications:code.desktop,applications:steam.desktop";
+  tasks = ''
+    t = p.addWidget("org.kde.plasma.icontasks");
+    t.currentConfigGroup = ["General"];
+    t.writeConfig("launchers", "${launchers}");
+  '';
+  widgets = ws:
+    lib.concatMapStrings (w:
+      if w == "tasks"
+      then tasks
+      else "p.addWidget(\"${w}\");\n")
+    ws;
 
   # A rice states only what differs from this dark Breeze + Kvantum baseline.
   base = {
@@ -79,9 +91,7 @@
         p.lengthMode = "fit";
         p.alignment = "center";
         p.hiding = "dodgewindows";
-        t = p.addWidget("org.kde.plasma.icontasks");
-        t.currentConfigGroup = ["General"];
-        t.writeConfig("launchers", "applications:org.kde.dolphin.desktop,applications:com.mitchellh.ghostty.desktop,applications:firefox.desktop,applications:code.desktop,applications:steam.desktop");
+        ${widgets ["tasks"]}
       '';
     };
 
@@ -131,7 +141,7 @@
         p.location = "bottom";
         p.height = 36;
         p.floating = false;
-        ${widgets ["org.kde.plasma.kickoff" "org.kde.plasma.icontasks" "org.kde.plasma.marginsseparator" "org.kde.plasma.systemtray" "org.kde.plasma.digitalclock"]}
+        ${widgets ["org.kde.plasma.kickoff" "tasks" "org.kde.plasma.marginsseparator" "org.kde.plasma.systemtray" "org.kde.plasma.digitalclock"]}
       '';
     };
 
@@ -150,7 +160,7 @@
         p.location = "top";
         p.height = 34;
         p.floating = true;
-        ${widgets ["org.kde.plasma.kickoff" "org.kde.plasma.pager" "org.kde.plasma.icontasks" "org.kde.plasma.panelspacer" "org.kde.plasma.systemtray" "org.kde.plasma.digitalclock"]}
+        ${widgets ["org.kde.plasma.kickoff" "org.kde.plasma.pager" "tasks" "org.kde.plasma.panelspacer" "org.kde.plasma.systemtray" "org.kde.plasma.digitalclock"]}
       '';
     };
 
@@ -174,7 +184,7 @@
         p.location = "left";
         p.height = 52;
         p.floating = true;
-        ${widgets ["org.kde.plasma.kickoff" "org.kde.plasma.pager" "org.kde.plasma.icontasks" "org.kde.plasma.panelspacer" "org.kde.plasma.systemtray" "org.kde.plasma.digitalclock"]}
+        ${widgets ["org.kde.plasma.kickoff" "org.kde.plasma.pager" "tasks" "org.kde.plasma.panelspacer" "org.kde.plasma.systemtray" "org.kde.plasma.digitalclock"]}
       '';
     };
 
