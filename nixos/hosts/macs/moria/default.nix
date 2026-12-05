@@ -64,6 +64,9 @@ in {
     "telegram"
     "anki"
     "blender"
+    "jordanbaird-ice"
+    "stats"
+    "localsend"
   ];
 
   home-manager.users.${vars.user.name} = {
@@ -74,6 +77,9 @@ in {
     home.packages = with pkgs; [
       whisper-ctranslate2
       ffmpeg
+      nix-tree
+      lazydocker
+      duf
     ];
 
     # Feeds paperless's inbox on dungeon (home-lab docs/syncthing.md). Tailscale
