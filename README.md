@@ -12,13 +12,9 @@ Run `ls`: each top-level directory has one job. Start with `nixos/` for hosts, `
 
 See the [nixos/](nixos/) directory for NixOS and nix-darwin host configurations. Each host is managed declaratively via Nix flakes.
 
-## Household Finances
+## Finance tools
 
-moria, dungeon and bree get `pdftotext` for the plain-text household ledger
-(Beancount and Fava, installed by uv in the home-lab repo) through
-`nixos/modules/finance.nix`. How the ledger works is in the private home-lab repo:
-[`finance/README.md`](https://github.com/GregHilston/home-lab/blob/main/finance/README.md).
-No financial data or categories live here.
+`nixos/modules/finance.nix` installs `pdftotext` on moria, dungeon and bree.
 
 ## Local Diff & PR Viewers
 
