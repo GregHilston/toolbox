@@ -144,11 +144,6 @@ if active plasma-workspace.target; then
 else
   add N/A "sunshine" "no Plasma session"
 fi
-if cat /etc/sddm.conf.d/*.conf 2>/dev/null | grep -qx 'Relogin=true'; then
-  add PASS "sddm relogin" "Relogin=true"
-else
-  add FAIL "sddm relogin" "Relogin not set" "switch to main (#206)"
-fi
 
 # --- keyd, handy ------------------------------------------------------------
 if ! systemctl is-active --quiet keyd; then
