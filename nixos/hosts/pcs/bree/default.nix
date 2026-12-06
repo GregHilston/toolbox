@@ -103,18 +103,8 @@
   };
   services.xserver.videoDrivers = ["nvidia"];
 
-  # TEMPORARY (2026-12-06): Discord from nixpkgs master, not nixos-unstable.
-  # Bug: Discord 1.0.171 dies at launch with "A fatal JavaScript error
-  # occurred: Cannot find module 'discord_desktop_core'" after Discord changed
-  # its updater (nixpkgs issues #587050, #597546).
-  # Fix: nixpkgs PR #596428, merged to master 2026-12-02 (commit 7bdf9f80).
-  # Remove this overlay once nixos-unstable contains that commit:
-  #   gh api repos/NixOS/nixpkgs/compare/7bdf9f80aae7d213a657a1ff4601c12a9c57a143...nixos-unstable -q .status
-  # prints "ahead" or "identical" when it does (and "behind" while it doesn't).
-  # Then delete this block, deploy, and check Discord starts on bree.
   nixpkgs.overlays = [
-    # TEMPORARY (2026-12-06): KWin 6.8.3 crashes at startup, KDE bug 528824.
-    # Also fixes the SDDM greeter's KWin. Inert at kwin >= 6.8.4; delete then.
+    # TEMPORARY: KDE 528824; delete at kwin 6.8.4.
     (_: prev: {
       kdePackages =
         if prev.lib.versionOlder prev.kdePackages.kwin.version "6.8.4"
@@ -133,6 +123,15 @@
           })
         else prev.kdePackages;
     })
+    # TEMPORARY (2026-12-06): Discord from nixpkgs master, not nixos-unstable.
+    # Bug: Discord 1.0.171 dies at launch with "A fatal JavaScript error
+    # occurred: Cannot find module 'discord_desktop_core'" after Discord changed
+    # its updater (nixpkgs issues #587050, #597546).
+    # Fix: nixpkgs PR #596428, merged to master 2026-12-02 (commit 7bdf9f80).
+    # Remove this overlay once nixos-unstable contains that commit:
+    #   gh api repos/NixOS/nixpkgs/compare/7bdf9f80aae7d213a657a1ff4601c12a9c57a143...nixos-unstable -q .status
+    # prints "ahead" or "identical" when it does (and "behind" while it doesn't).
+    # Then delete this block, deploy, and check Discord starts on bree.
     (_: prev: {
       inherit
         (import inputs.nixpkgs-llama {
