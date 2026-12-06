@@ -23,11 +23,11 @@
     // lib.listToAttrs (lib.imap0 (i: p: lib.nameValuePair "Color${toString i}Intense" {Color = rgb (lib.elemAt p 1);}) ansi);
   tb = rice.titlebar;
   kw = file: group: key: value: "kwriteconfig6 --file ${file} --group ${group} --key ${key} '${value}'";
+  # Desktop widgets are Greg's; Plasma repacks scripted ones.
   layout = pkgs.writeText "desktop-layout.js" ''
     for (const old of panels()) old.remove();
     let p, t;
     ${rice.panels}
-    ${builtins.readFile ./info-desktop.js}
   '';
 in {
   imports = [./kde-colors.nix ./hyprland-home.nix];
