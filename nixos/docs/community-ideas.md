@@ -60,6 +60,8 @@ keep working, and the existing `follows` are unaffected.
 **Revert.** Point `nixpkgs.url` back at `github:NixOS/nixpkgs/nixos-unstable` and run
 `nix flake lock`.
 
+**Side effect.** nixpkgs ships `programs.sqlite`, so `command-not-found` defaults on and duplicates nix-index on NixOS workstations; `modules/common/default.nix` turns it off there.
+
 **Sources.** https://discourse.nixos.org/t/psa-use-nixos-org-tarballs-for-your-flake-inputs/79950
 
 ## Devshell templates (#227)
