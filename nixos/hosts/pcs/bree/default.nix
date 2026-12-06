@@ -111,10 +111,10 @@
   };
   boot.kernelParams = ["nvidia.NVreg_TemporaryFilePath=/var/tmp"];
 
-  # Logout can leave graphical-session.target up.
+  # Bound to KWin; no ordering cycle.
   systemd.user.services.sunshine = {
-    wantedBy = ["plasma-workspace.target"];
-    partOf = ["plasma-workspace.target"];
+    wantedBy = ["plasma-workspace-wayland.target"];
+    partOf = ["plasma-workspace-wayland.target"];
   };
 
   programs = {
