@@ -17,7 +17,7 @@ if [ "${1:-}" = -h ] || [ "${1:-}" = --help ]; then
 fi
 
 # --repo pins the PR lookup to toolbox, whatever the cwd.
-read -r sha url < <(gh pr view ${1:+"$1"} --repo "$REPO" --json headRefOid,url --jq '[.headRefOid,.url]|join(" ")')
+IFS=' ' read -r sha url < <(gh pr view ${1:+"$1"} --repo "$REPO" --json headRefOid,url --jq '[.headRefOid,.url]|join(" ")')
 echo "==> building $sha on $HOST ($url)"
 
 state=success
