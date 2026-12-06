@@ -111,10 +111,10 @@
   };
   boot.kernelParams = ["nvidia.NVreg_TemporaryFilePath=/var/tmp"];
 
-  # Logout can leave graphical-session.target up.
+  # Bound to KWin: restarts per session, no cycle.
   systemd.user.services.sunshine = {
-    wantedBy = ["plasma-workspace.target"];
-    partOf = ["plasma-workspace.target"];
+    wantedBy = ["plasma-workspace-wayland.target"];
+    partOf = ["plasma-workspace-wayland.target"];
   };
 
   programs = {
@@ -148,6 +148,13 @@
       settings = {
         capture = "kwin";
         encoder = "nvenc";
+        # The model leaves NVENC no VRAM.
+        global_prep_cmd = builtins.toJSON [
+          {
+            do = "${pkgs.systemd}/bin/systemctl stop llama-cpp";
+            undo = "${pkgs.systemd}/bin/systemctl start --no-block llama-cpp";
+          }
+        ];
       };
     };
 
