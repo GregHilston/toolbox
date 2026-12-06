@@ -136,6 +136,15 @@
   systemd.user.services.sunshine = {
     wantedBy = ["plasma-workspace-wayland.target"];
     partOf = ["plasma-workspace-wayland.target"];
+    # Relogin starts it before KWin; the socket marks KWin up.
+    serviceConfig.ExecStartPre = pkgs.writeShellScript "wait-for-kwin" ''
+      for _ in {1..60}; do
+        d=$(${pkgs.systemd}/bin/systemctl --user show-environment | ${pkgs.gnused}/bin/sed -n 's/^WAYLAND_DISPLAY=//p')
+        [ -n "$d" ] && [ -S "$XDG_RUNTIME_DIR/$d" ] && exit 0
+        ${pkgs.coreutils}/bin/sleep 1
+      done
+      exit 1
+    '';
   };
 
   programs = {
