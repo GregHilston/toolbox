@@ -202,6 +202,8 @@
       settings = {
         capture = "kwin";
         encoder = "nvenc";
+        # Unset, kwingrab takes an arbitrary monitor.
+        output_name = "DP-1";
       };
     };
 
