@@ -159,6 +159,8 @@
       config.default_sched = "scx_lavd";
     };
     openssh.enable = true;
+    # Resolve .local names, e.g. steamdeck.local.
+    avahi.nssmdns4 = true;
 
     sunshine = {
       enable = true;
