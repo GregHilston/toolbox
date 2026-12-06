@@ -36,7 +36,7 @@ SSH_VALUE_FLAGS = set("-b -c -D -E -e -F -I -i -J -L -l -m -O -o -p -Q -R -S -W 
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*(?:\n|$)", re.S)
 SINGLE_QUOTED = re.compile(r"'[^']*'")
 SUBSTITUTION = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
-BUILD_WORDS = re.compile(r"\b(nix (build|develop|flake check)|just (validate|diff|test))\b")
+BUILD_WORDS = re.compile(r"\b(nix (build|develop|flake check)|just (validate|diff|test|deploy))\b")
 
 
 def _name(word):

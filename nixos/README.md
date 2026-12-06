@@ -406,7 +406,7 @@ cd /host/ghilston/Projects/myproject
    ```
    Note: The `insecure` option is required for macOS NFS clients.
 
-2. Deploy the NixOS configuration:
+2. Deploy the NixOS configuration, on mines:
    ```bash
    just deploy
    ```
