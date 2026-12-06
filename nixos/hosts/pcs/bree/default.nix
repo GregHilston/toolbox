@@ -101,6 +101,19 @@
   };
   services.xserver.videoDrivers = ["nvidia"];
 
+  # Drop once nixos-unstable has nixpkgs#596428.
+  nixpkgs.overlays = [
+    (_: prev: {
+      inherit
+        (import inputs.nixpkgs-llama {
+          inherit (prev.stdenv.hostPlatform) system;
+          config.allowUnfree = true;
+        })
+        discord
+        ;
+    })
+  ];
+
   # VA-API on NVIDIA needs the direct backend.
   environment.sessionVariables = {
     LIBVA_DRIVER_NAME = "nvidia";
