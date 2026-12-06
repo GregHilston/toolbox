@@ -127,3 +127,10 @@ last commit.
 A script that reads many issues, PRs or timelines pages through GraphQL and checks the
 shared quota first; never loop a REST call per issue. Why, and a GraphQL paging trap:
 `docs/github-api.md`.
+
+## Host build check
+
+`host-build-check [PR]` builds a PR's head on bree over `ssh bree` (`nixos-rebuild build`,
+no sudo) and posts the result as the `build/bree` commit status. The hook
+`no-merge-unbuilt-bree.py` blocks `gh pr merge` on a PR that touches bree-relevant `nixos/`
+paths until its head SHA has a successful one. Run it from moria or a Mac, never dungeon.
