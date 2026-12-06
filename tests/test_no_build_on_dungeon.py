@@ -22,7 +22,7 @@ BLOCKED = [
     "just validate",
     "cd nixos && just diff dungeon .",
     "just test",
-    "just dr dungeon",
+    "just deploy",
     "nh darwin switch .",
     "darwin-rebuild check --flake .#dungeon",
     "nix-build default.nix",

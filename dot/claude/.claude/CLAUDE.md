@@ -41,7 +41,7 @@ Bash runs through rtk's hook; `rtk proxy <cmd>` runs one command unfiltered.
 - Run commands yourself unless they need my hands, a shortcut or my screen. When I report something didn't work, first check the state it should have changed.
 - A check or report I read speaks only when it's sure: a false alarm costs more than a late one. Measure it on real data before shipping it, and rerun a cause once before writing it into a doc.
 - Say plainly who ran a mistake, what it would have done on a worse target, and what stops it next time.
-- Each step in a list I run names what must be done first ("after `just fr bree`").
+- Each step in a list I run names what must be done first ("after `just deploy` on bree").
 - Dispatch a new or changed CI workflow once and read its output before merging what it produces: a green run can still ship bad output.
 - Before changing something I use, find the copy I actually use.
 - I dictate, so names get swapped ("Hermes" for Herdr, "py ask" for `pi-ask`). Say which you took it to be, then carry on.

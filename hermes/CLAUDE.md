@@ -27,7 +27,7 @@ Telegram, until 2026-10. Two pollers on one Telegram token each get a random sha
 of the updates; Slack load-balances events across connections sharing an app token,
 so a second consumer steals Old Gregg's messages; two IMAP pollers race for one
 mailbox. So no chat token belongs in any file a client Mac reads,
-`nixos/secrets/.env` included, since every shell exports it. `just dr` warns while a
+`nixos/secrets/.env` included, since every shell exports it. `just deploy` warns while a
 gateway agent or a token is still there.
 
 **Home Assistant is read-only by design.** home-lab `hermes/README.md` §8: the `ha_*`

@@ -23,7 +23,7 @@ HOST = "dungeon"
 SELF = {HOST, "localhost", "127.0.0.1"}
 BUILDERS = {"nix-build", "nix-shell", "nom", "nh", "nixos-rebuild", "darwin-rebuild"}
 NIX_BUILDS = {"build", "develop"}
-JUST_RECIPES = {"validate", "diff", "test", "ft", "dt", "fr", "dr", "fu"}
+JUST_RECIPES = {"validate", "diff", "test", "deploy"}
 WRAPPERS = {
     "sudo", "env", "command", "builtin", "exec", "nohup", "time", "timeout", "nice",
     "caffeinate", "xargs", "watch",

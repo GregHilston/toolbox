@@ -15,7 +15,7 @@ candidate must beat.
 
 Nix owns which model is where: `services.omlxDeploy.lightModel` (every oMLX host) and
 `services.omlxDeploy.models` (extras, per host) in `nixos/modules/darwin/omlx.nix`.
-`just dr <host>` writes `~/.omlx/models.manifest` and `bin/omlx-models.sh` fetches what
+`just deploy` writes `~/.omlx/models.manifest` and `bin/omlx-models.sh` fetches what
 is missing. Swapping a model is a one-line change there plus the four places in
 "Adopting a winner".
 
@@ -206,7 +206,7 @@ dense 27B's 10 of 10 against the A3B's 2 of 5) as a result.
 4. home-lab's `hermes/` config and profiles, which name `<light>:lab`, a profile in this
    repo's `dot/omlx/.omlx/model_profiles.json`.
 5. This page's incumbents table, and a dated section in `docs/local-llm-benchmarks.md`.
-6. Verify pi and Hermes use it (below), then `just dr <host>` everywhere.
+6. Verify pi and Hermes use it (below), then `just deploy` everywhere.
 
 Delete rejected weights (they are re-downloadable); a model on disk with no settings
 entry gets the template's defaults if anything ever asks for it.

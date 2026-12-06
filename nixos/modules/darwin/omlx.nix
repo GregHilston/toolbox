@@ -158,7 +158,7 @@ in {
         # Restart only when the merged settings actually changed.
         #
         # `-k` kills and restarts, and this ran unconditionally on every
-        # activation — so any `just dr moria`, for a cask or a launchd agent
+        # activation — so any `just deploy`, for a cask or a launchd agent
         # unrelated to inference, dropped every in-flight request and wiped the
         # prefix cache. A Hermes bot mid-turn loses it and then
         # re-prefills ~70k tokens per turn against a cold cache. It cost an
@@ -200,7 +200,7 @@ in {
       ''))
 
       # ── Declared models: write the manifest, fetch what is missing.
-      # Fetch backgrounded: 17 GB must not block `just dr`.
+      # Fetch backgrounded: 17 GB must not block `just deploy`.
       (lib.mkIf cfg.enable (lib.mkAfter ''
         install -o ${user} -m 644 ${modelsManifest} "/Users/${user}/.omlx/models.manifest"
         OMLX_MODELS_SH="/Users/${user}/${vars.paths.toolbox}/bin/omlx-models.sh"

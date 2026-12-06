@@ -41,8 +41,7 @@ and `curl -s localhost:8000/health` for what oMLX thinks its ceiling is.
 ## Available Hosts
 
 `just list-hosts`. Three are Darwin (**moria** M4 Max/oMLX server, **dungeon** M3 Pro
-headless Docker server, **citadel** M5 Pro work laptop) and take `just dt`/`dr`;
-the rest are NixOS and take `just ft`/`fr`. **bree** is the NVIDIA gaming PC (disko, plasma-manager). **mines** is a NixOS guest on moria — not
+headless Docker server, **citadel** M5 Pro work laptop) and the rest are NixOS; `just deploy` picks the right one for the machine it runs on. **bree** is the NVIDIA gaming PC (disko, plasma-manager). **mines** is a NixOS guest on moria — not
 a Darwin host. **rohan** is a console-only writerdeck that skips the workstation layer.
 
 ## Home-manager profiles: three layers, pick the lowest one that fits
@@ -152,7 +151,7 @@ launchd user agent:
   stays awake through its own `caffeinate` and `pmset disablesleep`, not Vorssaint's Keep
   Awake. Quit-on-close spares apps whose job outlives their window (FluidVoice, the mines
   VM in Fusion, OrbStack, 1Password, the VPN, music, chat). That list
-  (`autoQuitExceptions`) is merged in on every `just dr`, add-only, so one added in
+  (`autoQuitExceptions`) is merged in on every `just deploy`, add-only, so one added in
   Vorssaint stays. Permissions stay manual: `docs/darwin-post-deploy.md`.
 
 The Linux equivalent is a home-manager `systemd.user.services.*` unit bound to
@@ -165,7 +164,7 @@ The shape is always the same, and *why* is the part worth remembering:
   TCC keys Microphone/Accessibility/Screen-Recording grants on a LaunchServices launch, so
   `open` is what a double-click does and the grants from `docs/darwin-post-deploy.md`
   survive. It's also idempotent — `open -a` on a running app just activates it, so the
-  agent bootstrap on every `just dr <host>` can't leave two copies running. `-g` = don't
+  agent bootstrap on every `just deploy` can't leave two copies running. `-g` = don't
   steal focus, `-j` = launch hidden. (FluidVoice wraps this in a script and drops `-j`;
   see below.)
 - **`RunAtLoad` only, never `KeepAlive`.** `open` exits as soon as LaunchServices takes
@@ -174,7 +173,7 @@ The shape is always the same, and *why* is the part worth remembering:
   > Worth knowing when you are tempted to put real work in one of these: nix-darwin
   > reloads a user agent only when its generated plist *differs* from the installed
   > one, so on an unchanged config the agent is never re-bootstrapped and `RunAtLoad`
-  > never fires again. A `just dr` does **not** re-run these scripts. That is fine for
+  > never fires again. A `just deploy` does **not** re-run these scripts. That is fine for
   > `open -a`, which the next login handles, and it is one of the reasons `vorssaint.nix`
   > does its preference seeding from `postActivation` instead.
 - **Not the app's own "Launch at login" toggle.** Those register an `SMAppService` login
@@ -206,7 +205,7 @@ real script against a scratch defaults domain with `pgrep`/`osascript`/`pkill` s
 - **Seeds hotkeys once**, gated on `PrimaryDictationShortcuts` being absent in the
   `com.FluidApp.app` domain, so a hotkey changed in the app is never overwritten. Shortcuts
   are JSON stored as plist data (`Models/HotkeyShortcut.swift` upstream). To re-seed: quit
-  FluidVoice, `defaults delete com.FluidApp.app PrimaryDictationShortcuts`, `just dr <host>`
+  FluidVoice, `defaults delete com.FluidApp.app PrimaryDictationShortcuts`, `just deploy`
   (re-seeding also reopens onboarding; click through it).
 - **Writes `OnboardingCompleted = false`.** Any pre-set hotkey counts as "used before" and
   the app would skip onboarding, which is where permissions and the model download happen.
@@ -220,7 +219,7 @@ real script against a scratch defaults domain with `pgrep`/`osascript`/`pkill` s
   The agent's script passes `--env FLUID_SIMULATE_LOGIN_LAUNCH=1` and the seed sets
   `ShowMainWindowAtLoginLaunch = false` and `ShowInDock = false`. Onboarding only renders in
   that window, so while `OnboardingCompleted` is not `1` the script launches loudly instead;
-  otherwise a `just dr` over SSH would leave a Mac with no mic grant and no visible app.
+  otherwise a `just deploy` over SSH would leave a Mac with no mic grant and no visible app.
   Upstream calls the env var a testing hook. The cask is `auto_updates`, so it could vanish in
   a Sparkle update rather than a `brew upgrade`; the cost is a window at login.
   **Never `-j`**: it launches the app *hidden*, and a hidden app's windows include the
@@ -548,7 +547,7 @@ the shell route; it calls its native `image_generate` tool on a ComfyUI backend 
 ## Claude Code on each host
 
 `modules/programs/tui/claude.nix` links six targets into this repo during home-manager
-activation (`just fr <host>` or `just dr <host>`), on every host that imports
+activation (`just deploy`), on every host that imports
 `programs/tui`:
 
 - `~/.claude/commands` -> `claude-commands/`
@@ -585,7 +584,7 @@ activation (`just fr <host>` or `just dr <host>`), on every host that imports
 ## Common Mistakes to Avoid
 
 1. **Module imports**: Always use relative paths in module imports (e.g., `../../modules/home` not absolute paths)
-2. **Testing before deploy**: NEVER skip `just ft <host>` before `just fr <host>`
+2. **Testing before deploy**: NEVER skip `just deploy test` before `just deploy`
 3. **Hardware configs**: Never edit `hardware-configuration.nix` files - they're auto-generated
 4. **Flake updates**: After updating flake.lock, always test build before deploying — a
    *real* build, not `--dry-run`. See "Flake lock bumps" below.
@@ -593,7 +592,7 @@ activation (`just fr <host>` or `just dr <host>`), on every host that imports
 6. **Home Manager**: User packages go in `modules/home/default.nix`, not system packages
 7. **WSL specifics**: foundation host needs `wsl.enable = true` and related WSL config
 8. **No hardcoded IPs**: Never put IP addresses directly in host configs or modules. All host IPs are defined in `config/vars.nix` under `networking.hosts`. Reference them as `vars.networking.hosts.<name>.lan` or `vars.networking.hosts.<name>.tailscale`. If a new host or IP is needed, add it to `vars.nix` first.
-9. **SSH config**: SSH client match blocks are managed centrally in `modules/programs/tui/ssh.nix` using vars. Do not add SSH host entries in individual host configs. `~/.ssh/config` is a read-only home-manager link, so appending to it fails with "permission denied" (2026-11-09): add the host there and apply with `just dr <host>`. moria, dungeon, citadel and foundation each get `<host>` (mDNS) and `<host>ts` (MagicDNS) from `meshHost`; from inside WSL only the `ts` names resolve.
+9. **SSH config**: SSH client match blocks are managed centrally in `modules/programs/tui/ssh.nix` using vars. Do not add SSH host entries in individual host configs. `~/.ssh/config` is a read-only home-manager link, so appending to it fails with "permission denied" (2026-11-09): add the host there and apply with `just deploy`. moria, dungeon, citadel and foundation each get `<host>` (mDNS) and `<host>ts` (MagicDNS) from `meshHost`; from inside WSL only the `ts` names resolve.
 10. **`vars.user.name` is the LOCAL account, never a remote login**: it is
     `greghilston` on citadel (work) and `ghilston` everywhere else. The account to
     log in as *on a remote machine* is that machine's own fact and lives beside its
@@ -616,7 +615,7 @@ nix build --no-link .#darwinConfigurations.<host>.system      # macOS
 nix build --no-link .#nixosConfigurations.<host>.config.system.build.toplevel
 ```
 
-Do it on the machine you are about to `just dr`/`just fr`, since a cached path on one
+Do it on the machine you are about to `just deploy`, since a cached path on one
 host proves nothing about another architecture.
 
 For the **weekly bot bump** this is now automated: `update-flake-lock.yml`'s
@@ -645,9 +644,8 @@ catches up within days, and the weekly bot PR will pick it up on its own.
 ## VMware Fusion VM (mines) — Access & Networking
 
 `mines` is a **NixOS aarch64-linux** guest under VMware Fusion on the Mac host `moria`.
-It is **not** a Darwin host — rebuild it with `just ft mines` / `just fr mines`
-(`nh os …`). Running `just dt/dr mines` fails with `darwin-rebuild: command not found`
-inside the guest; `dt`/`dr` are for the Macs only.
+It is **not** a Darwin host — rebuild it with `just deploy test` / `just deploy`
+on the guest (`nh os …`; the flake says it is NixOS, not Darwin).
 
 **Reaching it from moria:** SSH over the VMware NAT subnet (`192.168.180.0/24`). The
 host reaches the guest on this subnet even when the guest has no *internet*, so SSH
@@ -788,7 +786,7 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
   inside `bwrap` with the real home bound read-only.
 - **After a switch on bree, run `bree-doctor.sh`** (`bin/`): read-only PASS/FAIL/N/A table of what
   the recent PRs changed. It is N/A, never FAIL, when a precondition is absent.
-- **After an NVIDIA driver bump on bree, `just fb bree` and reboot; don't switch.** A switch
+- **After an NVIDIA driver bump on bree, `just deploy boot` and reboot; don't switch.** A switch
   loads the new userspace driver against the old kernel module until reboot, which breaks the
   GPU. Anecdotal: 26.11 reports (https://discourse.nixos.org/t/nixos-26-11-released/81616).
 - **Moonlight via Sunshine with a pad rumbling non-stop: set Sunshine `gamepad = "x360"`.**
@@ -816,7 +814,7 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
 
 ALWAYS test before deploying:
 
-Be sure to select the host, and only the host we're working with. IE if we're developing on the mines host, do not attempt to run `$ just ft home-lab` or `$ just fr home-lab`:
+`just deploy` takes no host: it deploys the machine it runs on, so a wrong-host deploy cannot happen. To deploy another host, run it there.
 
 `just diff <host>` previews a deploy: it builds the host here and lists package changes
 against what the host runs, read over ssh. A host of another platform (the NixOS hosts,
@@ -824,13 +822,13 @@ from a Mac) has to run it itself.
 
 ### NixOS hosts
 1. Format: `nix fmt .`
-2. Test build: `just ft <host>`
-3. Deploy: `just fr <host>`
+2. Test build: `just deploy test`
+3. Deploy: `just deploy`
 
 ### Darwin hosts (dungeon, moria, citadel)
 1. Format: `nix fmt .`
-2. Test build: `just dt <host>`
-3. Deploy: `just dr <host>`
+2. Test build: `just deploy test`
+3. Deploy: `just deploy`
 
 ## Quick Commands
 
@@ -883,11 +881,11 @@ Some apps are fetched directly from GitHub releases rather than nixpkgs (e.g. Op
 1. Update `version` in the derivation to the new release tag.
 2. Update the `url` if the filename changed (check the GitHub releases page).
 3. Set `sha256 = lib.fakeSha256;` — this is a known-bad placeholder.
-4. Try to build: `just dt <darwin-host>`.
+4. Try to build: `just deploy test` (on the host that uses it).
 5. Nix will fail with: `hash mismatch... got: sha256-REALHASH`.
 6. Replace `lib.fakeSha256` with that printed hash and rebuild — it should succeed.
 
-## `just dr` fails on Homebrew cleanup (`dir_s_rmdir ... .incomplete`)
+## `just deploy` fails on Homebrew cleanup (`dir_s_rmdir ... .incomplete`)
 
 If a Darwin rebuild dies at the `Homebrew bundle...` stage with something like:
 
@@ -900,9 +898,9 @@ Upgrading gh has failed!
 
 the package upgrade itself **succeeded** — it's Homebrew's automatic post-upgrade cache
 cleanup choking on a stale interrupted-download stub (`.incomplete`). `brew bundle`
-propagates the non-zero exit, so `darwin-rebuild` (and `just dr`) fail even though nothing
+propagates the non-zero exit, so `darwin-rebuild` (and `just deploy`) fail even though nothing
 is actually broken. **Fix:** `brew cleanup --prune=all` to purge the stale cache, then
-re-run `just dr <host>`. (Durable option if it recurs: set `HOMEBREW_NO_INSTALL_CLEANUP=1`
+re-run `just deploy`. (Durable option if it recurs: set `HOMEBREW_NO_INSTALL_CLEANUP=1`
 so installs stop auto-cleaning — note this is unrelated to `homebrew.onActivation.cleanup`
 in `modules/darwin/homebrew-base.nix`, which only controls Brewfile-drift uninstalls.)
 
@@ -924,7 +922,7 @@ ls -l /usr/local/bin/docker
 Read the machine, not the nix config: `cleanup = "none"` is exactly the case where a
 stray cask sits on disk while the declared cask list looks clean.
 
-## `just dr` re-prompts for a password at every cask — don't chase the sudo ticket
+## `just deploy` re-prompts for a password at every cask — don't chase the sudo ticket
 
 Homebrew runs `sudo --reset-timestamp` unconditionally at the top of every invocation,
 with no env opt-out, so **nothing ticket-based survives `brew bundle`** — not a longer
@@ -1041,7 +1039,7 @@ used, because `nix.enable = false`. nh also drops direnv and `result` roots olde
 ## The Macs share a Nix cache on dungeon
 
 `modules/darwin/nix-cache.nix` points every Mac at `https://cache.grehg2.xyz/darwin` (Attic,
-home-lab `docs/nix-cache.md`). `just dr` on dungeon or citadel first runs `just prebuild`,
+home-lab `docs/nix-cache.md`). `just deploy` on dungeon or citadel first runs `just prebuild`,
 which pipes `bin/nix-prebuild.sh` to moria over ssh (`moriats`, the tailnet name): moria builds
 that host's system from `github:` at the same commit and uploads it, so the deploy only
 downloads. It is skipped,

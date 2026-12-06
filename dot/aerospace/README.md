@@ -5,7 +5,7 @@ Tiling window manager config for macOS, managed via GNU Stow.
 ## Known Limitation: No State Persistence
 
 AeroSpace does **not** persist window-to-workspace assignments across restarts. When
-the process is killed and restarted (e.g. during `just dr moria`), all windows lose
+the process is killed and restarted (e.g. during `just deploy`), all windows lose
 their workspace assignments and pile onto the default workspace.
 
 ### Upstream Issues
@@ -18,7 +18,7 @@ their workspace assignments and pile onto the default workspace.
 ### Workaround: Save/Restore Around Restarts
 
 Since apps stay running during a nix-darwin rebuild (only AeroSpace restarts),
-window IDs are stable. The `just dr` command in the nixos justfile automatically
+window IDs are stable. The `just deploy` command in the nixos justfile automatically
 saves window state before the rebuild and restores it after, using
 `bin/aerospace-save-state.sh` and `bin/aerospace-restore-state.sh`.
 

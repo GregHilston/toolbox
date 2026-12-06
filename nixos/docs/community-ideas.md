@@ -179,9 +179,9 @@ new flake input.
 
 **Sources.** https://github.com/nix-community/srvos
 
-## bree: global mangohud, `just fb`, notes (#231)
+## bree: global mangohud, `just deploy boot`, notes (#231)
 
-**What.** Every Steam game on bree gets the mangohud overlay. `just fb <host>` runs
+**What.** Every Steam game on bree gets the mangohud overlay. `just deploy boot` runs
 `nh os boot`. `nixos/CLAUDE.md` records two bree gotchas.
 
 **Why.** No hand-edited launch options per game. After an NVIDIA driver bump, use boot,
@@ -216,7 +216,7 @@ llama-cpp running both times. Keep it only if frametimes are visibly steadier. A
 compare llama-cpp throughput outside gamemode, idle power and temperatures. If not
 steadier, try `scx_lavd --performance` through the loader's per-scheduler mode config.
 
-**Revert.** Revert #232 and rebuild (`just fb bree` plus reboot, or `just fr bree`).
+**Revert.** Revert #232 and rebuild (`just deploy boot` plus reboot, or `just deploy`).
 
 **Sources.**
 - https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/scheduling/scx-loader.nix

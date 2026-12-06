@@ -129,7 +129,7 @@ jobs:
   #
   # ~6.6 GB of closure, mostly substituted. Expensive for a per-PR check, entirely
   # affordable once a week — and it is the only check here that answers the question
-  # `just dr` actually asks.
+  # `just deploy` actually asks.
   build-darwin:
     name: Build a Darwin host for real
     needs: update-lock
