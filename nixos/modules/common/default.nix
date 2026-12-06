@@ -20,6 +20,9 @@ in {
     extra-trusted-public-keys = ["niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="];
   };
 
+  # nix-index's hook replaces this one.
+  programs.command-not-found.enable = false;
+
   # Without `flake`, nixos-upgrade rebuilds from channels.
   system.autoUpgrade = {
     enable = true;
