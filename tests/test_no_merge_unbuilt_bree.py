@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import importlib.util
+import io
+import json
+import subprocess
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
 from unittest import mock
 
@@ -13,54 +17,118 @@ hook = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(hook)
 
 URL = "https://github.com/GregHilston/toolbox/pull/9"
+GREEN = [{"context": "build/bree", "state": "success"}]
 
 
 def fake_gh(files, statuses, url=URL):
     def run(*args):
         if args[:2] == ("pr", "view"):
-            return hook.json.dumps({"headRefOid": "abc123", "url": url, "files": [{"path": p} for p in files]})
-        return hook.json.dumps({"statuses": statuses})
+            return json.dumps({"headRefOid": "abc123", "url": url, "number": 9})
+        if "--paginate" in args:
+            return "\n".join(files)
+        return json.dumps({"statuses": statuses})
 
     return run
 
 
-class MergeTarget(unittest.TestCase):
+class MergeTargets(unittest.TestCase):
     def test_finds_merge(self) -> None:
         cases = {
-            "gh pr merge 9 --squash": ["9"],
-            "gh pr merge --squash": [""],
-            "gh pr merge -R a/b 9": ["9"],
-            "cd x && gh pr merge 9 --auto": ["9"],
+            "gh pr merge 9 --squash": [("", "9")],
+            "gh pr merge --squash": [("", "")],
+            "gh pr merge -R a/b 9": [("a/b", "9")],
+            "gh pr merge 9 --repo=a/b": [("a/b", "9")],
+            "gh pr merge -Ra/b 9": [("a/b", "9")],
+            "gh pr merge -A me@x.y 9": [("", "9")],
+            "cd x && gh pr merge 9 --auto": [("", "9")],
+            "bash -c 'gh pr merge 9'": [("", "9")],
+            "sudo env X=1 gh pr merge 9": [("", "9")],
+            "eval 'gh pr merge 9'": [("", "9")],
+            "echo $(gh pr merge 9)": [("", "9")],
+            "gh pr merge 9 'unterminated": [("", "")],
             "gh pr view 9": [],
             "echo gh pr merge 9": [],
+            "git commit -m 'gh pr merge 9'": [],
         }
         for command, want in cases.items():
             with self.subTest(command=command):
-                self.assertEqual(hook.merge_target(command), want)
+                self.assertEqual(hook.merge_targets(command), want)
 
 
 class Unbuilt(unittest.TestCase):
     def check(self, files, statuses, url=URL):
         with mock.patch.object(hook, "gh", fake_gh(files, statuses, url)):
-            return hook.unbuilt("9")
+            return hook.unbuilt("", "9")
 
     def test_bree_pr_without_status_blocks(self) -> None:
-        self.assertEqual(self.check(["nixos/hosts/bree/default.nix"], []), "abc123")
+        self.assertEqual(self.check(["nixos/hosts/pcs/bree/default.nix"], []), "abc123")
 
-    def test_failed_status_blocks(self) -> None:
+    def test_flake_lock_blocks(self) -> None:
         bad = [{"context": "build/bree", "state": "failure"}]
         self.assertEqual(self.check(["nixos/flake.lock"], bad), "abc123")
 
     def test_green_status_passes(self) -> None:
-        ok = [{"context": "build/bree", "state": "success"}]
-        self.assertIsNone(self.check(["nixos/flake.lock"], ok))
+        self.assertIsNone(self.check(["nixos/flake.lock"], GREEN))
 
     def test_irrelevant_paths_pass(self) -> None:
-        files = ["nixos/CLAUDE.md", "nixos/modules/darwin/x.nix", "bin/x.sh"]
+        files = [
+            "nixos/CLAUDE.md", "nixos/modules/darwin/x.nix", "bin/x.sh", "nixos/justfile",
+            "nixos/hosts/pcs/rohan/default.nix", "nixos/hosts/pcs/isengard/default.nix",
+            "nixos/examples/x.nix", "nixos/scripts/eval-hosts.sh",
+        ]  # fmt: skip
         self.assertIsNone(self.check(files, []))
 
     def test_other_repo_passes(self) -> None:
-        self.assertIsNone(self.check(["nixos/x.nix"], [], "https://github.com/a/b/pull/1"))
+        self.assertIsNone(self.check(["nixos/flake.nix"], [], "https://github.com/a/b/pull/1"))
+
+
+class Main(unittest.TestCase):
+    def run_main(self, command, gh_fn):
+        event = json.dumps({"tool_input": {"command": command}})
+        err = io.StringIO()
+        with (
+            mock.patch.object(hook, "gh", gh_fn),
+            mock.patch("sys.stdin", io.StringIO(event)),
+            redirect_stderr(err),
+        ):
+            return hook.main(), err.getvalue()
+
+    def test_blocks_through_bash_c(self) -> None:
+        code, err = self.run_main("bash -c 'gh pr merge 9'", fake_gh(["nixos/flake.nix"], []))
+        self.assertEqual(code, 2)
+        self.assertIn("build/bree", err)
+
+    def test_passes_when_built(self) -> None:
+        code, _ = self.run_main("gh pr merge 9", fake_gh(["nixos/flake.nix"], GREEN))
+        self.assertEqual(code, 0)
+
+    def test_repo_flag_reaches_gh(self) -> None:
+        seen = []
+
+        def spy(*args):
+            seen.append(args)
+            return fake_gh(["nixos/flake.nix"], [])(*args)
+
+        code, _ = self.run_main("gh pr merge -R GregHilston/toolbox 9", spy)
+        self.assertEqual(code, 2)
+        self.assertIn("-R", seen[0])
+
+    def test_foreign_repo_passes(self) -> None:
+        gh_fn = fake_gh(["nixos/flake.nix"], [], "https://github.com/a/b/pull/9")
+        code, _ = self.run_main("gh pr merge -R a/b 9", gh_fn)
+        self.assertEqual(code, 0)
+
+    def test_gh_error_fails_open_with_warning(self) -> None:
+        def boom(*args):
+            raise subprocess.CalledProcessError(1, "gh")
+
+        code, err = self.run_main("gh pr merge 9", boom)
+        self.assertEqual(code, 0)
+        self.assertIn("allowing", err)
+
+    def test_no_merge_passes(self) -> None:
+        code, _ = self.run_main("ls", fake_gh(["nixos/flake.nix"], []))
+        self.assertEqual(code, 0)
 
 
 if __name__ == "__main__":

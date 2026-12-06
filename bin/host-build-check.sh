@@ -17,11 +17,29 @@ if [ "${1:-}" = -h ] || [ "${1:-}" = --help ]; then
 fi
 
 # --repo pins the PR lookup to toolbox, whatever the cwd.
-IFS=' ' read -r sha url < <(gh pr view ${1:+"$1"} --repo "$REPO" --json headRefOid,url --jq '[.headRefOid,.url]|join(" ")')
+info=$(gh pr view ${1:+"$1"} --repo "$REPO" --json headRefOid,url --jq '[.headRefOid,.url]|join(" ")')
+IFS=' ' read -r sha url <<<"$info"
+[ -n "${sha:-}" ] || { echo "host-build-check: no PR head found" >&2; exit 2; }
+
+# A fresh push can lag; bree could not fetch a SHA GitHub does not serve yet.
+for _ in 1 2 3 4 5 6; do
+  gh api "repos/$REPO/commits/$sha" --silent 2>/dev/null && break
+  sleep 5
+done
+gh api "repos/$REPO/commits/$sha" --silent || { echo "host-build-check: $sha not on GitHub" >&2; exit 2; }
+
 echo "==> building $sha on $HOST ($url)"
 
+# ssh exits 255 when bree is unreachable; that says nothing about the build.
 state=success
-ssh "$HOST" "nixos-rebuild build --no-link --refresh --flake 'github:$REPO/$sha?dir=nixos#$HOST'" || state=failure
+rc=0
+ssh "$HOST" "nixos-rebuild build --no-link --refresh --flake 'github:$REPO/$sha?dir=nixos#$HOST'" || rc=$?
+if [ "$rc" = 255 ]; then
+  echo "host-build-check: ssh to $HOST failed; no status posted" >&2
+  exit 2
+elif [ "$rc" != 0 ]; then
+  state=failure
+fi
 
 gh api "repos/$REPO/statuses/$sha" -f state="$state" -f context="$CONTEXT" \
   -f description="nixos-rebuild build on $HOST" --jq '"posted \(.context): \(.state)"'
