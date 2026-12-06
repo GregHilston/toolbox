@@ -28,6 +28,8 @@
     systemd-boot = {
       enable = true;
       editor = false;
+      # Two memory-corruption signs on 2026-12-06.
+      memtest86.enable = true;
     };
     efi.canTouchEfiVariables = true;
   };
