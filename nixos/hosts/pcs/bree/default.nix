@@ -113,6 +113,26 @@
   # prints "ahead" or "identical" when it does (and "behind" while it doesn't).
   # Then delete this block, deploy, and check Discord starts on bree.
   nixpkgs.overlays = [
+    # TEMPORARY (2026-12-06): KWin 6.8.3 crashes at startup, KDE bug 528824.
+    # Also fixes the SDDM greeter's KWin. Inert at kwin >= 6.8.4; delete then.
+    (_: prev: {
+      kdePackages =
+        if prev.lib.versionOlder prev.kdePackages.kwin.version "6.8.4"
+        then
+          prev.kdePackages.overrideScope (_: kprev: {
+            kwin = kprev.kwin.overrideAttrs (old: {
+              patches =
+                (old.patches or [])
+                ++ [
+                  (prev.fetchurl {
+                    url = "https://invent.kde.org/plasma/kwin/-/commit/19404161bc367b87b794361915b85a14c034ec63.patch";
+                    hash = "sha256-ZXyQvo8gUfdCpYPkzjg4jVAuyvDkAvKwF0POs1iDb2g=";
+                  })
+                ];
+            });
+          })
+        else prev.kdePackages;
+    })
     (_: prev: {
       inherit
         (import inputs.nixpkgs-llama {
