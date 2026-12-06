@@ -11,7 +11,7 @@
     };
 
   # Without explicit launchers, icontasks falls back to Plasma's stock set.
-  launchers = "applications:org.kde.dolphin.desktop,applications:com.mitchellh.ghostty.desktop,applications:firefox.desktop,applications:code.desktop,applications:steam.desktop";
+  launchers = "applications:slack.desktop,applications:discord.desktop,applications:steam.desktop,applications:com.mitchellh.ghostty.desktop,applications:firefox.desktop";
   tasks = ''
     t = p.addWidget("org.kde.plasma.icontasks");
     t.currentConfigGroup = ["General"];
@@ -59,7 +59,7 @@
         p.location = "bottom";
         p.height = 46;
         p.floating = true;
-        ${widgets ["org.kde.plasma.kickoff" "org.kde.plasma.pager" "org.kde.plasma.icontasks" "org.kde.plasma.marginsseparator" "org.kde.plasma.systemtray" "org.kde.plasma.digitalclock" "org.kde.plasma.showdesktop"]}
+        ${widgets ["org.kde.plasma.kickoff" "org.kde.plasma.pager" "tasks" "org.kde.plasma.marginsseparator" "org.kde.plasma.systemtray" "org.kde.plasma.digitalclock" "org.kde.plasma.showdesktop"]}
       '';
     };
 
