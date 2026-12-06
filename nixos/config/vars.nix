@@ -101,6 +101,12 @@ in {
         lan = "bree.local";
         user = "ghilston";
       };
+      steamdeck = {
+        # SteamOS publishes steamdeck.local; key-only sshd,
+        # Tailscale from boot (notes: steam-deck-ssh-over-tailscale).
+        lan = "steamdeck.local";
+        user = "deck";
+      };
       foundation = {
         # Windows' own mDNS name; WSL has none.
         lan = "DESKTOP-1IMUF2A.local";
