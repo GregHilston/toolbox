@@ -28,10 +28,12 @@
       export DBUS_SESSION_BUS_ADDRESS=''${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$(id -u)/bus}
 
       # Prints the first reason bree is in use; nothing when free.
+      # $1: seconds to sample input.
       busy() {
-        local n
-        if gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
-          --method org.freedesktop.DBus.NameHasOwner com.feralinteractive.GameMode 2>/dev/null | grep -q true; then
+        local n owned
+        owned=$(gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+          --method org.freedesktop.DBus.NameHasOwner com.feralinteractive.GameMode 2>/dev/null || true)
+        if [ "$owned" = "(true,)" ]; then
           n=$(gdbus call --session --dest com.feralinteractive.GameMode --object-path /com/feralinteractive/GameMode \
             --method org.freedesktop.DBus.Properties.Get com.feralinteractive.GameMode ClientCount 2>/dev/null | tr -dc 0-9 || true)
           if [ "''${n:-0}" -gt 0 ]; then echo "gamemode has $n client(s)"; return; fi
@@ -46,8 +48,8 @@
               fds.append(os.open(p, os.O_RDONLY | os.O_NONBLOCK))
           except OSError:
               pass
-      sys.exit(0 if select.select(fds, [], [], 5)[0] else 1)
-      '; then echo "input activity"; return; fi
+      sys.exit(0 if select.select(fds, [], [], float(sys.argv[1]))[0] else 1)
+      ' "''${1:-5}"; then echo "input activity"; return; fi
       }
 
       case "''${1:-status}" in
@@ -59,20 +61,25 @@
           systemctl stop llama-cpp ;;
         status)
           echo "unit: $(systemctl is-active llama-cpp || true)"
-          if [ -e "$hold" ]; then echo "hold: manual off until 20:00"; else echo "hold: none"; fi
+          if [ -e "$hold" ]; then echo "hold: manual off until the next 20:00"; else echo "hold: none"; fi
           echo "vram: $("$nvidia_smi" --query-gpu=memory.used,memory.total --format=csv,noheader 2>/dev/null || echo unknown)"
           echo "busy: $(busy | grep . || echo no)" ;;
         busy)
           busy ;;
         # Timer entry points.
         auto)
+          # A hold from before the latest 20:00 has lapsed.
+          cutoff=$(date -d "today 20:00" +%s)
+          [ "$cutoff" -le "$(date +%s)" ] || cutoff=$(date -d "yesterday 20:00" +%s)
+          if [ -e "$hold" ] && [ "$(stat -c %Y "$hold")" -lt "$cutoff" ]; then rm -f "$hold"; fi
           if [ -e "$hold" ]; then echo "llm: held (manual off)"; exit 0; fi
           if systemctl is-active --quiet llama-cpp; then exit 0; fi
-          reason=$(busy)
+          reason=$(busy 60)
           if [ -n "$reason" ]; then echo "llm: delaying: $reason"; exit 0; fi
+          # The sample is long; Greg may have run `llm off` meanwhile.
+          if [ -e "$hold" ]; then echo "llm: held (manual off)"; exit 0; fi
           systemctl start --no-block llama-cpp ;;
-        evening)
-          rm -f "$hold"
+        stop)
           systemctl stop llama-cpp ;;
         *)
           echo "usage: llm on|off|status|busy" >&2
@@ -140,7 +147,7 @@ in {
     unitConfig.ConditionPathExists = config.services.llama-cpp.settings.model;
   };
 
-  # A file's existence is the hold; the 20:00 clear removes it.
+  # The hold is a file; `llm auto` expires it.
   environment.systemPackages = [llm];
 
   systemd.services.llm-auto = {
@@ -162,7 +169,7 @@ in {
     serviceConfig = {
       Type = "oneshot";
       User = vars.user.name;
-      ExecStart = "${llm}/bin/llm evening";
+      ExecStart = "${llm}/bin/llm stop";
     };
   };
   systemd.timers.llm-evening = {
@@ -174,7 +181,7 @@ in {
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [8080];
 
   # Games need the VRAM the model holds.
-  programs.gamemode.settings.custom.start = "${llm}/bin/llm off";
+  programs.gamemode.settings.custom.start = "${llm}/bin/llm stop";
 
   # Steam games skip gamemode; catch Steam's reaper.
   systemd.user.services.steam-gamemode = {
