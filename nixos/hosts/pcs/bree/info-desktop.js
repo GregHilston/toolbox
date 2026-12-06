@@ -1,3 +1,4 @@
+// Screen 0 desktop: clock top left, monitors and weather top right.
 function monitor(desktop, x, y, w, h, title, sensors) {
   const m = desktop.addWidget("org.kde.plasma.systemmonitor", x, y, w, h);
   m.currentConfigGroup = ["Appearance"];
