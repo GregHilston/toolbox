@@ -41,6 +41,8 @@ Bash runs through rtk's hook; `rtk proxy <cmd>` runs one command unfiltered.
 - Run commands yourself unless they need my hands, a shortcut or my screen. When I report something didn't work, first check the state it should have changed.
 - A check or report I read speaks only when it's sure: a false alarm costs more than a late one. Measure it on real data before shipping it, and rerun a cause once before writing it into a doc.
 - Say plainly who ran a mistake, what it would have done on a worse target, and what stops it next time.
+- Each step in a list I run names what must be done first ("after `just fr bree`").
+- Dispatch a new or changed CI workflow once and read its output before merging what it produces: a green run can still ship bad output.
 - Before changing something I use, find the copy I actually use.
 - I dictate, so names get swapped ("Hermes" for Herdr, "py ask" for `pi-ask`). Say which you took it to be, then carry on.
 - **Changes to `~/Git/toolbox` land only with my permission**, asked per change: build on a branch or worktree, then ask before merging or pushing. A project's own tooling goes in that project.
@@ -64,6 +66,7 @@ Read on demand, each when its trigger comes up:
 - **Opus** only when I ask.
 - **DeepSeek** (`pi-ask`) for second-opinion reviews of logic, bulk reading, and by default implementation and research. Run `deepseek-preflight.py` first.
 - **Headless Claude** (`claude -p`, Agent SDK) drains the 5-hour window 2-3x faster; prefer pi or an interactive session.
+- **Subagents stop at green CI; you merge and clean up.** Auto mode refuses their merges and the no-delete hook their deletes; they keep scratch in one `/tmp/<task>/` and leave session tools to you.
 - **Point a delegated task at the repo's own rules** (command, skill, `CLAUDE.md` section) rather than restating them.
 - Before routing work to `pi`, a local model or bulk generation, read `~/Git/toolbox/docs/claude-model-picking.md`.
 
