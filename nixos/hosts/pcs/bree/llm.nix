@@ -1,11 +1,12 @@
 # Qwen4-35B-A3B on the 3080: attention on GPU, experts in RAM.
 # Tuning history and sources: Greg's note qwen4-llama-cpp-tuning-bree.
 #
-# Runs from boot; stops while gamemode is on. By hand, no password:
-#   systemctl start|stop llama-cpp    # OpenAI API at http://127.0.0.1:8080/v1
+# Off 20:00-23:00 so Sunshine's NVENC gets VRAM; see nixos/CLAUDE.md.
+# By hand, no password: `llm on|off|status` (API at http://127.0.0.1:8080/v1).
 {
   config,
   inputs,
+  lib,
   pkgs,
   vars,
   ...
@@ -14,6 +15,70 @@
   pkgsLlama = import inputs.nixpkgs-llama {
     inherit (pkgs.stdenv.hostPlatform) system;
     config.allowUnfree = true;
+  };
+  hold = "/var/lib/llm/hold";
+
+  llm = pkgs.writeShellApplication {
+    name = "llm";
+    runtimeInputs = [pkgs.systemd pkgs.glib pkgs.procps pkgs.python3 pkgs.coreutils];
+    text = ''
+      hold=${hold}
+      nvidia_smi=${config.hardware.nvidia.package.bin}/bin/nvidia-smi
+      # Absent outside a login session; then gamemode can't be running.
+      export DBUS_SESSION_BUS_ADDRESS=''${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$(id -u)/bus}
+
+      # Prints the first reason bree is in use; nothing when free.
+      busy() {
+        local n
+        if gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+          --method org.freedesktop.DBus.NameHasOwner com.feralinteractive.GameMode 2>/dev/null | grep -q true; then
+          n=$(gdbus call --session --dest com.feralinteractive.GameMode --object-path /com/feralinteractive/GameMode \
+            --method org.freedesktop.DBus.Properties.Get com.feralinteractive.GameMode ClientCount 2>/dev/null | tr -dc 0-9 || true)
+          if [ "''${n:-0}" -gt 0 ]; then echo "gamemode has $n client(s)"; return; fi
+        fi
+        if pgrep -f '/reaper SteamLaunch AppId=' >/dev/null; then echo "a Steam game is running"; return; fi
+        # Only whether an event arrives, never its content.
+        if python3 -I -c '
+      import glob, os, select, sys
+      fds = []
+      for p in glob.glob("/dev/input/event*"):
+          try:
+              fds.append(os.open(p, os.O_RDONLY | os.O_NONBLOCK))
+          except OSError:
+              pass
+      sys.exit(0 if select.select(fds, [], [], 5)[0] else 1)
+      '; then echo "input activity"; return; fi
+      }
+
+      case "''${1:-status}" in
+        on)
+          rm -f "$hold"
+          systemctl start llama-cpp ;;
+        off)
+          touch "$hold"
+          systemctl stop llama-cpp ;;
+        status)
+          echo "unit: $(systemctl is-active llama-cpp || true)"
+          if [ -e "$hold" ]; then echo "hold: manual off until 20:00"; else echo "hold: none"; fi
+          echo "vram: $("$nvidia_smi" --query-gpu=memory.used,memory.total --format=csv,noheader 2>/dev/null || echo unknown)"
+          echo "busy: $(busy | grep . || echo no)" ;;
+        busy)
+          busy ;;
+        # Timer entry points.
+        auto)
+          if [ -e "$hold" ]; then echo "llm: held (manual off)"; exit 0; fi
+          if systemctl is-active --quiet llama-cpp; then exit 0; fi
+          reason=$(busy)
+          if [ -n "$reason" ]; then echo "llm: delaying: $reason"; exit 0; fi
+          systemctl start --no-block llama-cpp ;;
+        evening)
+          rm -f "$hold"
+          systemctl stop llama-cpp ;;
+        *)
+          echo "usage: llm on|off|status|busy" >&2
+          exit 2 ;;
+      esac
+    '';
   };
 in {
   services.llama-cpp = {
@@ -64,24 +129,52 @@ in {
     };
   };
 
-  # Greg writes models; the DynamicUser service only reads.
-  systemd.tmpfiles.rules = ["d /var/lib/llama-models 0755 ${vars.user.name} users -"];
-  systemd.services.llama-cpp.unitConfig = {
-    # Skip, don't crash-loop, without the GGUF.
-    ConditionPathExists = config.services.llama-cpp.settings.model;
-    # Gamemode bursts trip the default limit.
-    StartLimitIntervalSec = 60;
-    StartLimitBurst = 30;
+  systemd.tmpfiles.rules = [
+    # Greg writes models; the DynamicUser service only reads.
+    "d /var/lib/llama-models 0755 ${vars.user.name} users -"
+    "d /var/lib/llm 0755 ${vars.user.name} users -"
+  ];
+  systemd.services.llama-cpp = {
+    # The timer starts it, not boot.
+    wantedBy = lib.mkForce [];
+    unitConfig.ConditionPathExists = config.services.llama-cpp.settings.model;
+  };
+
+  # A file's existence is the hold; the 20:00 clear removes it.
+  environment.systemPackages = [llm];
+
+  systemd.services.llm-auto = {
+    description = "Start the LLM if bree is free";
+    serviceConfig = {
+      Type = "oneshot";
+      User = vars.user.name;
+      SupplementaryGroups = ["input"];
+      ExecStart = "${llm}/bin/llm auto";
+    };
+  };
+  systemd.timers.llm-auto = {
+    wantedBy = ["timers.target"];
+    timerConfig.OnCalendar = "*-*-* 00..19,23:00:00";
+  };
+
+  systemd.services.llm-evening = {
+    description = "Stop the LLM for the evening";
+    serviceConfig = {
+      Type = "oneshot";
+      User = vars.user.name;
+      ExecStart = "${llm}/bin/llm evening";
+    };
+  };
+  systemd.timers.llm-evening = {
+    wantedBy = ["timers.target"];
+    timerConfig.OnCalendar = "*-*-* 20:00:00";
   };
 
   # The LiteLLM gateway on dungeon calls it.
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [8080];
 
   # Games need the VRAM the model holds.
-  programs.gamemode.settings.custom = {
-    start = "${pkgs.systemd}/bin/systemctl stop llama-cpp";
-    end = "${pkgs.systemd}/bin/systemctl start --no-block llama-cpp";
-  };
+  programs.gamemode.settings.custom.start = "${llm}/bin/llm off";
 
   # Steam games skip gamemode; catch Steam's reaper.
   systemd.user.services.steam-gamemode = {
