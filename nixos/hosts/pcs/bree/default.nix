@@ -101,6 +101,27 @@
   };
   services.xserver.videoDrivers = ["nvidia"];
 
+  # TEMPORARY (2026-12-06): Discord from nixpkgs master, not nixos-unstable.
+  # Bug: Discord 1.0.171 dies at launch with "A fatal JavaScript error
+  # occurred: Cannot find module 'discord_desktop_core'" after Discord changed
+  # its updater (nixpkgs issues #587050, #597546).
+  # Fix: nixpkgs PR #596428, merged to master 2026-12-02 (commit 7bdf9f80).
+  # Remove this overlay once nixos-unstable contains that commit:
+  #   gh api repos/NixOS/nixpkgs/compare/7bdf9f80aae7d213a657a1ff4601c12a9c57a143...nixos-unstable -q .status
+  # prints "ahead" or "identical" when it does (and "behind" while it doesn't).
+  # Then delete this block, deploy, and check Discord starts on bree.
+  nixpkgs.overlays = [
+    (_: prev: {
+      inherit
+        (import inputs.nixpkgs-llama {
+          inherit (prev.stdenv.hostPlatform) system;
+          config.allowUnfree = true;
+        })
+        discord
+        ;
+    })
+  ];
+
   # VA-API on NVIDIA needs the direct backend.
   environment.sessionVariables = {
     LIBVA_DRIVER_NAME = "nvidia";
