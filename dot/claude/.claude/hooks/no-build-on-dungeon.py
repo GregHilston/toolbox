@@ -23,7 +23,7 @@ HOST = "dungeon"
 SELF = {HOST, "localhost", "127.0.0.1"}
 BUILDERS = {"nix-build", "nix-shell", "nom", "nh", "nixos-rebuild", "darwin-rebuild"}
 NIX_BUILDS = {"build", "develop"}
-JUST_RECIPES = {"validate", "diff", "test", "ft", "dt", "fr", "dr", "fu"}
+JUST_RECIPES = {"validate", "diff", "test", "deploy"}
 WRAPPERS = {
     "sudo", "env", "command", "builtin", "exec", "nohup", "time", "timeout", "nice",
     "caffeinate", "xargs", "watch",
@@ -36,7 +36,7 @@ SSH_VALUE_FLAGS = set("-b -c -D -E -e -F -I -i -J -L -l -m -O -o -p -Q -R -S -W 
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*(?:\n|$)", re.S)
 SINGLE_QUOTED = re.compile(r"'[^']*'")
 SUBSTITUTION = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
-BUILD_WORDS = re.compile(r"\b(nix (build|develop|flake check)|just (validate|diff|test))\b")
+BUILD_WORDS = re.compile(r"\b(nix (build|develop|flake check)|just (validate|diff|test|deploy))\b")
 
 
 def _name(word):

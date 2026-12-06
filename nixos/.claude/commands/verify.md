@@ -16,9 +16,8 @@ running it from a subdirectory silently formats only that subtree.
 Report files changed.
 
 ### Step 2: Test Build
-Pick the recipe by platform:
-- **Darwin** (dungeon, moria, citadel): `just dt $1`
-- **NixOS** (foundation, isengard, home-lab, rohan, mines): `just ft $1`
+Run `just deploy test` on $1 itself (it builds only the machine it runs on; stop if
+$1 is not `hostname -s`).
 
 Report success/failure.
 

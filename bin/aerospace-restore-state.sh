@@ -28,7 +28,7 @@
 #   ~/.aerospace-windows-focused.txt
 #
 # Both scripts are designed to be safe no-ops when AeroSpace isn't installed
-# or state files don't exist, so they won't break `just dr` on machines that
+# or state files don't exist, so they won't break `just deploy` on machines that
 # don't use AeroSpace.
 
 set -euo pipefail

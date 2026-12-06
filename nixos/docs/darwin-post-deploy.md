@@ -166,14 +166,14 @@ dungeon (Karabiner only), do them over VNC. Background and per-host caveats:
 - [ ] **Karabiner** - approve the driver extension (System Settings → Privacy & Security;
       may need a reboot), then grant Input Monitoring. Leave System Settings → Keyboard →
       Modifier Keys at its default — Karabiner's own remap supersedes it.
-- [ ] **FluidVoice** (moria, citadel) - the first `just dr` opens it on onboarding. Grant
+- [ ] **FluidVoice** (moria, citadel) - the first `just deploy` opens it on onboarding. Grant
       Microphone and Accessibility (its hotkeys stay dead until Accessibility is on), and
       let it download the default Parakeet model. **Don't change the hotkeys** onboarding
       shows: nix seeded them (F18 dictate, F19 Command Mode, F20 Write Mode). Leave "Launch at login" off.
       > Starting it is *not* a manual step: `modules/darwin/fluidvoice.nix` launches it at
       > login (`launchctl list | grep org.nixos.fluidvoice`).
 - [ ] **Fluid-1** (dictation polish) - AI Enhancement → Fluid Intelligence: download and
-      verify it. On a fresh Mac, run `just dr <host>` once more after onboarding: the routing
+      verify it. On a fresh Mac, run `just deploy` once more after onboarding: the routing
       waits until onboarding is done. Nix already routes dictation to it, and Write and Command Mode to oMLX
       (`nixos/CLAUDE.md` → "FluidVoice"); oMLX's key comes from `just secrets`. Check with
       `tail -f ~/Library/Logs/Fluid/Fluid.log | grep processTextWithAI` while dictating: it
@@ -229,7 +229,7 @@ See `modules/darwin/pi-web.nix`.
 `custom.services.comfyui.enable` declares the agent; the install is by hand because it
 needs the network. See `nixos/CLAUDE.md` → "ComfyUI on moria".
 
-- [ ] **Install** - `cd ~/Git/toolbox/nixos && just comfyui-setup`, after `just dr moria`
+- [ ] **Install** - `cd ~/Git/toolbox/nixos && just comfyui-setup`, after `just deploy`
       so the agent exists to restart. About 24 GB of models; re-running skips finished ones.
 - [ ] **Verify** - `tail ~/Library/Logs/comfyui.log` shows "To see the GUI go to", and
       https://comfy.grehg2.xyz opens over Tailscale
@@ -239,7 +239,7 @@ needs the network. See `nixos/CLAUDE.md` → "ComfyUI on moria".
 ## Hermes Desktop (moria, citadel)
 
 Hermes runs only on dungeon (home-lab `hermes/`). These Macs are Desktop clients of it,
-over Tailscale at `https://hermes.grehg2.xyz`. `just dr` installs the cask and, through
+over Tailscale at `https://hermes.grehg2.xyz`. `just deploy` installs the cask and, through
 `modules/darwin/hermes-desktop.nix`, adds that URL once, as the primary gateway, to
 `~/Library/Application Support/Hermes/connections.json`, and writes `connection.json`
 (remote mode) if it is missing. Launch reads the latter: without it the app starts a local
@@ -248,7 +248,7 @@ backend and shows "Hermes couldn't start"; Gateway settings → Remote gateway f
 **The cask only stages an installer.** `Hermes.app` holds one `Hermes-Setup` binary, and
 there is no app data until it has run, so the registration waits for it:
 
-- [ ] `open -a Hermes` once, then `just dr <host>` again so the gateway entry lands
+- [ ] `open -a Hermes` once, then `just deploy` again so the gateway entry lands
 - [ ] Desktop → Settings → Gateways → Remote gateway `dungeon` → **Sign in**: user `greg`,
       password `Infra/Hermes` → `dashboard_password`. Nix writes no credential; the session
       is the app's
@@ -258,7 +258,7 @@ there is no app data until it has run, so the registration waits for it:
       running, or Desktop cannot reach dungeon
 
 **No messaging gateway may run on these Macs.** Two Telegram pollers on one bot token each
-get a random share of the updates. `just dr` warns while a gateway agent or a chat token is
+get a random share of the updates. `just deploy` warns while a gateway agent or a chat token is
 still here.
 
 ### One-time cutover from moria's own Hermes
@@ -282,7 +282,7 @@ Telegram.**
       and the symlinks into toolbox (`config.yaml`, `SOUL.md`, `hooks`, and the `lab-tools`
       links under `skills/`), which now dangle
 - [ ] Deploy dungeon's Hermes (home-lab), which takes over Telegram
-- [ ] `just dr moria`, then sign in as above. No warning at the end means no gateway is left
+- [ ] `just deploy`, then sign in as above. No warning at the end means no gateway is left
 
 ## Launch Applications
 
@@ -305,7 +305,7 @@ Telegram.**
       > Nothing is broken while a grant is missing — a feature that needs one sits inert
       > and says so on Vorssaint's own Permissions page, which also lists which features
       > use each grant. Nothing here can be declared: TCC is outside nix's reach.
-- [ ] Confirm the seed ran. It happens during `just dr` itself, after Homebrew, so the
+- [ ] Confirm the seed ran. It happens during `just deploy` itself, after Homebrew, so the
       output is in the rebuild's own log: `seeding the Features hub with mixer, switcher,
       …` the first time and `already set up, leaving the Features hub alone` on every
       rebuild after. A `WARNING: the Vorssaint seed did not finish` line means it fell
@@ -315,5 +315,5 @@ Telegram.**
       > ```
       > osascript -e 'quit app "Vorssaint"'
       > defaults delete com.vorssaint.utils hasOnboarded
-      > just dr <host>
+      > just deploy
       > ```

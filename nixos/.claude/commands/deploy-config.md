@@ -16,11 +16,10 @@ $1
 ## Task
 Deploy the configuration to **$1**:
 
-1. Verify $1 appears in the hosts list above.
+1. Verify $1 appears in the hosts list above and equals `hostname -s`. `just deploy` only
+   deploys the machine it runs on: if $1 is another host, stop and say to run it there.
 2. Check the git status above — warn if uncommitted changes exist.
-3. Deploy with the recipe matching the platform:
-   - **Darwin** (dungeon, moria, citadel): `just dr $1`
-   - **NixOS** (foundation, isengard, home-lab, rohan, mines): `just fr $1`
+3. Deploy with `just deploy` (it detects Darwin or NixOS from the flake).
 4. Monitor the deployment and report status.
 5. If it fails, suggest the rollback for that platform:
    - **Darwin**: `sudo darwin-rebuild --rollback` — or, since nix-darwin keeps
@@ -28,4 +27,4 @@ Deploy the configuration to **$1**:
    - **NixOS**: `sudo nixos-rebuild --rollback switch`
 
 Only deploy the host that was asked for. Never deploy a different host to "check"
-something — `just fr home-lab` while working on mines has real consequences.
+something — a deploy has real consequences.

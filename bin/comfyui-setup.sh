@@ -95,6 +95,6 @@ if launchctl print "$AGENT" >/dev/null 2>&1; then
   launchctl kickstart -k "$AGENT"
   echo "✓ restarted $AGENT"
 else
-  echo "  $AGENT is not loaded; enable custom.services.comfyui and run 'just dr <host>'."
+  echo "  $AGENT is not loaded; enable custom.services.comfyui and run 'just deploy'."
 fi
 exit "$failed"
