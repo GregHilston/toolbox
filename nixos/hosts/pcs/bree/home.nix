@@ -163,12 +163,13 @@ in {
       };
     };
 
-    # Starts before KWin; wait for its socket.
+    # Starts before KWin; a relogin gets wayland-1.
     startup.startupScript.theme.text = ''
       ok=0
       for _ in $(seq 20); do
         sleep 3
-        [ -S "$XDG_RUNTIME_DIR/''${WAYLAND_DISPLAY:-wayland-0}" ] || continue
+        export "$(systemctl --user show-environment | grep '^WAYLAND_DISPLAY=' || echo WAYLAND_DISPLAY=)"
+        [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ] || continue
         plasma-apply-lookandfeel -a ${rice.laf} \
           && plasma-apply-colorscheme ${config.custom.kdeColorScheme} \
           && ${pkgs.kdePackages.plasma-workspace}/libexec/plasma-changeicons ${rice.icons} \
