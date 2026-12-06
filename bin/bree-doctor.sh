@@ -105,10 +105,17 @@ if systemctl is-active --quiet llama-cpp; then
   else
     add N/A "llama-cpp api key" "unit takes no key yet (#202)"
   fi
-elif gamemoded -s 2>&1 | grep -qx 'gamemode is active'; then
-  add N/A "llama-cpp" "stopped for a running game (gamemode)"
+elif systemctl is-failed --quiet llama-cpp; then
+  add FAIL "llama-cpp" "failed" "journalctl -u llama-cpp -e; llm on"
+elif [ -e /var/lib/llm/hold ]; then
+  add N/A "llama-cpp" "held off (llm off) until the next 20:00"
 else
-  add FAIL "llama-cpp" "$(systemctl is-active llama-cpp || true)" "systemctl start llama-cpp; journalctl -u llama-cpp -e"
+  add N/A "llama-cpp" "stopped; llm-auto starts it hourly outside 20:00-23:00 (journalctl -u llm-auto | grep llm:)"
+fi
+if systemctl is-active --quiet llm-auto.timer && systemctl is-active --quiet llm-evening.timer; then
+  add PASS "llm timers" "llm-auto and llm-evening active"
+else
+  add FAIL "llm timers" "llm-auto or llm-evening inactive" "systemctl list-timers 'llm-*'"
 fi
 
 # --- gamemode ---------------------------------------------------------------
@@ -183,9 +190,9 @@ PY
     if [ -n "$code" ] && [ "$code" != 000 ]; then
       add PASS "handy llm endpoint" "$base answers ($code)"
     elif ! systemctl is-active --quiet llama-cpp; then
-      add N/A "handy llm endpoint" "llama-cpp stopped (gamemode?); Handy types raw text"
+      add N/A "handy llm endpoint" "llama-cpp stopped (llm off or evening); Handy types raw text"
     else
-      add FAIL "handy llm endpoint" "$base unreachable" "systemctl start llama-cpp, or fix Handy's base URL"
+      add FAIL "handy llm endpoint" "$base unreachable" "llm on, or fix Handy's base URL"
     fi
   fi
 fi
