@@ -163,10 +163,12 @@ in {
       };
     };
 
-    # Runs before KWin accepts clients; retry, don't crash.
+    # Starts before KWin; wait for its socket.
     startup.startupScript.theme.text = ''
-      for _ in 1 2 3 4 5 6 7 8 9 10; do
+      ok=0
+      for _ in $(seq 20); do
         sleep 3
+        [ -S "$XDG_RUNTIME_DIR/''${WAYLAND_DISPLAY:-wayland-0}" ] || continue
         plasma-apply-lookandfeel -a ${rice.laf} \
           && plasma-apply-colorscheme ${config.custom.kdeColorScheme} \
           && ${pkgs.kdePackages.plasma-workspace}/libexec/plasma-changeicons ${rice.icons} \
@@ -185,9 +187,9 @@ in {
           && busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell \
             evaluateScript s "$(cat ${layout})" \
           && systemctl --user restart plasma-plasmashell \
-          && exit 0
+          && { ok=1; break; }
       done
-      exit 1
+      [ $ok -eq 1 ]
     '';
 
     kwin.virtualDesktops = {
