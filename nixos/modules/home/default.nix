@@ -21,6 +21,7 @@ in {
       ./workstation.nix
     ]
     ++ lib.optionals enableGui [
+      ./handy.nix
       ../programs/gui
     ];
 

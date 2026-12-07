@@ -32,6 +32,9 @@
 in {
   imports = [./kde-colors.nix ./hyprland-home.nix];
 
+  # llama-server owns the VRAM.
+  services.handy.accelerator = "cpu";
+
   home.packages = with pkgs; [
     (
       if rice.folders == null
