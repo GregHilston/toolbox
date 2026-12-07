@@ -191,7 +191,8 @@ that runs shell commands, asking first) and Option+Caps Lock into F20 (Write Mod
 seeded activation mode is "automatic", and it covers all three keys: a tap toggles
 hands-free recording, a hold is push-to-talk. A hands-free Command or Write capture ends on
 the same chord; a plain Caps Lock tap switches it to dictation instead. Escape cancels.
-Linux hosts dictate with Handy.
+Linux hosts dictate with Handy; `modules/home/handy.nix` pins its settings (overlay, model,
+F18, gateway cleanup, autostart off) on each activation and restarts it on change.
 Caps Lock sends F18 for as long as it is held: Karabiner-Elements does that on macOS
 (`dot/karabiner/`), `services.keyd` on NixOS GUI hosts. Escape keeps its own key.
 A new terminal on a Mac with FluidVoice prints a one-line key reminder beside zellij's
