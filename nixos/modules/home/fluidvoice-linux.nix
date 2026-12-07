@@ -24,9 +24,11 @@
     set -eu
     export PATH=${lib.makeBinPath [pkgs.jq pkgs.coreutils]}:$PATH
     store=${lib.escapeShellArg store}
-    # Its self-written entry execs the raw AppImage.
+    # App-written entries exec the raw AppImage.
     rm -f "$HOME/.local/share/applications/com.altic.fluidvoice.linux.desktop" \
       "$HOME/.config/autostart/FluidVoice.desktop"
+    # Handy's autostart would grab F18 too.
+    rm -f "$HOME/.config/autostart/Handy.desktop"
     # The app creates it on first run.
     [ -f "$store" ] || exit 0
     new=$(mktemp "$store.XXXXXX")

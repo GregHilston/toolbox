@@ -12,7 +12,7 @@
 in
   appimageTools.wrapType2 {
     inherit pname version src;
-    # The app's own entry is named after its app id.
+    # Matches the app id KDE expects.
     extraInstallCommands = ''
       install -Dm444 ${contents}/FluidVoice.desktop $out/share/applications/com.altic.fluidvoice.linux.desktop
       substituteInPlace $out/share/applications/com.altic.fluidvoice.linux.desktop --replace-fail "Exec=fluidvoice" "Exec=$out/bin/${pname}"
