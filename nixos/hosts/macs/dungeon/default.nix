@@ -579,6 +579,27 @@ in {
     };
   };
 
+  # Weekly forget --prune of bree's append-only backup repo, the only deleter.
+  # Runbook: home-lab/docs/bree-backup.md.
+  launchd.user.agents.backup-bree-prune = {
+    serviceConfig = {
+      ProgramArguments = [
+        "/bin/bash"
+        "/Users/${vars.user.name}/Git/home-lab/scripts/backup-bree-prune.sh"
+      ];
+      RunAtLoad = false;
+      StartCalendarInterval = [
+        {
+          Weekday = 0;
+          Hour = 5;
+          Minute = 30;
+        }
+      ];
+      StandardOutPath = "/Users/${vars.user.name}/Library/Logs/backup-bree-prune.log";
+      StandardErrorPath = "/Users/${vars.user.name}/Library/Logs/backup-bree-prune.log";
+    };
+  };
+
   # Files stuck in paperless's inbox -> node_exporter textfile; Grafana alerts.
   # Runbook: home-lab/docs/runbooks/paperless-inbox-stuck.md.
   launchd.user.agents.paperless-inbox-check = {

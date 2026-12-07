@@ -17,12 +17,19 @@
     ./secure-boot.nix
     ./upkeep.nix
     ../../../modules/common
+    ../../../modules/common/backup-home.nix
     ../../../modules/finance.nix
   ];
 
   networking.hostName = "bree";
 
   custom.desktop.enable = true;
+
+  # rest-server lives in home-lab, on dungeon.
+  custom.backup.home = {
+    enable = true;
+    repository = "rest:http://${vars.networking.hosts.dungeon.tailscale}:8500/bree/";
+  };
 
   boot.loader = {
     systemd-boot = {
