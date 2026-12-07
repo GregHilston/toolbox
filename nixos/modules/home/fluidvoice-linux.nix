@@ -13,6 +13,7 @@
   pins = {
     active_model_id = "fluid-speech-mini";
     launch_at_login = false;
+    onboarding_completed = true;
     ai_enhancement_enabled = true;
     ai_enhancement_model_id = "fluid-1.1-pico";
   };
