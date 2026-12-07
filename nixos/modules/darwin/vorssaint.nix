@@ -27,7 +27,7 @@
 # the AppFeature raw values (Sources/Vorssaint/Core/FeatureCatalog.swift).
 #
 # So the keys could go straight into `system.defaults.CustomUserPreferences` and
-# be rewritten on every `just dr`. They deliberately are not, for two reasons:
+# be rewritten on every `just deploy`. They deliberately are not, for two reasons:
 #
 #   * The app owns this state at runtime. Every toggle in the Features hub, and
 #     every preset button, writes these same keys. Enforcing them on activation
@@ -46,7 +46,7 @@
 #
 #   osascript -e 'quit app "Vorssaint"'
 #   defaults delete com.vorssaint.utils hasOnboarded
-#   just dr <host>
+#   just deploy
 #
 # Kickstarting the agent instead just opens the wizard, which re-locks the seed.
 #
@@ -68,13 +68,13 @@
 # option from there is bad. Seeding blind is wrong on its own terms: the
 # update-tour markers below are read out of the app bundle, so there is
 # nothing to read. Waiting and retrying — what this did — leaves a window
-# between `just dr` finishing and the retry in which the app is installed,
+# between `just deploy` finishing and the retry in which the app is installed,
 # unconfigured, and one click away in Spotlight. Whoever opens it gets the
 # wizard, and the wizard sets `hasOnboarded` itself, so the seed is locked out
 # for good. A seed that only gets one chance must not spend it racing a human.
 #
 # postActivation has none of that: Homebrew has already run, and the person who
-# typed `just dr` is still watching it finish.
+# typed `just deploy` is still watching it finish.
 #
 # The root objection to postActivation is real but solved upstream — activation
 # runs as root and `defaults` resolves its domain from the effective user, so
@@ -397,7 +397,7 @@
       done
     fi
 
-    # So a fresh `just dr` ends with the app running and configured, rather than
+    # So a fresh `just deploy` ends with the app running and configured, rather than
     # configured but not visible until the next login. Idempotent: `open` on a
     # running app just activates it, and -g/-j keep it quiet and hidden.
     exec /usr/bin/open -g -j -a "$APP"
@@ -509,7 +509,7 @@ in {
     # the wizard sets `hasOnboarded` itself and the seed never runs again.
     #
     # From here the cask is already installed and the human is still watching
-    # `just dr` finish, so there is no race left to lose.
+    # `just deploy` finish, so there is no race left to lose.
     #
     # `launchctl asuser … sudo --user=…` is nix-darwin's own idiom for this
     # (modules/system/defaults-write.nix): activation runs as root, and

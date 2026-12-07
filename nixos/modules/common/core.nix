@@ -8,7 +8,22 @@
 }: {
   imports = [./upkeep.nix];
 
-  nix.settings.experimental-features = ["nix-command" "flakes"];
+  nix.settings = {
+    experimental-features = ["nix-command" "flakes"];
+    # Skip a dead substituter fast.
+    connect-timeout = 5;
+  };
+
+  # Builds yield to interactive work.
+  nix.daemonCPUSchedPolicy = "batch";
+  systemd.services.nix-daemon.serviceConfig.OOMScoreAdjust = 250;
+
+  boot.tmp.cleanOnBoot = true;
+  networking.firewall.logRefusedConnections = false;
+
+  # Wheel-only sudo, no lecture.
+  security.sudo.execWheelOnly = true;
+  security.sudo.extraConfig = "Defaults lecture = never";
 
   # System-level: the home-manager timer broke foundation's activation.
   programs.nh = {

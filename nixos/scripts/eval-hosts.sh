@@ -1,13 +1,27 @@
 #!/usr/bin/env bash
 # Evaluate every host's system derivation; any evaluation warning fails.
+# Also runs CI's Nix format check (alejandra) first, so a pass here passes CI.
 # Usage: nixos/scripts/eval-hosts.sh [nixos|darwin]   (default: both)
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 
 kinds=${1:-"nixos darwin"}
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 failed=0
+
+# CI builds treefmt (alejandra + statix + deadnix) on linux only; alejandra is
+# the check that fails in practice and runs on darwin too.
+nix_files=$(git ls-files -- '*.nix')
+# shellcheck disable=SC2086
+if ! nix run nixpkgs#alejandra -- --check --quiet $nix_files >/dev/null 2>&1; then
+  echo "FAIL format: run 'nix fmt .' in nixos/ and commit the result"
+  # shellcheck disable=SC2086
+  nix run nixpkgs#alejandra -- --check $nix_files 2>&1 | grep -E '^Failed' | head
+  failed=1
+else
+  echo "ok   format"
+fi
 
 for kind in $kinds; do
   case $kind in

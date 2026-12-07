@@ -11,7 +11,7 @@ for every zsh, and Claude Code's Bash tool, whose snapshot resets `PATH`, gets i
 All bash scripts must use the [unofficial bash strict mode](http://redsymbol.net/articles/unofficial-bash-strict-mode/):
 
 ```bash
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 IFS=$'\n\t'
 ```
@@ -127,3 +127,9 @@ last commit.
 A script that reads many issues, PRs or timelines pages through GraphQL and checks the
 shared quota first; never loop a REST call per issue. Why, and a GraphQL paging trap:
 `docs/github-api.md`.
+
+## Host build check
+
+`host-build-check [PR]` builds a PR's head on bree over `ssh bree` (`nixos-rebuild build`,
+no sudo) and posts the result as the `build/bree` commit status. The hook
+`no-merge-unbuilt-bree.py` blocks `gh pr merge` on a PR that touches what bree's build reads (`BREE_READS` in the hook) until its head SHA has a successful one. Run it from moria or a Mac, never dungeon.

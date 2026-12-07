@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Upkeep
 
-One run produces one reviewed PR on `~/Git/toolbox`, with deploy commands. Greg merges and deploys, because `cd nixos && just dr <host>` needs his `sudo`.
+One run produces one reviewed PR on `~/Git/toolbox`, with deploy commands. Greg merges and deploys, because `cd nixos && just deploy` needs his `sudo`.
 
 Every claim in the PR comes from something you ran. A green check you didn't run goes under **Not tested**.
 

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Usage: awake.sh [on|off|status]
 # Switches moria's awake-on-ac daemon (nixos/modules/darwin/awake-on-ac.nix).
 # on: never sleep on AC, even lid closed; Sleep greys out.

@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -105,6 +106,59 @@ class TestNoDelete(unittest.TestCase):
         for command in ALLOWED:
             with self.subTest(command=command):
                 self.assertEqual(run(command), 0)
+
+    def test_script_runs(self):
+        with tempfile.TemporaryDirectory() as d:
+            bad, good, comment, shebang = (f"{d}/{n}.sh" for n in ("bad", "good", "comment", "shebang"))
+            Path(bad).write_text("echo hi\nrm -rf x\n")
+            Path(good).write_text("grep 'rm -rf' x\n")
+            Path(comment).write_text("# don't panic\nalias a=1  # don't\ndocker run --rm img\n")
+            quoted, step, flagc = (f"{d}/{n}.sh" for n in ("quoted", "step", "flagc"))
+            Path(quoted).write_text('echo "a # b"; rm -rf z\n')
+            Path(step).write_text("echo \"Step # 1\"\ngrep \"rm -rf\" f\necho x # it's fine\n")
+            Path(flagc).write_text("rm -rf z\n")
+            leak = f"{d}/leak.sh"
+            Path(leak).write_text("cat <<EOF\ndon\'t do it\nEOF\n# it\'s done\ngrep \"rm -rf\" log\n")
+            esc, ansi = f"{d}/esc.sh", f"{d}/ansi.sh"
+            Path(esc).write_text("echo a\\ #b; rm -rf z\n")
+            Path(ansi).write_text("echo $\'a\\\'b # c\'; rm -rf z\n")
+            cont = f"{d}/cont.sh"
+            Path(cont).write_text("r\\\nm -rf y\n")
+            Path(shebang).write_text("#!/bin/sh\n# do not rm\nls\n")
+            blocked = [
+                f"bash {bad}",
+                f"sh -e {bad}",
+                f"bash -o pipefail {bad}",
+                f"bash {quoted}",
+                f"bash {esc}",
+                f"bash {cont}",
+                f"bash {ansi}",
+                f"bash +x {bad}",
+                f"bash --rcfile x {bad}",
+                f"bash {flagc} -c",
+                f"source {bad}",
+                f". {bad}",
+                f"cd /tmp && bash {bad}",
+                f"cat > {d}/new.sh <<'E'\nrm -rf x\nE\nbash {d}/new.sh",
+            ]
+            allowed = [
+                f"bash {good}",
+                f"bash {d}/missing.sh",
+                f"bash -n {good}",
+                f"source {comment}",
+                f"bash {step}",
+                f"bash {leak}",
+                f"cat > {d}/f.sh <<\'E\'\n# don\'t\ngrep \"rm -rf\" f\nE\nbash {d}/f.sh",
+                f"bash {shebang}",
+                f"cat > {d}/new.sh <<'E'\nrm -rf x\nE\nls",
+                f"{bad}",
+            ]
+            for command in blocked:
+                with self.subTest(command=command):
+                    self.assertEqual(run(command), 2)
+            for command in allowed:
+                with self.subTest(command=command):
+                    self.assertEqual(run(command), 0)
 
     def test_bad_input_passes(self):
         result = subprocess.run([sys.executable, str(HOOK)], input="not json", text=True, capture_output=True)

@@ -9,6 +9,7 @@
 {
   lib,
   pkgs,
+  vars,
   ...
 }: {
   programs.zellij.enable = true;
@@ -120,7 +121,7 @@
   );
 
   home.activation.stowZellij = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    DOTFILES="$HOME/Git/toolbox/dot"
+    DOTFILES="$HOME/${vars.paths.toolbox}/dot"
     if [ -d "$DOTFILES" ]; then
       cd "$DOTFILES"
       # --no-folding: ~/.config/zellij must stay a *real* directory so

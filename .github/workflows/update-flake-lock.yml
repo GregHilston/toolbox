@@ -22,16 +22,46 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v23
 
+      # nixos-unstable release 3+ days old
+      - name: Pin nixpkgs to a 3-day-old release
+        id: pin
+        working-directory: nixos
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          url=$(python3 scripts/delayed-rev.py --days 3)
+          if [ -n "$url" ]; then
+            name=${url#*/unstable/}
+            name=${name%%/*}
+            nix flake lock --override-input nixpkgs "$url"
+            if ! git diff --quiet flake.lock; then
+              git -c user.name='github-actions[bot]' \
+                -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                commit -m "flake.lock: pin nixpkgs to $name" flake.lock
+            fi
+            echo "release=$name" >> "$GITHUB_OUTPUT"
+          fi
+          echo "others=$(jq -r '.nodes.root.inputs | keys - ["nixpkgs"] | join(" ")' flake.lock)" >> "$GITHUB_OUTPUT"
       - name: Update flake.lock and open PR
         id: update
         uses: DeterminateSystems/update-flake-lock@v29
         with:
           path-to-flake-dir: nixos
+          inputs: ${{ steps.pin.outputs.others }}
           pr-title: "chore(flake): update flake.lock"
+          pr-body: |
+            Automated changes by the [update-flake-lock](https://github.com/DeterminateSystems/update-flake-lock) GitHub Action.
+
+            nixpkgs: ${{ steps.pin.outputs.release != '' && format('pinned to channel release `{0}`, at least 3 days old.', steps.pin.outputs.release) || 'kept at its locked release, which is newer than any 3-day-old one.' }}
+
+            ```
+            {{ env.GIT_COMMIT_MESSAGE }}
+            ```
+
+            GitHub does not run workflows on PRs opened by an Action; the checks run from the scheduled run and report below.
           pr-labels: |
             dependencies
             automated
-
   # The PR this workflow opens is created with the default GITHUB_TOKEN, and GitHub
   # deliberately does not start workflow runs for events raised by that token (it is
   # how they stop bots recursing). So `validate.yml`/`fmt.yml`, which trigger on
@@ -56,7 +86,7 @@ jobs:
           ref: update_flake_lock_action
 
       - name: Install Nix
-        uses: cachix/install-nix-action@v31
+        uses: cachix/install-nix-action@v32
         with:
           nix_path: nixpkgs=channel:nixos-unstable
           extra_nix_config: |
@@ -99,7 +129,7 @@ jobs:
   #
   # ~6.6 GB of closure, mostly substituted. Expensive for a per-PR check, entirely
   # affordable once a week — and it is the only check here that answers the question
-  # `just dr` actually asks.
+  # `just deploy` actually asks.
   build-darwin:
     name: Build a Darwin host for real
     needs: update-lock
@@ -120,7 +150,7 @@ jobs:
           ref: update_flake_lock_action
 
       - name: Install Nix
-        uses: cachix/install-nix-action@v31
+        uses: cachix/install-nix-action@v32
         with:
           nix_path: nixpkgs=channel:nixos-unstable
           extra_nix_config: |

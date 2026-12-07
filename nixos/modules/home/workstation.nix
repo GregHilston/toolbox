@@ -58,8 +58,8 @@ in {
   # uv: automatically on NixOS (see ./default.nix), manually on Darwin via
   # ~/Git/toolbox/bin/setup-searxngr.sh.
   home.activation.stow-searxngr = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    if [ -d "$HOME/Git/toolbox/dot/searxngr-config" ]; then
-      ${pkgs.stow}/bin/stow -d "$HOME/Git/toolbox/dot" -t "$HOME" searxngr-config 2>/dev/null || true
+    if [ -d "$HOME/${vars.paths.toolbox}/dot/searxngr-config" ]; then
+      ${pkgs.stow}/bin/stow -d "$HOME/${vars.paths.toolbox}/dot" -t "$HOME" searxngr-config 2>/dev/null || true
     fi
   '';
 

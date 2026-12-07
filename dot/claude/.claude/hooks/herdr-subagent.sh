@@ -44,7 +44,7 @@ stop)
   [ -n "$id" ] || exit 0
   pane=$(cat "$dir/$id" 2>/dev/null) || exit 0
   name=$(cat "$dir/$id.name" 2>/dev/null)
-  "$h" pane report-agent "$pane" --source user:subagent --agent "${name:-$type}" --state idle --message done
+  "$h" pane report-agent "$pane" --source user:subagent --agent "${name:-$type}" --state idle --message "done"
   printf '%s' "$$" >"$dir/$id.stop"
   sleep "${HERDR_SUBAGENT_LINGER:-10}"
   [ "$(cat "$dir/$id.stop" 2>/dev/null)" = "$$" ] || exit 0

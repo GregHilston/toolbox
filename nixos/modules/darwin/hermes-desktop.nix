@@ -81,7 +81,7 @@ in {
     # Cask, not the best-effort nix flake.
     homebrew.casks = ["hermes-desktop"];
 
-    # Never fatal to `just dr`.
+    # Never fatal to `just deploy`.
     system.activationScripts.postActivation.text = lib.mkAfter ''
       /usr/bin/sudo --user=${user} -- ${register} || true
     '';

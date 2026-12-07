@@ -14,6 +14,15 @@ in {
     ../../modules/stylix
   ];
 
+  nix.settings = {
+    # llm-agents.nix builds (claude-code).
+    extra-substituters = ["https://cache.numtide.com"];
+    extra-trusted-public-keys = ["niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="];
+  };
+
+  # nix-index's hook replaces this one.
+  programs.command-not-found.enable = false;
+
   # Without `flake`, nixos-upgrade rebuilds from channels.
   system.autoUpgrade = {
     enable = true;
@@ -38,6 +47,13 @@ in {
   # authorizedKeys, no `Match host`, no AllowUsers/DenyUsers) while it makes
   # sshd reverse-resolve every connecting client — through, on mines, the same
   # VMware NAT DNS proxy this repo already works around elsewhere.
+
+  # Headless hosts skip the NixOS manual build.
+  documentation.nixos.enable = lib.mkDefault config.custom.desktop.enable;
+
+  # Idle IO would stall desktop builds.
+  nix.daemonIOSchedClass = lib.mkIf (!config.custom.desktop.enable) "idle";
+  nix.daemonIOSchedPriority = lib.mkIf (!config.custom.desktop.enable) 7;
 
   # Allows using nix-ld to run dynamically linked ELF binaries
   # from Nix store without needing to build a fully static binary.

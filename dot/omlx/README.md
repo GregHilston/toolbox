@@ -66,7 +66,7 @@ tuned to leave room for model weights + inference on each machine's unified memo
 | dungeon | M3 Pro   | 36GB  | `8GB`       | Shared server for remote clients; conservative for 36GB |
 
 To change a host's size, edit `cacheSize` in `hosts/macs/<host>/default.nix` and
-`just dr <host>`.
+`just deploy`.
 
 ## Key base settings
 

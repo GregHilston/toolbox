@@ -11,10 +11,10 @@ The following steps must be completed manually after the initial `nix-darwin` ac
 
 ```bash
 mv ~/.zshrc ~/.zshrc.pre-stow
-cd ~/Git/toolbox/nixos && just dr <host>
+cd ~/Git/toolbox/nixos && just deploy
 ```
 
-Use `just dr <host>` rather than a bare `darwin-rebuild switch` — the recipe also saves and
+Use `just deploy` rather than a bare `darwin-rebuild switch` — the recipe also saves and
 restores the AeroSpace window layout around the rebuild, which a raw `darwin-rebuild`
 skips. It does need to run from `nixos/`, where the justfile lives; the equivalent from
 anywhere is `sudo darwin-rebuild switch --flake ~/Git/toolbox/nixos#<host>` (without the
@@ -92,7 +92,7 @@ just secrets
 scp ghilston@moria.local:~/Git/toolbox/dot/omlx/.omlx/settings.json ~/Git/toolbox/dot/omlx/.omlx/settings.json
 ```
 
-Then redeploy (`just dr <host>`) so the jq merge in the activation script succeeds.
+Then redeploy (`just deploy`) so the jq merge in the activation script succeeds.
 
 ## 7. Pi Models (hosts with pi)
 

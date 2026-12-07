@@ -1,5 +1,4 @@
 {
-  config,
   inputs,
   vars,
   lib,
@@ -25,7 +24,7 @@
   # Otari is Mozilla's: only the work laptop has the key.
   environment.systemPackages = [
     (pkgs.writeShellScriptBin "otari-ask" ''
-      exec /Users/${vars.user.name}/Git/toolbox/bin/otari-ask.py "$@"
+      exec /Users/${vars.user.name}/${vars.paths.toolbox}/bin/otari-ask.py "$@"
     '')
   ];
 
@@ -36,7 +35,7 @@
   # Not power.sleep.display: nix-darwin implements it with
   # `systemsetup -setDisplaySleep`, which sets every power source at once. pmset
   # -c targets AC only, and postActivation runs after nix-darwin's power script,
-  # so this wins on every `just dr citadel`.
+  # so this wins on every `just deploy`.
   system.activationScripts.postActivation.text = ''
     pmset -c displaysleep 0 || echo "WARNING: citadel pmset displaysleep failed; continuing."
   '';
@@ -322,7 +321,7 @@
     # binary the keychain item is scoped to, and activation's PATH is stripped.
     #
     # One-shot, because `quick update` self-updates from the prod bucket. To
-    # reinstall, delete ~/.local/bin/quick and re-run `just dr citadel`.
+    # reinstall, delete ~/.local/bin/quick and re-run `just deploy`.
     #
     # The CLI itself still needs `gcloud auth login` (gcloud-cli is in the
     # casks above) — it shells out to gcloud for every command.

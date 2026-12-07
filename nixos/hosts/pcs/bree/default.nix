@@ -10,7 +10,9 @@
     inputs.disko.nixosModules.disko
     ./disko.nix
     ./hardware-configuration.nix
+    ./hyprland.nix
     ./llm.nix
+    ./login-theme.nix
     ./rices.nix
     ./secure-boot.nix
     ./upkeep.nix
@@ -33,6 +35,8 @@
     systemd-boot = {
       enable = true;
       editor = false;
+      # Two memory-corruption signs on 2026-12-06.
+      memtest86.enable = true;
     };
     efi.canTouchEfiVariables = true;
   };
@@ -106,6 +110,46 @@
   };
   services.xserver.videoDrivers = ["nvidia"];
 
+  nixpkgs.overlays = [
+    # TEMPORARY: KDE 528824; delete at kwin 6.8.4.
+    (_: prev: {
+      kdePackages =
+        if prev.lib.versionOlder prev.kdePackages.kwin.version "6.8.4"
+        then
+          prev.kdePackages.overrideScope (_: kprev: {
+            kwin = kprev.kwin.overrideAttrs (old: {
+              patches =
+                (old.patches or [])
+                ++ [
+                  (prev.fetchurl {
+                    url = "https://invent.kde.org/plasma/kwin/-/commit/19404161bc367b87b794361915b85a14c034ec63.patch";
+                    hash = "sha256-ZXyQvo8gUfdCpYPkzjg4jVAuyvDkAvKwF0POs1iDb2g=";
+                  })
+                ];
+            });
+          })
+        else prev.kdePackages;
+    })
+    # TEMPORARY (2026-12-06): Discord from nixpkgs master, not nixos-unstable.
+    # Bug: Discord 1.0.171 dies at launch with "A fatal JavaScript error
+    # occurred: Cannot find module 'discord_desktop_core'" after Discord changed
+    # its updater (nixpkgs issues #587050, #597546).
+    # Fix: nixpkgs PR #596428, merged to master 2026-12-02 (commit 7bdf9f80).
+    # Remove this overlay once nixos-unstable contains that commit:
+    #   gh api repos/NixOS/nixpkgs/compare/7bdf9f80aae7d213a657a1ff4601c12a9c57a143...nixos-unstable -q .status
+    # prints "ahead" or "identical" when it does (and "behind" while it doesn't).
+    # Then delete this block, deploy, and check Discord starts on bree.
+    (_: prev: {
+      inherit
+        (import inputs.nixpkgs-llama {
+          inherit (prev.stdenv.hostPlatform) system;
+          config.allowUnfree = true;
+        })
+        discord
+        ;
+    })
+  ];
+
   # VA-API on NVIDIA needs the direct backend.
   environment.sessionVariables = {
     LIBVA_DRIVER_NAME = "nvidia";
@@ -116,10 +160,19 @@
   };
   boot.kernelParams = ["nvidia.NVreg_TemporaryFilePath=/var/tmp"];
 
-  # Logout can leave graphical-session.target up.
+  # Bound to KWin; no ordering cycle.
   systemd.user.services.sunshine = {
-    wantedBy = ["plasma-workspace.target"];
-    partOf = ["plasma-workspace.target"];
+    wantedBy = ["plasma-workspace-wayland.target"];
+    partOf = ["plasma-workspace-wayland.target"];
+    # Relogin starts it before KWin is up.
+    serviceConfig.ExecStartPre = pkgs.writeShellScript "wait-for-kwin" ''
+      for _ in {1..60}; do
+        d=$(${pkgs.systemd}/bin/systemctl --user show-environment | ${pkgs.gnused}/bin/sed -n 's/^WAYLAND_DISPLAY=//p')
+        [ -n "$d" ] && [ -S "$XDG_RUNTIME_DIR/$d" ] && exit 0
+        ${pkgs.coreutils}/bin/sleep 1
+      done
+      exit 1
+    '';
   };
 
   programs = {
@@ -129,6 +182,7 @@
       extest.enable = true;
       extraCompatPackages = [pkgs.proton-ge-bin];
       gamescopeSession.enable = true;
+      package = pkgs.steam.override {extraEnv.MANGOHUD = true;};
     };
     gamemode.enable = true;
     gamescope.enable = true;
@@ -137,7 +191,13 @@
   };
 
   services = {
+    scx-loader = {
+      enable = true;
+      config.default_sched = "scx_lavd";
+    };
     openssh.enable = true;
+    # Resolve .local names, e.g. steamdeck.local.
+    avahi.nssmdns4 = true;
 
     sunshine = {
       enable = true;
@@ -148,6 +208,8 @@
       settings = {
         capture = "kwin";
         encoder = "nvenc";
+        # Unset, kwingrab takes an arbitrary monitor.
+        output_name = "DP-1";
       };
     };
 
@@ -156,8 +218,6 @@
       enable = true;
       user = vars.user.name;
     };
-    # Logout re-enters Plasma, so Sunshine returns for Moonlight.
-    displayManager.sddm.settings.Autologin.Relogin = true;
 
     lact.enable = true;
     tailscale.enable = true;
@@ -212,6 +272,13 @@
     mangohud
     streamcontroller
     kdotool
+    nvtop
+    nix-tree
+    duf
+    gping
+    trippy # raw sockets: run `sudo trip`
+    localsend # LAN enp4s0 is trusted, so no port rule
+    kdePackages.qtstyleplugin-kvantum
     qpwgraph
     pavucontrol
     gpu-screen-recorder-gtk

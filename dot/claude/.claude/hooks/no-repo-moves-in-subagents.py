@@ -12,9 +12,13 @@ tests/test_no_repo_moves_in_subagents.py.
 
 import json
 import os
+import re
 import shlex
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from script_scan import HEREDOC, heredoc_script_refusal, script_refusal  # noqa: E402
 
 HOME = Path(os.path.expanduser("~"))
 PROTECTED = [HOME / "Git" / name for name in ("gridkeep", "loser-picks", "dradis", "auto-factory")]
@@ -26,6 +30,8 @@ STASH_READS = {"list", "show"}
 WRAPPERS = {"sudo", "env", "command", "builtin", "exec", "nohup", "time", "timeout", "nice", "rtk"}
 SHELLS = {"bash", "sh", "zsh", "dash"}
 GIT_VALUE_FLAGS = {"-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
+LOOSE_MOVE = re.compile(r"\bgit\b.*?\b(" + "|".join(sorted(MOVES)) + r")\b")
+LOOSE_REPO = re.compile(r"\b(?:" + "|".join(p.name for p in PROTECTED) + r")\b")
 SEPARATORS = set(";&|()\n")
 
 
@@ -72,12 +78,18 @@ def _simple(words, cwd):
     if name in SHELLS | {"eval"}:
         for i, arg in enumerate(args):
             if name == "eval" or (arg.startswith("-") and "c" in arg and not arg.startswith("--")):
-                return refusal(" ".join(args[i + (name != "eval") :]), cwd)
-    return None
+                found = refusal(" ".join(args[i + (name != "eval") :]), cwd)
+                if found:
+                    return found
+    return script_refusal(words[0], args, lambda text: refusal(text, cwd), cwd)
 
 
 def refusal(command, cwd):
     """The moving git subcommand `command` runs in a protected repo, or None."""
+    found = heredoc_script_refusal(command, lambda body: refusal(body, cwd))
+    if found:
+        return found
+    command = HEREDOC.sub("\\n", command)
     lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()\n")
     lexer.commenters = ""
     lexer.whitespace = " \t\r"
@@ -85,7 +97,9 @@ def refusal(command, cwd):
     try:
         tokens = list(lexer)
     except ValueError:
-        return None
+        # Unparsable: fail closed on a move word.
+        found = LOOSE_MOVE.search(command)
+        return found.group(1) if found and (protected(cwd) or LOOSE_REPO.search(command)) else None
     words = []
     for token in [*tokens, ";"]:
         if token and set(token) <= SEPARATORS:

@@ -14,7 +14,7 @@
   # moria's factory paths resolve on foundation.
   systemd.tmpfiles.rules = [
     "d /Users 0755 root root -"
-    "L+ /Users/ghilston - - - - /home/ghilston"
+    "L+ /Users/${vars.user.name} - - - - /home/${vars.user.name}"
   ];
 
   # The Pixel's keys: Herdr app, then Termux.

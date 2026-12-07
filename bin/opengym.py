@@ -59,7 +59,7 @@ def token() -> str:
     tok = TOKEN.read_text().strip()
     status, me = call("GET", "/api/me", tok)
     if status == 401:
-        sys.exit(f"opengym: token rejected (expired or signed out); pair again with `opengym.py pair <CODE>`")
+        sys.exit("opengym: token rejected (expired or signed out); pair again with `opengym.py pair <CODE>`")
     if me.get("token"):
         save_token(me["token"])
         tok = me["token"]

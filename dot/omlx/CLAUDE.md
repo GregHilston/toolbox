@@ -184,7 +184,7 @@ oMLX treats symlinked model names as separate models, allowing `model_settings.j
    ```
 
 4. **Deploy and test**:
-   - Run `just dr <host>` to apply nix changes (creates symlink)
+   - Run `just deploy` to apply nix changes (creates symlink)
    - Verify: `ls -la ~/Git/toolbox/dot/omlx/.omlx/models/ | grep variant-name`
    - Verify pi sees it: `pi --list-models | grep variant-name`
 

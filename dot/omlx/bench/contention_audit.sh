@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Audit a benchmark window for foreign traffic on the shared oMLX server.
 #
 # Why this exists: roger's digest job once hammered gpt-oss-120b on the same
