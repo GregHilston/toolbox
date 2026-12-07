@@ -765,6 +765,8 @@ in {
     # oMLX 0.7.0's balanced tier left 19.8 GB for a 20 GB model;
     # 27 GB is Apple's GPU cap, what 0.7.0rc1 allowed.
     memoryCeilingGB = 27;
+    # Hands the model's RAM back to Frigate between bursts.
+    idleTimeoutSeconds = 600;
     # Only lightModel: a heavy model would not fit beside Docker and Frigate.
   };
 

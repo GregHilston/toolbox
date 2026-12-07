@@ -109,6 +109,9 @@ request. It only goes idle because nothing polls it anymore: the gateway's healt
 GETs `/health` (home-lab `docs/llm-gateway.md`), and the risk-classify hook is off. A client
 that sends a completion every few minutes would keep it loaded again.
 
+**dungeon unloads idle models after 10 min** (`idleTimeoutSeconds = 600`), handing RAM back
+to Frigate and Docker. The next request pays the cold load (~8-13 s on moria's A3B).
+
 **`chunked_prefill` is on everywhere.** Without it, a short request waited out a
 65k-token prefill in full: 85 s on moria (2026-10-03). Upstream measured 9.9 s → 2.4 s
 worst time to first token with it on (jundot/omlx#4226); not yet re-measured here. The

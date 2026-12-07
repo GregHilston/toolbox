@@ -2,7 +2,8 @@
 # Tuning history and sources: Greg's note qwen4-llama-cpp-tuning-bree.
 #
 # Off 20:00-23:00 so Sunshine's NVENC gets VRAM; see nixos/CLAUDE.md.
-# By hand, no password: `llm on|off|status` (API at http://127.0.0.1:8080/v1).
+# By hand, no password: `llm on|off|status`. The API at http://127.0.0.1:8080/v1
+# needs the bearer key in /etc/llama-cpp-api-key.
 {
   config,
   inputs,
@@ -16,6 +17,8 @@
     inherit (pkgs.stdenv.hostPlatform) system;
     config.allowUnfree = true;
   };
+  # Root-only, not in git.
+  keyFile = "/etc/llama-cpp-api-key";
   hold = "/var/lib/llm/hold";
 
   llm = pkgs.writeShellApplication {
@@ -96,6 +99,8 @@ in {
     settings = {
       # LAN trusted; tailnet gets 8080 (below).
       host = "0.0.0.0";
+      # /health stays unauthenticated.
+      api-key-file = "/run/credentials/llama-cpp.service/api-key";
       # Fetched by hand: disk lacks room for hf-repo.
       model = "/var/lib/llama-models/qwen4/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf";
       alias = "qwen4-35b-a3b";
@@ -144,7 +149,10 @@ in {
   systemd.services.llama-cpp = {
     # The timer starts it, not boot.
     wantedBy = lib.mkForce [];
-    unitConfig.ConditionPathExists = config.services.llama-cpp.settings.model;
+    # DynamicUser can't read root files.
+    serviceConfig.LoadCredential = "api-key:${keyFile}";
+    # Skip, don't crash-loop, without either.
+    unitConfig.ConditionPathExists = [config.services.llama-cpp.settings.model keyFile];
   };
 
   # The hold is a file; `llm auto` expires it.
