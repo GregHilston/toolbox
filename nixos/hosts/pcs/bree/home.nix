@@ -248,6 +248,12 @@ in {
         // perDesktop (n: lib.nameValuePair "Window to Desktop ${toString n}" "Meta+Shift+${toString n}");
     };
 
+    # Keyd sends Shift+Caps Lock as Shift+F18.
+    shortcuts."com.altic.fluidvoice.linux" = {
+      dictate = "F18";
+      dictate-ai = "Shift+F18";
+    };
+
     hotkeys.commands.vicinae = {
       name = "Vicinae";
       key = "Meta+Shift+Space";

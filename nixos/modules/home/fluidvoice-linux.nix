@@ -68,11 +68,5 @@ in {
     home.activation.pinFluidvoiceLinuxSettings = lib.hm.dag.entryAfter ["writeBoundary"] ''
       run ${pinScript} || echo "WARNING: FluidVoice settings pin failed." >&2
     '';
-
-    # Keyd sends Caps Lock as F18, so Shift+Caps Lock is Shift+F18.
-    programs.plasma.shortcuts."com.altic.fluidvoice.linux" = {
-      dictate = "F18";
-      dictate-ai = "Shift+F18";
-    };
   };
 }
