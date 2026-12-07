@@ -5,6 +5,7 @@
 # lowest layer that's still correct — anything that also belongs on the Macs
 # goes in ./workstation.nix, not here.
 {
+  config,
   inputs,
   osConfig,
   pkgs,
@@ -22,6 +23,7 @@ in {
     ]
     ++ lib.optionals enableGui [
       ./handy.nix
+      ./fluidvoice-linux.nix
       ../programs/gui
     ];
 
@@ -97,7 +99,7 @@ in {
   # it to the session so it stops on logout instead of lingering.
   #
   # Untested on Linux, like the keyd half — see ../common/keyd.nix's note.
-  systemd.user.services.handy = lib.mkIf enableGui {
+  systemd.user.services.handy = lib.mkIf (enableGui && config.services.handy.enable) {
     Unit = {
       Description = "Handy — local speech-to-text, push-to-talk on F18";
       After = ["graphical-session.target"];

@@ -32,6 +32,10 @@
 in {
   imports = [./kde-colors.nix ./hyprland-home.nix];
 
+  # F18 is FluidVoice's here.
+  services.handy.enable = false;
+  services.fluidvoice-linux.enable = true;
+
   # llama-server owns the VRAM.
   services.handy.accelerator = "cpu";
 
