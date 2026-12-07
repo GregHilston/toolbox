@@ -22,6 +22,8 @@
     set -eu
     export PATH=${lib.makeBinPath [pkgs.jq pkgs.coreutils]}:$PATH
     store=${lib.escapeShellArg store}
+    # Its self-written entry execs the raw AppImage.
+    rm -f "$HOME/.local/share/applications/com.altic.fluidvoice.linux.desktop"
     # The app creates it on first run.
     [ -f "$store" ] || exit 0
     new=$(mktemp "$store.XXXXXX")
@@ -46,8 +48,9 @@ in {
       };
       Service = {
         ExecStart = "${package}/bin/fluidvoice-linux";
-        Restart = "on-failure";
-        RestartSec = 5;
+        # It exits to restart itself after onboarding.
+        Restart = "always";
+        RestartSec = 2;
       };
       Install.WantedBy = ["graphical-session.target"];
     };
