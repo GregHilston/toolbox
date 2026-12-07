@@ -15,32 +15,22 @@ tests/test_no_build_on_dungeon.py.
 
 import json
 import re
-import shlex
 import socket
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from shell_words import SHELLS, WRAPPERS, name_of as _name, split_commands  # noqa: E402
 
 HOST = "dungeon"
 SELF = {HOST, "localhost", "127.0.0.1"}
 BUILDERS = {"nix-build", "nix-shell", "nom", "nh", "nixos-rebuild", "darwin-rebuild"}
 NIX_BUILDS = {"build", "develop"}
-JUST_RECIPES = {"validate", "diff", "test", "ft", "dt", "fr", "dr", "fu"}
-WRAPPERS = {
-    "sudo", "env", "command", "builtin", "exec", "nohup", "time", "timeout", "nice",
-    "caffeinate", "xargs", "watch",
-}  # fmt: skip
-SHELLS = {"bash", "sh", "zsh", "dash", "eval"}
+JUST_RECIPES = {"validate", "diff", "test", "deploy"}
 COMMANDS = BUILDERS | WRAPPERS | SHELLS | {"nix", "just", "ssh"}
-SEPARATORS = set(";&|()\n")
 JUST_VALUE_FLAGS = {"-f", "--justfile", "-d", "--working-directory"}
 SSH_VALUE_FLAGS = set("-b -c -D -E -e -F -I -i -J -L -l -m -O -o -p -Q -R -S -W -w".split())
-HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*(?:\n|$)", re.S)
-SINGLE_QUOTED = re.compile(r"'[^']*'")
-SUBSTITUTION = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
-BUILD_WORDS = re.compile(r"\b(nix (build|develop|flake check)|just (validate|diff|test))\b")
-
-
-def _name(word):
-    return word.rsplit("/", 1)[-1]
+BUILD_WORDS = re.compile(r"\b(nix (build|develop|flake check)|just (validate|diff|test|deploy))\b")
 
 
 def _simple(words):
@@ -98,30 +88,15 @@ def _simple(words):
 
 def refusal(command):
     """The build `command` would run, or None."""
-    command = HEREDOC.sub("\n", command)
-    for match in SUBSTITUTION.finditer(SINGLE_QUOTED.sub("''", command)):
-        found = refusal(match.group(1) or match.group(2) or "")
+    simple, ok = split_commands(command)
+    for words in simple:
+        found = _simple(words)
         if found:
             return found
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()\n")
-    lexer.commenters = ""
-    lexer.whitespace = " \t\r"
-    lexer.whitespace_split = True
-    try:
-        tokens = list(lexer)
-    except ValueError:
+    if not ok:
         # Unparsable: fail closed only on a build.
         found = BUILD_WORDS.search(command)
         return found.group(0) if found else None
-    words = []
-    for token in [*tokens, ";"]:
-        if token and set(token) <= SEPARATORS:
-            found = _simple(words)
-            if found:
-                return found
-            words = []
-        else:
-            words.append(token)
     return None
 
 

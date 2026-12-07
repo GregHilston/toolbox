@@ -1,23 +1,12 @@
-name: bin/ Script Lint
-
-# The nix workflows are path-filtered to nixos/**, so nothing in CI ever
-# exercised bin/ — a syntax error in a script on $PATH was invisible until it
-# was run by hand. This closes that gap.
-
+name: Script Lint
+# Runs on every change: the shebang guard scans all tracked files.
 on:
   push:
     branches: [master, main]
-    paths:
-      - "bin/**"
-      - ".github/workflows/shell.yml"
   pull_request:
-    paths:
-      - "bin/**"
-      - ".github/workflows/shell.yml"
-
 jobs:
   shell:
-    name: Syntax check (bash + python) & shellcheck
+    name: Syntax check (bash + python), shellcheck & ruff
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -37,9 +26,22 @@ jobs:
           done < <(find bin -type f -name '*.sh')
           exit "$fail"
 
-      # bin/ is roughly half Python (PEP 723 single-file scripts), and the
-      # paths: filter above fires on those too — without this the job would go
-      # green having checked nothing.
+      # NixOS has no /bin/bash, so a script with that shebang fails there
+      # with "bad interpreter".
+      - name: Portable shebangs
+        run: |
+          set -euo pipefail
+          fail=0
+          while IFS= read -r -d '' file; do
+            first=$(head -n 1 "$file")
+            if [[ $first == '#!/bin/bash' || $first == '#!/bin/bash '* ]]; then
+              echo "::error file=$file::first line is '#!/bin/bash' (no /bin/bash on NixOS); use '#!/usr/bin/env bash' and put flags in a 'set' line"
+              fail=1
+            fi
+          done < <(git ls-files -z)
+          exit "$fail"
+
+      # bin/ is roughly half Python (PEP 723 single-file scripts).
       - name: Python syntax check
         run: |
           set -euo pipefail
@@ -55,10 +57,19 @@ jobs:
       - name: Install shellcheck
         run: sudo apt-get update && sudo apt-get install -y shellcheck
 
-      # Advisory for now: these scripts predate the check, so a hard failure
-      # would block unrelated PRs. Tighten by dropping `|| true` once the
-      # existing warnings are cleared.
       - name: Shellcheck
         run: |
-          find bin -type f -name '*.sh' -print0 \
-            | xargs -0 shellcheck --severity=warning --external-sources || true
+          set -euo pipefail
+          {
+            git ls-files -z '*.sh'
+            while IFS= read -r -d '' f; do
+              [[ ${f##*/} == *.* ]] && continue
+              if head -n 1 "$f" | grep -qE '^#!(.*/)?(env )?(ba)?sh( |$)'; then
+                printf '%s\0' "$f"
+              fi
+            done < <(git ls-files -z)
+          } | sort -zu | xargs -0 shellcheck --severity=warning --external-sources
+
+      # Config in ruff.toml; F rules catch dead imports and names.
+      - name: Ruff
+        run: pipx run ruff==0.17.4 check --select F $(git ls-files '*.py')

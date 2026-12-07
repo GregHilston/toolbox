@@ -37,6 +37,7 @@
   lib,
   pkgs,
   osConfig ? null,
+  vars,
   ...
 }: {
   # zsh plugins/theme as nix packages.
@@ -51,7 +52,7 @@
   ];
 
   home.activation.stowDotfiles = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    DOTFILES="$HOME/Git/toolbox/dot"
+    DOTFILES="$HOME/${vars.paths.toolbox}/dot"
 
     # Call stow by its absolute nix path. home-manager activation runs with a
     # minimal PATH that excludes the system profile (/run/current-system/sw/bin),

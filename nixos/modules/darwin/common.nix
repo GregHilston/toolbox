@@ -129,13 +129,13 @@ in {
   # `reattach` pulls in pam_reattach, which reattaches the auth attempt to the
   # user's GUI bootstrap session. Without it pam_tid.so cannot reach the Touch ID
   # UI from inside tmux/screen and silently falls back to a typed password — and
-  # `just dr` is normally run from tmux. Harmless on headless dungeon.
+  # `just deploy` is normally run from tmux. Harmless on headless dungeon.
   security.pam.services.sudo_local = {
     touchIdAuth = true;
     reattach = true;
   };
 
-  # Let Homebrew's own sudo calls through without a password, so `just dr` asks
+  # Let Homebrew's own sudo calls through without a password, so `just deploy` asks
   # exactly once (for darwin-rebuild itself) instead of again at every cask.
   #
   # Why a sudoers rule is the ONLY thing that works here: Homebrew runs

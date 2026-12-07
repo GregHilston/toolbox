@@ -1,7 +1,7 @@
 name: pi npm Locks
 
 # Dependabot resolves peer deps more loosely than `npm ci`, so it can
-# merge a lock that only fails at `just dr`, where activation just warns.
+# merge a lock that only fails at `just deploy`, where activation just warns.
 
 on:
   push:

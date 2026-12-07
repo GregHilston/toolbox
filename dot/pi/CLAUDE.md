@@ -36,7 +36,7 @@ down, since the gateway itself runs on dungeon.
 
 Greg runs `pi` over ssh on dungeon when moria is off; the gateway is local there.
 `~/.pi/agent` on dungeon links into this directory per file, not as one symlink.
-`bin/pi-doctor.py` (nightly there, no LLM) checks that it still does; `just dr dungeon` installs it.
+`bin/pi-doctor.py` (nightly there, no LLM) checks that it still does; `just deploy` on dungeon installs it.
 
 ## Secret Management
 
@@ -963,7 +963,7 @@ standard Claude Code does, and documents this exact cross-harness mechanism
 
 Every discoverable skill's description is in the system prompt on every
 request, in both harnesses — the eight then in `skills/` measured 1,296
-tokens before the trim. Skills you invoke by name (grill-me, simple-english,
+tokens before the trim. Skills you invoke by name (grill-me,
 the review and planning ones) carry `disable-model-invocation: true`, which
 both pi (`docs/skills.md`) and Claude Code read the same way: not in the
 prompt, still reachable as `/skill:name` here and `/name` there. Keep the

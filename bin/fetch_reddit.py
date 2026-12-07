@@ -6,8 +6,9 @@ Reddit's own web UI lazy-loads (/svc/shreddit/) are not, given a browser
 User-Agent. Parsing them breaks when Reddit changes its markup;
 tests/test_fetch_reddit_live.py is the check that notices.
 
-When Reddit blocks every IP we have, read the Arctic Shift archive
-(arctic-shift.photon-reddit.com) instead; the reddit skill shows how.
+When Reddit answers 403 or 429, search() and fetch_thread() fall back to the
+Arctic Shift archive (arctic-shift.photon-reddit.com). It lags Reddit and its
+scores can be stale; "top" is sorted client-side.
 
 A module, imported by fetch-thread.py, reddit-search.py and notes-triage-fetch.py.
 """
@@ -18,10 +19,12 @@ import html
 import http.client
 import json
 import re
+import sys
 import time
 import urllib.request
 import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
 from html.parser import HTMLParser
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlparse
@@ -37,6 +40,10 @@ ATOM = "{http://www.w3.org/2005/Atom}"
 
 class RedditError(RuntimeError):
     """Reddit refused, walled or reshaped a request; the message says which."""
+
+
+class Blocked(RedditError):
+    """Reddit answered 403 or 429."""
 
 
 @dataclass
@@ -83,12 +90,12 @@ def get(path: str, form: dict | None = None) -> str:
             final, body = resp.geturl(), resp.read().decode("utf-8", "replace")
     except HTTPError as e:
         if e.code == 403:
-            raise RedditError(
+            raise Blocked(
                 f"HTTP 403 on {path}: Reddit blocked the request. The User-Agent in "
                 "fetch_reddit.py may look too old, or this IP is flagged."
             ) from e
         if e.code == 429:
-            raise RedditError(f"HTTP 429 on {path}: rate-limited. Wait a minute and slow down.") from e
+            raise Blocked(f"HTTP 429 on {path}: rate-limited. Wait a minute and slow down.") from e
         raise RedditError(f"HTTP {e.code} on {path}") from e
     except URLError as e:
         raise RedditError(f"could not reach reddit.com: {e.reason}") from e
@@ -242,12 +249,111 @@ def parse_post_rss(feed: str, subreddit: str, post_id: str) -> Post:
 
 
 # ============================================================================
+# Arctic Shift fallback
+# ============================================================================
+
+ARCTIC = "https://arctic-shift.photon-reddit.com/api"
+PERIOD_SECONDS = {"hour": 3600, "day": 86400, "week": 7 * 86400, "month": 30 * 86400, "year": 365 * 86400}
+
+
+def _arctic(path: str, **params: object) -> list:
+    url = f"{ARCTIC}{path}?{urlencode({k: v for k, v in params.items() if v != ''})}"
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": USER_AGENT}), timeout=30) as resp:
+                body = json.loads(resp.read().decode("utf-8", "replace"))
+        except (OSError, http.client.HTTPException, ValueError) as e:
+            raise RedditError(f"Arctic Shift {path} failed: {e!r}") from e
+        if attempt == 0 and "Timeout" in str(body.get("error")):
+            time.sleep(5)
+            continue
+        break
+    if body.get("data") is None:
+        raise RedditError(f"Arctic Shift {path}: {body.get('error')}")
+    return body["data"]
+
+
+def _announce_fallback() -> None:
+    print("reddit blocked; using Arctic Shift archive (data lags)", file=sys.stderr)
+
+
+def _iso(utc: float) -> str:
+    return datetime.fromtimestamp(utc, timezone.utc).isoformat()
+
+
+def _arctic_post(p: dict) -> Post:
+    return Post(
+        id=p["id"],
+        subreddit=p.get("subreddit", ""),
+        title=p.get("title", ""),
+        url=BASE + p.get("permalink", ""),
+        author=p.get("author", ""),
+        created=_iso(p["created_utc"]) if p.get("created_utc") else "",
+        score=p.get("score"),
+        comments=p.get("num_comments"),
+        body=p.get("selftext", ""),
+    )
+
+
+def _arctic_search(query: str, subreddit: str, sort: str, period: str, limit: int) -> list[Post]:
+    after = _iso(time.time() - PERIOD_SECONDS[period])[:19] if period in PERIOD_SECONDS else ""
+    posts = [_arctic_post(p) for p in _arctic("/posts/search", query=query, subreddit=subreddit, after=after, limit=100, sort="desc")]
+    key = (lambda p: p.comments or 0) if sort in ("top", "comments") else None
+    return sorted(posts, key=key, reverse=True)[:limit] if key else posts[:limit]
+
+
+def _arctic_comments(nodes: list, depth: int = 0) -> list[Comment]:
+    out: list[Comment] = []
+    for node in sorted((n for n in nodes if n.get("kind") == "t1"), key=lambda n: -(n["data"].get("score") or 0)):
+        c = node["data"]
+        out.append(
+            Comment(
+                id=c["id"],
+                parent_id=_strip(_strip(c.get("parent_id") or "", "t1_"), "t3_"),
+                author=c.get("author") or "[deleted]",
+                score=c.get("score"),
+                depth=depth,
+                created=_iso(c["created_utc"]) if c.get("created_utc") else "",
+                body=c.get("body", ""),
+            )
+        )
+        replies = c.get("replies")
+        if isinstance(replies, dict):
+            out += _arctic_comments(replies["data"]["children"], depth + 1)
+    return out
+
+
+def _arctic_thread(post_id: str, subreddit: str, limit: int) -> tuple[Post, list[Comment]]:
+    found = _arctic("/posts/ids", ids=post_id)
+    post = (
+        _arctic_post(found[0])
+        if found
+        else Post(post_id, subreddit, "", f"{BASE}/r/{subreddit}/comments/{post_id}/", body="(post text unavailable: not in Arctic Shift)")
+    )
+    time.sleep(3)
+    return post, _arctic_comments(_arctic("/comments/tree", link_id=post_id, limit=200))[:limit]
+
+
+# ============================================================================
 # High level
 # ============================================================================
 
 
 def search(query: str, subreddit: str = "", sort: str = "relevance", period: str = "all", limit: int = 25) -> list[Post]:
-    """Up to `limit` posts matching `query`, optionally within one subreddit."""
+    """Up to `limit` posts matching `query`, optionally within one subreddit.
+
+    The Arctic Shift fallback needs a subreddit and ranks the newest 100 matches.
+    """
+    try:
+        return _reddit_search(query, subreddit, sort, period, limit)
+    except Blocked:
+        if not subreddit:
+            raise  # Arctic rejects a query with no subreddit
+        _announce_fallback()
+        return _arctic_search(query, subreddit, sort, period, limit)
+
+
+def _reddit_search(query: str, subreddit: str, sort: str, period: str, limit: int) -> list[Post]:
     scope = f"/r/{subreddit}" if subreddit else ""
     path: str | None = f"/svc/shreddit{scope}/search/?" + urlencode(
         {"q": query, "type": "posts", "sort": sort, "t": period}
@@ -267,8 +373,16 @@ def fetch_thread(post_id: str, subreddit: str, limit: int = 25, comment_id: str 
     """The post and up to `limit` comments, top-voted first.
 
     With `comment_id`, that comment's chain comes first. Branches Reddit folds
-    behind "more replies" are not expanded.
+    behind "more replies" are not expanded. The Arctic Shift fallback ignores `comment_id`.
     """
+    try:
+        return _reddit_thread(post_id, subreddit, limit, comment_id)
+    except Blocked:
+        _announce_fallback()
+        return _arctic_thread(post_id, subreddit, limit)
+
+
+def _reddit_thread(post_id: str, subreddit: str, limit: int, comment_id: str) -> tuple[Post, list[Comment]]:
     # No shreddit partial serves a post by id, and RSS is tightly
     # rate-limited, so the comments must not depend on it.
     try:

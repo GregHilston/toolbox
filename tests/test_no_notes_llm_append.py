@@ -50,7 +50,7 @@ class TestNoNotesLlmAppend(unittest.TestCase):
 
     def test_single_redirect_and_unresolvable_targets_pass(self):
         self.assertEqual(run(f"echo hi > llm/{MISSING}"), 0)
-        self.assertEqual(run(f"echo hi >> llm/$NAME"), 0)
+        self.assertEqual(run("echo hi >> llm/$NAME"), 0)
         self.assertEqual(run("echo hi 2>&1"), 0)
 
     def test_bad_input_lets_the_command_through(self):

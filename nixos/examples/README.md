@@ -23,9 +23,8 @@ that proves the toolchain is on `PATH`.
 ## How it works
 
 1. `flake.nix` declares a `devShells.default` listing the exact tools/packages.
-   It uses [`flake-utils`](https://github.com/numtide/flake-utils)'
-   `eachDefaultSystem`, so the same flake works on every architecture
-   (x86_64-linux, aarch64-linux, aarch64-darwin, …) with no edits.
+   It maps over `nixpkgs.lib.systems.flakeExposed`, so the same flake works on
+   every architecture (x86_64-linux, aarch64-linux, aarch64-darwin, …) with no edits.
 2. `.envrc` contains a single line, `use flake`. When you enter the directory,
    direnv evaluates the flake and exports the dev shell into your shell —
    including editors/LSPs launched from it.
@@ -36,6 +35,8 @@ Because the direnv + nix-direnv module (`modules/programs/tui/direnv/`) is alrea
 enabled on every Nix-managed host, direnv and the caching are there out of the box.
 
 ## Try it
+
+Start a new project from one: `nix flake init -t github:GregHilston/toolbox?dir=nixos#python` (or `#typescript`).
 
 ### Python
 

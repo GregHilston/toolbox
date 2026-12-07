@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Setup NFS auto-mount for NixOS VM on macOS
 # This script configures autofs to automatically mount the VM filesystem at /vm/mines
 
@@ -14,7 +14,7 @@ VM_IP=$(ssh ghilston@mines 'hostname -I | awk "{print \$1}"' 2>/dev/null)
 if [ -z "$VM_IP" ]; then
     echo "ERROR: Could not reach VM 'mines'. Make sure:"
     echo "  1. VM is running (start it in VMware Fusion)"
-    echo "  2. You've deployed the NFS config: 'just fr mines'"
+    echo "  2. You've deployed the NFS config: 'just deploy' on mines"
     echo "  3. SSH is working: 'ssh ghilston@mines'"
     exit 1
 fi

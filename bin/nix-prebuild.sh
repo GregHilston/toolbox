@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Build a Mac's system at a pushed commit and upload it to the Attic cache.
 # Usage: nix-prebuild.sh <commit> <host>
 {

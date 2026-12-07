@@ -11,7 +11,7 @@ foundation is NixOS-on-WSL2 on Greg's Windows gaming PC (Ryzen 7 5800X, 64 GB, R
 
 ## To make it survive reboots (not yet done)
 
-1. Run Tailscale inside WSL, so foundation joins the tailnet itself and no forward is needed: add `services.tailscale.enable = true;` to foundation's `default.nix`, run `just fr foundation`, then `sudo tailscale up --hostname foundation-wsl` and approve the login. Agents then use `ssh foundation-wsl` on port 22. The Windows Tailscale node keeps the name `foundation`.
+1. Run Tailscale inside WSL, so foundation joins the tailnet itself and no forward is needed: add `services.tailscale.enable = true;` to foundation's `default.nix`, run `just deploy`, then `sudo tailscale up --hostname foundation-wsl` and approve the login. Agents then use `ssh foundation-wsl` on port 22. The Windows Tailscale node keeps the name `foundation`.
 2. Start WSL at logon and keep it alive, from PowerShell as Greg: `Register-ScheduledTask -TaskName "WSL keepalive" -Action (New-ScheduledTaskAction -Execute "wsl.exe" -Argument "-d NixOS --exec sleep infinity") -Trigger (New-ScheduledTaskTrigger -AtLogOn)`.
 3. Never sleep on AC power: `powercfg /change standby-timeout-ac 0`.
 4. The logon task needs Windows to log in at boot: enable automatic sign-in, or expect a Windows Update reboot to stop at the login screen.

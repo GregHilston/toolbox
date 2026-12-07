@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Install or upgrade ComfyUI for the launchd agent in nixos/modules/darwin/comfyui.nix.
 #
 # Clones ComfyUI at a pinned release into $COMFYUI_DIR, builds its uv venv with
@@ -95,6 +95,6 @@ if launchctl print "$AGENT" >/dev/null 2>&1; then
   launchctl kickstart -k "$AGENT"
   echo "✓ restarted $AGENT"
 else
-  echo "  $AGENT is not loaded; enable custom.services.comfyui and run 'just dr <host>'."
+  echo "  $AGENT is not loaded; enable custom.services.comfyui and run 'just deploy'."
 fi
 exit "$failed"

@@ -3,7 +3,7 @@
 
   inputs = {
     # Nixpkgs
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
     # llama.cpp only: Qwen4 needs llama.cpp >= 1.1.1 (2026-12-04), which
     # reached master before nixos-unstable. Drop once nixpkgs catches up.
     nixpkgs-llama.url = "github:nixos/nixpkgs/master";
@@ -49,6 +49,8 @@
     claude-desktop.url = "github:aaddrick/claude-desktop-debian";
     claude-desktop.inputs.nixpkgs.follows = "nixpkgs";
 
+    # Claude Code for NixOS. No nixpkgs follows: keeps numtide cache hits.
+    llm-agents.url = "github:numtide/llm-agents.nix";
     # Hermes Desktop: no Linux release, only this flake.
     hermes-agent.url = "github:NousResearch/hermes-agent";
 
@@ -72,6 +74,7 @@
         ./flake-modules/hosts.nix
         ./flake-modules/treefmt.nix
         ./flake-modules/dev.nix
+        ./flake-modules/templates.nix
       ];
     };
 }

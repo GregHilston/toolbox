@@ -6,7 +6,8 @@ stray `rm -rf /dev/null` with the sandbox off and only root ownership stopped it
 
 Reads the command the way a shell splits it, so a quoted "rm -rf" in a grep or a
 commit message passes and `bash -c 'rm x'` doesn't. Code that deletes without a
-command (Python's os.remove) is the sandbox's job, not this hook's. Exit 2 blocks
+command (Python's os.remove) is the sandbox's job, not this hook's. A shell run on
+a script file is judged by the file's contents (script_scan.py). Exit 2 blocks
 the call and sends stderr to the model. See tests/test_no_delete.py.
 """
 
@@ -14,6 +15,10 @@ import json
 import re
 import shlex
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from script_scan import HEREDOC, heredoc_script_refusal, script_refusal  # noqa: E402
 
 DELETERS = {"rm", "rmdir", "unlink", "shred", "srm", "trash", "dd", "worktree_gc.sh"}
 # Run the command named in their arguments.
@@ -24,7 +29,6 @@ WRAPPERS = {
 SHELLS = {"bash", "sh", "zsh", "dash", "fish", "eval"}
 SEPARATORS = {";", "&", "&&", "|", "||", "|&", "(", ")", ";;", "\n"}
 GIT_VALUE_FLAGS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
-HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*(?:\n|$)", re.S)
 QUOTED_HEREDOC = re.compile(r"<<-?\s*(['\"])(\w+)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*(?:\n|$)", re.S)
 SINGLE_QUOTED = re.compile(r"'[^']*'")
 SUBSTITUTION = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
@@ -98,11 +102,14 @@ def _simple_command(words, piped_text=""):
             remote = (refusal(" ".join(args[k:])) for k in range(1, len(args)))
             return next(filter(None, remote), None)
         return None
-    return _refusal_in_args(name, args, piped_text)
+    return _refusal_in_args(name, args, piped_text) or script_refusal(words[i], args, refusal)
 
 
 def refusal(command):
     """The deletion `command` would run, or None."""
+    found = heredoc_script_refusal(command, refusal)
+    if found:
+        return found
     # Quoted heredocs and single quotes don't substitute.
     live = SINGLE_QUOTED.sub("''", QUOTED_HEREDOC.sub("\n", command))
     for match in SUBSTITUTION.finditer(live):

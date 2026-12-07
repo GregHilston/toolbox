@@ -1,4 +1,7 @@
-_: {
+_: let
+  # Relative to the home dir; each site joins its own prefix.
+  toolbox = "Git/toolbox";
+in {
   user = {
     # The *local* account name on the machine being built. citadel (work)
     # overrides this to "greghilston". Note this is deliberately not the same
@@ -24,7 +27,9 @@ _: {
   };
 
   paths = {
-    nixosFlake = "$HOME/Git/toolbox/nixos";
+    inherit toolbox;
+    homeLab = "Git/home-lab";
+    nixosFlake = "$HOME/${toolbox}/nixos";
   };
 
   system = {
@@ -95,6 +100,12 @@ _: {
         # NixOS on the gaming PC; Avahi publishes bree.local.
         lan = "bree.local";
         user = "ghilston";
+      };
+      steamdeck = {
+        # SteamOS publishes steamdeck.local; key-only sshd,
+        # Tailscale from boot (notes: steam-deck-ssh-over-tailscale).
+        lan = "steamdeck.local";
+        user = "deck";
       };
       foundation = {
         # Windows' own mDNS name; WSL has none.

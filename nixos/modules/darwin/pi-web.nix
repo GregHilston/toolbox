@@ -7,7 +7,6 @@
   cfg = config.custom.programs.piWeb;
   user = vars.user.name;
   home = "/Users/${user}";
-  host = config.networking.hostName;
 
   # The stowed config is plain JSON, so it cannot read vars.nix — the bind
   # address is necessarily written out in both places. Read it back here and
@@ -67,7 +66,7 @@ in {
         install -d -o "${user}" -g staff "${home}/.config" "$PI_WEB_CONFIG_DIR"
 
         PI_WEB_CONFIG="$PI_WEB_CONFIG_DIR/config.json"
-        PI_WEB_REPO_CONFIG="${home}/Git/toolbox/dot/pi-web/.config/pi-web/config.json"
+        PI_WEB_REPO_CONFIG="${home}/${vars.paths.toolbox}/dot/pi-web/.config/pi-web/config.json"
 
         # Same clobber guard as link_repo in modules/programs/tui/claude.nix.
         # It matters here specifically: if `just pi-web-setup` runs before this
@@ -81,7 +80,7 @@ in {
         else
           echo "WARNING: $PI_WEB_CONFIG is a real file, not a symlink — leaving it untouched." >&2
           echo "  PI WEB is running on its own config, not the repo's. To adopt it:" >&2
-          echo "    mv '$PI_WEB_CONFIG' '$PI_WEB_REPO_CONFIG' && just dr ${host}" >&2
+          echo "    mv '$PI_WEB_CONFIG' '$PI_WEB_REPO_CONFIG' && just deploy" >&2
         fi
         chown -h "${user}" "$PI_WEB_CONFIG" 2>/dev/null || true
 

@@ -244,8 +244,8 @@ I use [just](https://github.com/casey/just), a tool similar to Make, to help mak
 
 Test-build first, then switch (see `nixos/CLAUDE.md` for the full workflow):
 
-- **NixOS hosts:** `just ft <host>` (test) then `just fr <host>` (switch)
-- **Darwin hosts:** `just dt <host>` (test) then `just dr <host>` (switch)
+Run on the host itself: `just deploy test` (test) then `just deploy` (switch). Modes: `switch` (default),
+`test`, and on NixOS also `boot` and `update`.
 
 Run `just list-hosts` for the machine names. They are defined in
 `flake-modules/hosts.nix` and mirror the directory layout under `hosts/<type>/<host>/`.
@@ -406,9 +406,9 @@ cd /host/ghilston/Projects/myproject
    ```
    Note: The `insecure` option is required for macOS NFS clients.
 
-2. Deploy the NixOS configuration:
+2. Deploy the NixOS configuration, on mines:
    ```bash
-   just fr mines
+   just deploy
    ```
 
 3. Run the setup script on macOS (one-time setup):
@@ -518,7 +518,7 @@ VS Code runs on macOS as a client and connects to the NixOS VM via SSH. The VS C
    };
    ```
 
-2. Deploy configuration: `just fr mines`
+2. Deploy configuration: `just deploy`
 
 3. Configure `~/.ssh/config` with your VM details:
    ```ssh-config
@@ -588,10 +588,10 @@ bump in `flake.nix`. Updating just means refreshing the lock and rebuilding:
 1. Update the lock file (all inputs, or one):
    - All inputs: `just up` (runs `nix flake update`; can take a while).
    - A single input: `just upp <input>` (e.g. `just upp home-manager`).
-2. Test-build the target host: `just ft <host>` (NixOS) or `just dt <host>` (Darwin).
-3. Switch: `just fr <host>` (NixOS) or `just dr <host>` (Darwin).
+2. Test-build the target host: `just deploy test`.
+3. Switch: `just deploy`.
 
-`just fu <host>` combines steps 1 and 3 (update + switch) in one command.
+`just deploy update` combines steps 1 and 3 (update + switch) in one command (NixOS).
 
 ## Writerdeck (rohan)
 
@@ -629,7 +629,7 @@ nmcli device status                                     # check connection
 
 ### Pi Mono (Remote Inference)
 
-rohan includes [pi mono](https://github.com/anthropics/pi) for local coding assistance, but the X201 is too weak to run LLMs. Nothing stows `dot/pi` there, so [`hosts/pcs/rohan/default.nix`](hosts/pcs/rohan/default.nix) sets `generateModelsJson` and pi.nix writes `models.json` from the shared template: the LiteLLM gateway at `https://llm.grehg2.xyz/v1`, its key read from `$LITELLM_API_KEY` in `secrets/.env`. That URL is a tailnet address, so rohan needs Tailscale. No models are downloaded or run locally.
+rohan includes [pi mono](https://github.com/earendil-works/pi) for local coding assistance, but the X201 is too weak to run LLMs. Nothing stows `dot/pi` there, so [`hosts/pcs/rohan/default.nix`](hosts/pcs/rohan/default.nix) sets `generateModelsJson` and pi.nix writes `models.json` from the shared template: the LiteLLM gateway at `https://llm.grehg2.xyz/v1`, its key read from `$LITELLM_API_KEY` in `secrets/.env`. That URL is a tailnet address, so rohan needs Tailscale. No models are downloaded or run locally.
 
 ## References
 

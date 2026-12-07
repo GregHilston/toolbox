@@ -25,26 +25,6 @@ up:
 upp input:
   nix flake update {{input}}
 
-# Rebuild
-# The host argument is required.
-# The flake_path defaults to the `~/Git/toolbox`
-# Usage: Override the path with `just fr <hostname> flake_path=.` or `just fr <hostname> flake_path=~/toolbox/nixos`
-# Usage: `just fr <hostname>`
-fr host flake_path=flake_path: # Default to current directory
-  nh os switch --hostname {{host}} {{flake_path}}
-
-# Test rebuild
-# The host argument is required.
-# The flake_path defaults to `~/Git/toolbox`
-# Usage: `just ft <hostname>`
-ft host flake_path=flake_path: # Default to current directory
-  nh os test --hostname {{host}} {{flake_path}}
-
-# Update and Rebuild Flake
-# Usage: `just fu <hostname>` flake_path defaults to the cwd
-fu host flake_path=flake_path:
-    nh os switch --hostname {{host}} --update {{flake_path}}
-
 history:
   sudo nix profile history --profile /nix/var/nix/profiles/system
 
@@ -59,15 +39,48 @@ gc:
   # garbage collect all unused nix store entries
   sudo nix-collect-garbage --delete-old
 
-# Darwin rebuild (macOS)
-# Usage: `just dr <hostname>`
-dr host flake_path=flake_path:
-  -@just prebuild {{host}} {{flake_path}}
-  ~/Git/toolbox/bin/aerospace-save-state.sh
-  sudo darwin-rebuild switch --flake {{flake_path}}#{{host}}
-  ~/Git/toolbox/bin/aerospace-restore-state.sh
-  @echo ""
-  @echo "Tip: Run 'just checklist' for post-deploy setup tasks"
+# Only ever the host it runs on; the flake says whether it is darwin or nixos.
+# Deploy this machine: mode is switch, boot, test or update.
+deploy mode="switch":
+  #!/usr/bin/env bash
+  set -euo pipefail
+  case {{mode}} in
+    switch|boot|test|update) ;;
+    *) echo "Unknown mode '{{mode}}': use switch, boot, test or update." >&2; exit 1 ;;
+  esac
+  host=$(hostname -s)
+  cd {{flake_path}}
+  kind=$(nix eval --raw .#darwinConfigurations --apply "x: if x ? \"$host\" then \"darwin\" else \"\"")
+  if [ -z "$kind" ]; then
+    kind=$(nix eval --raw .#nixosConfigurations --apply "x: if x ? \"$host\" then \"nixos\" else \"\"")
+  fi
+  case "$kind" in
+    nixos)
+      if [ {{mode}} = update ]; then
+        nh os switch --hostname "$host" --update {{flake_path}}
+      else
+        nh os {{mode}} --hostname "$host" {{flake_path}}
+      fi
+      ;;
+    darwin)
+      case {{mode}} in
+        switch)
+          just prebuild "$host" {{flake_path}} || true
+          ~/Git/toolbox/bin/aerospace-save-state.sh
+          sudo darwin-rebuild switch --flake {{flake_path}}#"$host"
+          ~/Git/toolbox/bin/aerospace-restore-state.sh
+          echo ""
+          echo "Tip: Run 'just checklist' for post-deploy setup tasks"
+          ;;
+        test) sudo darwin-rebuild check --flake {{flake_path}}#"$host" ;;
+        *) echo "darwin has no {{mode}}" >&2; exit 1 ;;
+      esac
+      ;;
+    *)
+      echo "$host is in neither darwinConfigurations nor nixosConfigurations." >&2
+      exit 1
+      ;;
+  esac
 
 # Have moria build and cache a Mac's system, so its deploy only downloads.
 # Skipped on moria, for local changes, or if moria is unreachable.
@@ -93,12 +106,7 @@ prebuild host flake_path=flake_path:
     moriats bash -s -- "$sha" {{host}} < ../bin/nix-prebuild.sh \
     || echo "Prebuild on moria failed; building here."
 
-# Darwin test (macOS)
-# Usage: `just dt <hostname>`
-dt host flake_path=flake_path:
-  sudo darwin-rebuild check --flake {{flake_path}}#{{host}}
-
-# What `fr`/`dr` would change on a host: builds here, reads the host over ssh
+# What `deploy` would change on a host: builds here, reads the host over ssh
 # Usage: `just diff <hostname>`
 diff host flake_path=flake_path:
   #!/usr/bin/env bash
@@ -182,6 +190,16 @@ validate:
 
   echo "All configurations valid!"
 
+# No warning gate here; CI runs eval-hosts.sh.
+
+# Caps eval memory: bree's worker dies uncapped.
+eval-fast flake_path=flake_path:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  cd {{flake_path}}
+  nix run nixpkgs#nix-fast-build -- --dry-run --eval-workers 4 --eval-max-memory-size 8192 --flake .#nixosConfigurations --select 'cs: builtins.mapAttrs (_: c: c.config.system.build.toplevel) cs'
+  nix run nixpkgs#nix-fast-build -- --dry-run --eval-workers 4 --eval-max-memory-size 8192 --flake .#darwinConfigurations --select 'cs: builtins.mapAttrs (_: c: c.system) cs'
+
 # Generate secret files from 1Password templates.
 # Run this once after cloning, or after updating secrets in 1Password.
 #
@@ -249,7 +267,7 @@ secrets:
   fi
   sed "$strip" secrets/.env.tpl | op inject -f -o secrets/.env
   just work-secrets
-  echo "Secrets generated. Run 'just dr <host>' to deploy."
+  echo "Secrets generated. Run 'just deploy' to deploy."
 
 # Render only citadel's work keys (Mozilla 1Password account).
 # Runs alone where the personal account isn't signed in.

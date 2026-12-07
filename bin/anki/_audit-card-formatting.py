@@ -93,12 +93,12 @@ def audit_card_formatting():
             seen_ids.add(note_id)
 
     print(f"Total notes with at least one formatting issue: {len(seen_ids)}\n")
-    print(f"=== ISSUE COUNTS ===")
+    print("=== ISSUE COUNTS ===")
     for issue_type, cards in issues.items():
         if cards:
             print(f"  {issue_type}: {len(cards)}")
 
-    print(f"\n=== EXAMPLES PER CATEGORY ===")
+    print("\n=== EXAMPLES PER CATEGORY ===")
     for issue_type, cards in issues.items():
         if cards:
             print(f"\n{'='*60}")

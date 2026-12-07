@@ -40,7 +40,7 @@ in {
 
   # Hermes' key: reel transcription only.
   users.users.${vars.user.name}.openssh.authorizedKeys.keys = [
-    "restrict,command=\"/Users/${vars.user.name}/Git/toolbox/bin/instagram-transcribe-moria.sh\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFMxwdR8UdqWn3YD0kBX5yREKgQCF0kq/1ItiyKV083V hermes-moria-transcribe"
+    "restrict,command=\"/Users/${vars.user.name}/${vars.paths.toolbox}/bin/instagram-transcribe-moria.sh\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFMxwdR8UdqWn3YD0kBX5yREKgQCF0kq/1ItiyKV083V hermes-moria-transcribe"
   ];
 
   # Display sleep timeout (30 minutes instead of default 5)
@@ -64,6 +64,9 @@ in {
     "telegram"
     "anki"
     "blender"
+    "jordanbaird-ice"
+    "stats"
+    "localsend"
   ];
 
   home-manager.users.${vars.user.name} = {
@@ -74,6 +77,9 @@ in {
     home.packages = with pkgs; [
       whisper-ctranslate2
       ffmpeg
+      nix-tree
+      lazydocker
+      duf
     ];
 
     # Feeds paperless's inbox on dungeon (home-lab docs/syncthing.md). Tailscale
@@ -133,7 +139,7 @@ in {
     serviceConfig = {
       ProgramArguments = [
         "/bin/bash"
-        "/Users/${vars.user.name}/Git/toolbox/bin/reddit-cookie-sync.sh"
+        "/Users/${vars.user.name}/${vars.paths.toolbox}/bin/reddit-cookie-sync.sh"
       ];
       RunAtLoad = true;
       StartInterval = 86400; # daily; the cookie lasts a few days
@@ -147,7 +153,7 @@ in {
   launchd.user.agents.pi-eval-nightly = {
     serviceConfig = {
       ProgramArguments = [
-        "/Users/${vars.user.name}/Git/toolbox/bin/pi-eval-nightly.py"
+        "/Users/${vars.user.name}/${vars.paths.toolbox}/bin/pi-eval-nightly.py"
       ];
       EnvironmentVariables.PATH = "/etc/profiles/per-user/${vars.user.name}/bin:/Users/${vars.user.name}/.nix-profile/bin:/opt/homebrew/bin:/usr/bin:/bin";
       StartCalendarInterval = [

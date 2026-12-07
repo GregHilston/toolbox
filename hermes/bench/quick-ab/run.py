@@ -9,7 +9,7 @@ Each run copies a task's seed into a fresh git repo, gives the prompt to the
 started in that repo), then scores it with hidden tests the agent never saw.
 Kanban is left out on purpose: its gate and goal loop dominate wall-clock.
 """
-import argparse, datetime as dt, hashlib, json, os, re, shutil, sqlite3, subprocess, sys, time
+import argparse, datetime as dt, hashlib, json, os, re, shutil, sqlite3, subprocess, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent

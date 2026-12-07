@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Install or upgrade Strata for the launchd agent in nixos/modules/darwin/strata.nix.
 #
 # Checks Strata out at a pinned commit into $STRATA_DIR, builds its Metal engine,
@@ -50,4 +50,4 @@ ln -sfn "$config" "$DIR/strata.json"
 echo "✓ config $config"
 
 launchctl kickstart -k "$AGENT" 2>/dev/null && echo "✓ restarted $AGENT" \
-  || echo "! $AGENT is not loaded yet: run 'just dr moria'"
+  || echo "! $AGENT is not loaded yet: run 'just deploy'"
