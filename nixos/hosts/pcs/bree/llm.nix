@@ -2,7 +2,8 @@
 # Tuning history and sources: Greg's note qwen4-llama-cpp-tuning-bree.
 #
 # Off 20:00-23:00 so Sunshine's NVENC gets VRAM; see nixos/CLAUDE.md.
-# By hand, no password: `llm on|off|status` (API at http://127.0.0.1:8080/v1).
+# By hand, no password: `llm on|off|status`. The API at http://127.0.0.1:8080/v1
+# needs the bearer key in /etc/llama-cpp-api-key.
 {
   config,
   inputs,
