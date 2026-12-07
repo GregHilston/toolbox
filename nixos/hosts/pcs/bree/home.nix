@@ -32,7 +32,7 @@
 in {
   imports = [./kde-colors.nix ./hyprland-home.nix];
 
-  # llama-server holds the 3080's VRAM; Parakeet on the GPU runs out.
+  # llama-server owns the VRAM.
   services.handy.accelerator = "cpu";
 
   home.packages = with pkgs; [

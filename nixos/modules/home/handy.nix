@@ -1,4 +1,4 @@
-# Handy's pinned settings; the app owns the rest of its store.
+# Pinned keys only; Handy migrates the rest.
 # Rationale: CLAUDE.md → "Voice input".
 {
   config,
@@ -22,12 +22,13 @@
   merge = pkgs.writeText "handy-pin.jq" ''
     .settings += $pins
     | (if $pins.transcribe_accelerator == "cpu" then .settings.transcribe_gpu_device = null else . end)
-    | .settings.bindings.transcribe_with_post_process.current_binding = "f18"
+    | (if .settings.bindings.transcribe_with_post_process then .settings.bindings.transcribe_with_post_process.current_binding = "f18" else . end)
     | (.settings.post_process_providers[]? | select(.id == "custom") | .base_url) = "https://llm.grehg2.xyz/v1"
     | .settings.post_process_models.custom = "local-small"
   '';
 
   pinScript = pkgs.writeShellScript "handy-pin" ''
+    set -eu
     export PATH=${lib.makeBinPath [pkgs.jq pkgs.coreutils]}:$PATH
     store=${lib.escapeShellArg store}
     # Handy creates it on first run.
@@ -38,7 +39,7 @@
     jq --argjson pins ${lib.escapeShellArg (builtins.toJSON pins)} -f ${merge} "$store" >"$new"
     [ "$(jq -cS . "$new")" = "$(jq -cS . "$store")" ] && exit 0
     mv "$new" "$store"
-    # Handy holds settings in memory and would overwrite the edit.
+    # Handy rewrites from memory otherwise.
     systemctl --user try-restart handy.service || true
   '';
 in {
@@ -49,6 +50,6 @@ in {
   };
 
   config.home.activation.pinHandySettings = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    ${pinScript} || echo "WARNING: Handy settings pin failed." >&2
+    run ${pinScript} || echo "WARNING: Handy settings pin failed." >&2
   '';
 }
