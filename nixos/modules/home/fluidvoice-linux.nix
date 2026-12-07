@@ -13,6 +13,8 @@
   pins = {
     active_model_id = "fluid-speech-mini";
     launch_at_login = false;
+    share_anonymous_analytics = false;
+    activation_mode = cfg.activationMode;
     onboarding_completed = true;
     ai_enhancement_enabled = true;
     ai_enhancement_model_id = "fluid-1.1-pico";
@@ -23,7 +25,8 @@
     export PATH=${lib.makeBinPath [pkgs.jq pkgs.coreutils]}:$PATH
     store=${lib.escapeShellArg store}
     # Its self-written entry execs the raw AppImage.
-    rm -f "$HOME/.local/share/applications/com.altic.fluidvoice.linux.desktop"
+    rm -f "$HOME/.local/share/applications/com.altic.fluidvoice.linux.desktop" \
+      "$HOME/.config/autostart/FluidVoice.desktop"
     # The app creates it on first run.
     [ -f "$store" ] || exit 0
     new=$(mktemp "$store.XXXXXX")
@@ -35,7 +38,14 @@
     systemctl --user try-restart fluidvoice.service || true
   '';
 in {
-  options.services.fluidvoice-linux.enable = lib.mkEnableOption "FluidVoice Linux beta dictation";
+  options.services.fluidvoice-linux = {
+    enable = lib.mkEnableOption "FluidVoice Linux beta dictation";
+    activationMode = lib.mkOption {
+      type = lib.types.str;
+      default = "toggle";
+      description = "Stored activation_mode: toggle, hold, or the double-tap id.";
+    };
+  };
 
   config = lib.mkIf cfg.enable {
     home.packages = [package];
