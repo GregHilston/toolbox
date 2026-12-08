@@ -4,8 +4,8 @@
   "dependencies": {
     "@ff-labs/pi-fff": "0.11.0",
     "@gotgenes/pi-permission-system": "42.0.0",
-    "@mozilla-ai/pi-otari": "0.7.3",
-    "@narumitw/pi-plan-mode": "0.63.4",
+    "@mozilla-ai/pi-otari": "0.9.0",
+    "@narumitw/pi-plan-mode": "0.64.0",
     "pi-agent-suite": "2.23.2",
     "pi-mcp-adapter": "7.0.1",
     "pi-powerline-footer": "0.22.0",
