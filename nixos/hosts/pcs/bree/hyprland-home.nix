@@ -12,6 +12,13 @@
   animated = rice.animation > 0;
   workspaces = lib.range 1 9;
   ws = toString;
+  # AeroSpace layout: 1-2 left, 3-7 middle, 8-9 right.
+  monitorOf = n:
+    if n <= 2
+    then "DP-3"
+    else if n <= 7
+    then "DP-1"
+    else "DP-2";
 
   shot = pkgs.writeShellScriptBin "shot" ''
     # shot [full|area|window] [file|clip]
@@ -90,12 +97,35 @@ in {
     package = null;
     portalPackage = null;
     settings = {
-      monitor = {
-        output = "";
-        mode = "preferred";
-        position = "auto";
-        scale = "1";
-      };
+      # KDE's layout: portrait, landscape, portrait.
+      monitor = [
+        {
+          output = "DP-3";
+          mode = "1920x1080@144";
+          position = "0x0";
+          transform = 1;
+        }
+        {
+          output = "DP-1";
+          mode = "2560x1440@144";
+          position = "1080x0";
+        }
+        {
+          output = "DP-2";
+          mode = "1920x1080@144";
+          position = "3640x0";
+          transform = 3;
+        }
+      ];
+
+      workspace_rule =
+        map (n: {
+          workspace = ws n;
+          monitor = monitorOf n;
+          persistent = true;
+          default = builtins.elem n [1 3 8];
+        })
+        workspaces;
 
       env = [
         {_args = ["XCURSOR_SIZE" "24"];}
@@ -119,10 +149,16 @@ in {
         };
         animations.enabled = animated;
         dwindle.preserve_split = true;
-        misc.disable_hyprland_logo = true;
         input = {
           kb_layout = "us";
           follow_mouse = 1;
+          repeat_delay = 250;
+          repeat_rate = 40;
+        };
+        misc = {
+          disable_hyprland_logo = true;
+          key_press_enables_dpms = true;
+          mouse_move_enables_dpms = true;
         };
       };
 
@@ -168,6 +204,7 @@ in {
               "waybar"
               "mako"
               "hypridle"
+              "${pkgs.hyprpolkitagent}/libexec/hyprpolkitagent"
               "wl-paste --watch cliphist store"
             ]}
             end'')
@@ -193,6 +230,9 @@ in {
           (bind "SUPER + SHIFT + e" "hl.dsp.exit()")
           (exec "SUPER + x" "hyprlock")
           (exec "SUPER + c" "cliphist list | fuzzel --dmenu | cliphist decode | wl-copy")
+          # Caps Lock arrives as F18 (keyd).
+          (exec "F18" "fluidvoice-linux --toggle")
+          (exec "SHIFT + F18" "fluidvoice-linux --toggle-ai")
           # Screenshots, as in the i3 notes.
           (exec "Print" "shot full file")
           (exec "SHIFT + Print" "shot area file")
@@ -269,10 +309,12 @@ in {
   };
 
   xdg.configFile = {
+    # As in KDE: screens off after an hour, no lock.
     "hypr/hypridle.conf".text = ''
       listener {
-        timeout = 600
-        on-timeout = hyprlock
+        timeout = 3600
+        on-timeout = hyprctl dispatch 'hl.dsp.dpms({ action = "off" })'
+        on-resume = hyprctl dispatch 'hl.dsp.dpms({ action = "on" })'
       }
     '';
     "mako/config".text = ''
