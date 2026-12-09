@@ -769,8 +769,10 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
   after KWin made its Wayland socket, failed with "Failed to create wl_display" and
   core-dumped; KDE's crash handler then froze login for ~10 s. Put such commands in a
   `startup.startupScript` that sleeps and retries (bree's `theme` script).
-- **bree's Plasma look is `rices.nix`'s one `default` rice;** the alternative rices and their
-  boot-menu specialisations are gone (screenshots: `~/Git/notes/llm/bree-rices-v2-gallery.md`).
+- **Under Hyprland, Noctalia owns bree's colours** (`hosts/pcs/bree/look.nix`): its templates
+  recolour Ghostty, GTK, Qt, Hyprland and btop, so Stylix's `noctalia`, `gtk` and `hyprland`
+  targets are off. A scheme picked in Noctalia's settings skips Stylix-driven apps (Neovim, p10k,
+  Firefox); `custom.theme.scheme` sets those. The Plasma fallback keeps `rices.nix`'s `default` rice.
   After changing it, run `bash ~/.local/share/plasma-manager/scripts/0_script_theme.sh` in a
   Plasma session, or log out and in. Never `systemctl restart display-manager`: the user manager outlives it, the new login drops
   `WAYLAND_DISPLAY` from the user environment and plasmashell crash-loops until the
@@ -840,6 +842,14 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
 - **A build that fails on one host with a garbled derivation:** retry with `--store /tmp/x` (no
   daemon) and after a daemon restart before blaming the config.
 - **`bin/host-build-check.sh` right after a push can post on the previous head.** Rerun it.
+- **The merge hook reads the status before the command runs.** Posting `build/bree` and
+  `gh pr merge` in one shell call is blocked; run them as two calls.
+- **home-manager owns bree's `~/.config/mimeapps.list`** (`xdg.mimeApps` in `home.nix`). An app's
+  "make default" doesn't stick; add the type there.
+- **bree autologins, so PAM never unlocks gnome-keyring at boot.** Expect one unlock prompt per
+  boot; a greeter login unlocks it.
+- **wayvnc reads `nixos/secrets/wayvnc.conf`,** rendered by `just secrets` on bree only. The user
+  unit skips (`ConditionPathExists`) until that file exists.
 - **A kernel oops in a file open SIGKILLs the process** (exit 137, no message) and can leave a
   stale empty `.git/index.lock`. Check `journalctl -k` before debugging git. Such a kernel can
   also hang shutdown: expect a hard reset.
