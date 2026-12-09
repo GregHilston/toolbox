@@ -205,6 +205,8 @@ in {
               "mako"
               "hypridle"
               "${pkgs.hyprpolkitagent}/libexec/hyprpolkitagent"
+              # gh's token lives in the wallet.
+              "kwalletd6"
               "wl-paste --watch cliphist store"
             ]}
             end'')
