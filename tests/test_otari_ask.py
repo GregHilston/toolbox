@@ -338,7 +338,9 @@ class TestOtariAsk(unittest.TestCase):
                           FAKE_CLAUDE_OUT=stream(INIT), FAKE_CLAUDE_SLEEP="60")
         try:
             proc.stdout.readline()
-            out = self.ask("--session", "inv-1", "q")
+            # self.ask would rewrite fake.json under the running worker.
+            out = subprocess.run(["python3", str(SCRIPT), "--session", "inv-1", "q"], env=self.env,
+                                 capture_output=True, text=True, timeout=60)
             self.assertEqual(out.returncode, 5)
         finally:
             proc.terminate()

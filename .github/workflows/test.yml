@@ -4,6 +4,10 @@ on:
   push:
     branches: [master, main]
   pull_request:
+  # macOS runners queue, so the Mac pass is weekly.
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
 
 # A newer push to a PR supersedes the older run.
 concurrency:
@@ -16,8 +20,7 @@ permissions:
 jobs:
   test:
     name: Pi extensions and bin/ scripts
-    # These scripts run on Macs.
-    runs-on: macos-latest
+    runs-on: ${{ github.event_name == 'schedule' && 'macos-latest' || 'ubuntu-latest' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -32,10 +35,15 @@ jobs:
         with:
           python-version: "3.14"
 
+      - name: Install zsh
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y zsh
+
+      - name: Set up just
+        uses: extractions/setup-just@v3
+
       - name: Run tests
-        run: |
-          brew install just
-          just test
+        run: just test
 
       - name: Pushover on failure
         if: failure() && github.ref == 'refs/heads/main'
