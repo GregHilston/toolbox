@@ -30,7 +30,7 @@
     ${rice.panels}
   '';
 in {
-  imports = [./kde-colors.nix ./hyprland-home.nix ./hyprland-training-wheels.nix];
+  imports = [./look.nix ./kde-colors.nix ./hyprland-home.nix ./hyprland-training-wheels.nix];
 
   # Reads the 1Password-rendered config; absent until `just secrets`.
   systemd.user.services.wayvnc = {

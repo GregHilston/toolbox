@@ -25,6 +25,20 @@
 
   custom.desktop.enable = true;
 
+  # Tokyo Night, as in moria's Neovim; Noctalia themes the rest.
+  custom.theme.scheme = "tokyo-night-dark";
+  stylix = {
+    fonts.sansSerif = lib.mkForce {
+      package = pkgs.inter;
+      name = "Inter";
+    };
+    cursor = {
+      package = pkgs.bibata-cursors;
+      name = "Bibata-Modern-Classic";
+      size = 24;
+    };
+  };
+
   # rest-server lives in home-lab, on dungeon.
   custom.backup.home = {
     enable = true;
