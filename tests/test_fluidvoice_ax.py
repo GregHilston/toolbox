@@ -17,7 +17,8 @@ SOURCE = Path(__file__).resolve().parent.parent / "nixos" / "modules" / "darwin"
 
 
 def toolchain() -> bool:
-    if shutil.which("swiftc") is None:
+    # Linux runners ship swiftc without Xcode.
+    if shutil.which("swiftc") is None or shutil.which("xcode-select") is None:
         return False
     return subprocess.run(["xcode-select", "-p"], capture_output=True).returncode == 0
 
