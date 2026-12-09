@@ -1,16 +1,16 @@
-# Greeter in the active rice's palette; Stylix themes Plymouth.
+# SDDM greeter in the Stylix palette, on Noctalia's wallpaper.
 {
   config,
-  lib,
   pkgs,
+  vars,
   ...
 }: let
-  rice = config.custom.riceSettings;
   c = config.lib.stylix.colors.withHashtag;
+  noctalia = config.home-manager.users.${vars.user.name}.programs.noctalia.package;
 
   sddmTheme = pkgs.sddm-astronaut.override {
     themeConfig = {
-      Background = "${config.stylix.image}";
+      Background = "${noctalia}/share/noctalia/assets/noctalia-wallpaper.png";
       CropBackground = "true";
       DimBackground = "0.35";
       DimBackgroundColor = c.base00;
@@ -19,7 +19,8 @@
       HaveFormBackground = "true";
       FormPosition = "center";
       FormBackgroundColor = c.base01;
-      RoundCorners = toString (rice.rounding * 2);
+      RoundCorners = "16";
+      Font = config.stylix.fonts.sansSerif.name;
       HeaderTextColor = c.base05;
       DateTextColor = c.base05;
       TimeTextColor = c.base05;
@@ -50,19 +51,15 @@
     };
   };
 in {
-  # The default keeps the stock greeter and boot; only rices dress them.
-  config = lib.mkIf (rice ? scheme) {
-    services.displayManager.sddm = {
-      theme = "sddm-astronaut-theme";
-      extraPackages = with pkgs.kdePackages; [qtsvg qtmultimedia qtvirtualkeyboard];
-    };
-    environment.systemPackages = [sddmTheme];
-
-    boot = {
-      # Stylix themes the splash from the active palette.
-      plymouth.enable = true;
-      consoleLogLevel = 3;
-      kernelParams = ["quiet" "udev.log_level=3"];
+  services.displayManager.sddm = {
+    theme = "sddm-astronaut-theme";
+    extraPackages = with pkgs.kdePackages; [qtsvg qtmultimedia qtvirtualkeyboard];
+    settings.Theme = {
+      CursorTheme = config.stylix.cursor.name;
+      CursorSize = config.stylix.cursor.size;
     };
   };
+  # The greeter reads the font by name from system fonts.
+  fonts.packages = [config.stylix.fonts.sansSerif.package];
+  environment.systemPackages = [sddmTheme config.stylix.cursor.package];
 }
