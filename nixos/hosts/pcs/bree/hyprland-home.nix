@@ -236,8 +236,6 @@ in {
                 ${lib.concatMapStringsSep "\n  " (c: "hl.exec_cmd(${builtins.toJSON c})") [
                 "noctalia"
                 "${pkgs.hyprpolkitagent}/libexec/hyprpolkitagent"
-                # gh's token lives in the wallet.
-                "kwalletd6"
               ]}
               end'')
           ];
