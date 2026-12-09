@@ -254,6 +254,8 @@ in {
           (noctalia "SUPER + c" "panel-toggle clipboard")
           (noctalia "SUPER + x" "session lock")
           (noctalia "SUPER + SHIFT + e" "panel-toggle session")
+          (noctalia "SUPER + Tab" "window-switcher")
+          (exec "SUPER + p" "hyprpicker -a")
           (noctalia "Print" "screenshot-fullscreen")
           (noctalia "SHIFT + Print" "screenshot-region")
           (noctalia "SUPER + Print" "screenshot-window")

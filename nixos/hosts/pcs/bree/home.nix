@@ -66,7 +66,44 @@ in {
     fsearch
     protontricks
     protonup-qt
+    telegram-desktop
+    nautilus
+    sushi
+    wl-clipboard
+    pwvucontrol
+    ripdrag
+    hyprpicker
   ];
+
+  programs.thunderbird = {
+    enable = true;
+    profiles = {};
+  };
+
+  # Owning mimeapps.list drops app-set defaults: list them.
+  xdg.mimeApps = {
+    enable = true;
+    defaultApplications =
+      lib.genAttrs [
+        "x-scheme-handler/http"
+        "x-scheme-handler/https"
+        "x-scheme-handler/chrome"
+        "text/html"
+        "application/xhtml+xml"
+        "application/x-extension-htm"
+        "application/x-extension-html"
+        "application/x-extension-shtml"
+        "application/x-extension-xhtml"
+        "application/x-extension-xht"
+      ] (_: "firefox.desktop")
+      // {
+        "inode/directory" = "org.gnome.Nautilus.desktop";
+        "x-scheme-handler/claude" = "claude.desktop";
+        "x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
+        "x-scheme-handler/slack" = "slack.desktop";
+        "x-scheme-handler/discord" = "vesktop.desktop";
+      };
+  };
 
   # Every ~/Git clone on bree is Greg's.
   programs.direnv.config.whitelist.prefix = ["${config.home.homeDirectory}/Git"];

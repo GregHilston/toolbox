@@ -296,7 +296,6 @@
     headsetcontrol
     mangohud
     streamcontroller
-    kdotool
     nvtop
     nix-tree
     duf
