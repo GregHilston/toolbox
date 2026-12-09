@@ -66,6 +66,11 @@ in {
     settings = {
       wallpaper.default.path = "${config.programs.noctalia.package}/share/noctalia/assets/noctalia-wallpaper.png";
       brightness.enable_ddcutil = true;
+      location.auto_locate = true;
+      nightlight = {
+        enabled = true;
+        temperature_night = 4000;
+      };
       dock = {
         enabled = true;
         auto_hide = true;
