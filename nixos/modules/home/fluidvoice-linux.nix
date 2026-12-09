@@ -59,7 +59,8 @@ in {
         PartOf = ["graphical-session.target"];
       };
       Service = {
-        ExecStart = "${package}/bin/fluidvoice-linux";
+        # Starts in the tray, no window.
+        ExecStart = "${package}/bin/fluidvoice-linux --from-autostart";
         # Quitting from the tray should stick.
         Restart = "on-failure";
         RestartSec = 2;
