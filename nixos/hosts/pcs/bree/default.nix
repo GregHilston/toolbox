@@ -289,9 +289,13 @@
     ];
   };
 
-  users.users.${vars.user.name}.extraGroups = ["uinput"];
+  users.users.${vars.user.name}.extraGroups = ["uinput" "i2c"];
+
+  # DDC/CI for Noctalia's external-monitor brightness.
+  hardware.i2c.enable = true;
 
   environment.systemPackages = with pkgs; [
+    ddcutil
     libva-utils
     headsetcontrol
     mangohud
