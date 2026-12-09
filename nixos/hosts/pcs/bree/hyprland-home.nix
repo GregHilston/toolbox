@@ -4,12 +4,9 @@
 {
   config,
   lib,
-  osConfig,
   pkgs,
   ...
 }: let
-  rice = osConfig.custom.riceSettings;
-  animated = rice.animation > 0;
   workspaces = lib.range 1 9;
   ws = toString;
   # AeroSpace layout: 1-2 left, 3-7 middle, 8-9 right.
@@ -60,14 +57,14 @@
 
   noctaliaSurfaces = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$";
 in {
-  # Stylix would start hyprpaper as a systemd unit that Plasma also triggers.
-  stylix.targets.hyprland.hyprpaper.enable = false;
+  # Noctalia's hyprland template owns the border colors.
+  stylix.targets.hyprland.enable = false;
 
   # Base settings; the Noctalia settings app saves changes over them.
   programs.noctalia = {
     enable = true;
     settings = {
-      wallpaper.default.path = "${config.stylix.image}";
+      wallpaper.default.path = "${config.programs.noctalia.package}/share/noctalia/assets/noctalia-wallpaper.png";
       dock = {
         enabled = true;
         auto_hide = true;
@@ -145,26 +142,33 @@ in {
       ];
 
       env = [
-        {_args = ["XCURSOR_SIZE" "24"];}
+        {_args = ["XCURSOR_SIZE" (toString config.stylix.cursor.size)];}
+        {_args = ["XCURSOR_THEME" config.stylix.cursor.name];}
+        {_args = ["QT_QPA_PLATFORMTHEME" "qt6ct"];}
         {_args = ["__GLX_VENDOR_LIBRARY_NAME" "nvidia"];}
       ];
 
       config = {
         general = {
-          gaps_in = rice.gap / 2;
-          gaps_out = rice.gap;
-          border_size =
-            if rice.titlebar.border == "None"
-            then 1
-            else 2;
+          gaps_in = 5;
+          gaps_out = 12;
+          border_size = 2;
           layout = "dwindle";
         };
         decoration = {
-          inherit (rice) rounding;
-          blur.enabled = rice.blur;
-          shadow.enabled = rice.rounding > 0;
+          rounding = 10;
+          blur = {
+            enabled = true;
+            size = 5;
+            passes = 2;
+          };
+          shadow = {
+            enabled = true;
+            range = 16;
+            render_power = 3;
+          };
         };
-        animations.enabled = animated;
+        animations.enabled = true;
         dwindle.preserve_split = true;
         input = {
           kb_layout = "us";
@@ -175,34 +179,36 @@ in {
         misc.disable_hyprland_logo = true;
       };
 
-      curve = {
-        _args = [
-          "quick"
-          {
-            type = "bezier";
-            points = [[0.2 0.9] [0.1 1]];
-          }
-        ];
-      };
+      curve = [
+        {
+          _args = [
+            "easeOutQuint"
+            {
+              type = "bezier";
+              points = [[0.23 1] [0.32 1]];
+            }
+          ];
+        }
+      ];
       animation = [
         {
           leaf = "windows";
           enabled = true;
-          speed = 2;
-          bezier = "quick";
-          style = "popin 90%";
+          speed = 4;
+          bezier = "easeOutQuint";
+          style = "popin 88%";
         }
         {
           leaf = "fade";
           enabled = true;
-          speed = 2;
-          bezier = "quick";
+          speed = 3;
+          bezier = "easeOutQuint";
         }
         {
           leaf = "workspaces";
           enabled = true;
-          speed = 2;
-          bezier = "quick";
+          speed = 4;
+          bezier = "easeOutQuint";
           style = "slide";
         }
       ];
@@ -267,6 +273,11 @@ in {
         ++ bindWs
         ++ bindDirs;
     };
+
+    # Noctalia writes this file once a template renders.
+    extraConfig = ''
+      pcall(function() require("noctalia").apply_theme() end)
+    '';
 
     # AeroSpace's service mode: f floats, esc leaves.
     submaps.service.settings.bind = [

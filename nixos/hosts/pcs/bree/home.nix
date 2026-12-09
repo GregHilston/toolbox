@@ -30,7 +30,7 @@
     ${rice.panels}
   '';
 in {
-  imports = [./kde-colors.nix ./hyprland-home.nix ./hyprland-training-wheels.nix];
+  imports = [./look.nix ./kde-colors.nix ./hyprland-home.nix ./hyprland-training-wheels.nix];
 
   # F18 is FluidVoice's here.
   services.handy.enable = false;
