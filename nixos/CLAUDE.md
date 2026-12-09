@@ -843,7 +843,7 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
 - **A kernel oops in a file open SIGKILLs the process** (exit 137, no message) and can leave a
   stale empty `.git/index.lock`. Check `journalctl -k` before debugging git. Such a kernel can
   also hang shutdown: expect a hard reset.
-- **`op` with the 1Password app integration hangs inside Herdr.** It works in plain Ghostty.
+- **`op` with the 1Password app integration hangs inside Herdr.** It works in plain Ghostty. Cause unconfirmed (not reproducible without the app running); `OP_SERVICE_ACCOUNT_TOKEN` skips the app and works anywhere.
 - **When told a deploy is done, check the host's newest generation time first.** The wrong host
   has been deployed before.
 
