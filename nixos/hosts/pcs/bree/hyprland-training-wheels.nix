@@ -18,17 +18,6 @@
     ' | ${pkgs.fuzzel}/bin/fuzzel --dmenu --prompt "keys: " --width 70 >/dev/null
   '';
 
-  power = pkgs.writeShellScriptBin "hypr-power" ''
-    choice=$(printf '%s\n' Lock "Log out" Reboot "Shut down" |
-      ${pkgs.fuzzel}/bin/fuzzel --dmenu --prompt "power: " --lines 4) || exit 0
-    case "$choice" in
-      Lock) exec hyprlock ;;
-      "Log out") exec ${pkgs.hyprland}/bin/hyprctl dispatch 'hl.dsp.exit()' ;;
-      Reboot) exec systemctl reboot ;;
-      "Shut down") exec systemctl poweroff ;;
-    esac
-  '';
-
   pinned = ["com.mitchellh.ghostty" "firefox" "discord" "slack" "steam"];
 
   barButton = icon: action: {
@@ -37,8 +26,49 @@
     fg_color = "rgb(${c.base05})";
     size = 14;
   };
+  # One word, so any launcher can run it.
+  logout = pkgs.writeShellScriptBin "hypr-logout" ''
+    exec ${pkgs.hyprland}/bin/hyprctl dispatch 'hl.dsp.exit()'
+  '';
+
+  # Plain exec: its -wm hyprland uses pre-Lua dispatch syntax.
+  startMenu = lib.concatStringsSep " " [
+    "nwg-menu -va top -ha left -mt 8 -ml 8 -k"
+    "-term ghostty -fm dolphin -cmd-lock hyprlock"
+    "-cmd-logout hypr-logout"
+  ];
 in {
-  home.packages = [keys power pkgs.nwg-dock-hyprland];
+  home.packages = [keys logout pkgs.nwg-dock-hyprland pkgs.nwg-menu];
+
+  programs.wlogout = {
+    enable = true;
+    layout = [
+      {
+        label = "lock";
+        action = "hyprlock";
+        text = "Lock";
+        keybind = "l";
+      }
+      {
+        label = "logout";
+        action = "hypr-logout";
+        text = "Log out";
+        keybind = "e";
+      }
+      {
+        label = "reboot";
+        action = "systemctl reboot";
+        text = "Reboot";
+        keybind = "r";
+      }
+      {
+        label = "shutdown";
+        action = "systemctl poweroff";
+        text = "Shut down";
+        keybind = "s";
+      }
+    ];
+  };
 
   # The dock rewrites this file when you pin or unpin.
   home.activation.seedDockPins = lib.hm.dag.entryAfter ["writeBoundary"] ''
@@ -86,12 +116,17 @@ in {
   };
 
   programs.waybar.settings.main = {
-    modules-left = lib.mkMerge [(lib.mkBefore ["custom/apps"]) ["wlr/taskbar"]];
+    modules-left = lib.mkMerge [(lib.mkBefore ["custom/apps" "custom/files"]) ["wlr/taskbar"]];
     modules-right = lib.mkMerge [(lib.mkBefore ["custom/keys"]) ["custom/power"]];
     "custom/apps" = {
       format = "Apps";
-      on-click = "fuzzel";
-      tooltip-format = "Open an app (Super+Space)";
+      on-click = startMenu;
+      tooltip-format = "Start menu (Super+Space: quick search)";
+    };
+    "custom/files" = {
+      format = "Files";
+      on-click = "dolphin";
+      tooltip-format = "File manager";
     };
     "custom/keys" = {
       format = "Keys";
@@ -100,7 +135,7 @@ in {
     };
     "custom/power" = {
       format = "Power";
-      on-click = "hypr-power";
+      on-click = "wlogout -b 4";
       tooltip-format = "Lock, log out, reboot, shut down";
     };
     "wlr/taskbar" = {
