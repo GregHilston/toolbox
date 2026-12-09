@@ -1,5 +1,6 @@
-# Hyprland session: AeroSpace keys on Alt, i3 app keys on Super.
-# Everything starts from exec-once, never a systemd unit, so Plasma is untouched.
+# Hyprland session: AeroSpace keys on Alt, the Noctalia shell on Super.
+# Everything starts from hyprland.start, never a systemd unit, so Plasma is untouched.
+# Noctalia's Lua glue follows docs.noctalia.dev → Compositor settings → Hyprland.
 {
   config,
   lib,
@@ -8,7 +9,6 @@
   ...
 }: let
   rice = osConfig.custom.riceSettings;
-  c = config.lib.stylix.colors;
   animated = rice.animation > 0;
   workspaces = lib.range 1 9;
   ws = toString;
@@ -20,30 +20,17 @@
     then "DP-1"
     else "DP-2";
 
-  shot = pkgs.writeShellScriptBin "shot" ''
-    # shot [full|area|window] [file|clip]
-    dir="$HOME/Pictures/Screenshots"
-    mkdir -p "$dir"
-    case "''${1:-full}" in
-      full) geom= ;;
-      area) geom=$(${pkgs.slurp}/bin/slurp) || exit 0 ;;
-      window) geom=$(${pkgs.hyprland}/bin/hyprctl activewindow -j |
-        ${pkgs.jq}/bin/jq -r '"\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"') ;;
-    esac
-    if [ "''${2:-file}" = clip ]; then
-      ${pkgs.grim}/bin/grim ''${geom:+-g "$geom"} - | ${pkgs.wl-clipboard}/bin/wl-copy -t image/png
-    else
-      ${pkgs.grim}/bin/grim ''${geom:+-g "$geom"} "$dir/$(date +%F_%H-%M-%S).png"
-    fi
-  '';
-
   inherit (lib.generators) mkLuaInline;
   dsp = mkLuaInline;
-  # The description feeds the key cheat sheet.
-  describe = dispatcher: lib.removePrefix "hl.dsp." dispatcher;
-  bindWith = keys: dispatcher: opts: {_args = [keys (dsp dispatcher) ({description = describe dispatcher;} // opts)];};
+  bindWith = keys: dispatcher: opts: {_args = [keys (dsp dispatcher) opts];};
   bind = keys: dispatcher: bindWith keys dispatcher {};
-  exec = keys: cmd: bindWith keys "hl.dsp.exec_cmd(${builtins.toJSON cmd})" {description = "run ${cmd}";};
+  exec = keys: cmd: bind keys "hl.dsp.exec_cmd(${builtins.toJSON cmd})";
+  noctalia = keys: cmd: exec keys "noctalia msg ${cmd}";
+  media = keys: cmd:
+    bindWith keys "hl.dsp.exec_cmd(\"noctalia msg ${cmd}\")" {
+      locked = true;
+      repeating = true;
+    };
 
   bindWs =
     lib.concatMap (n: [
@@ -70,28 +57,34 @@
 
   resize = keys: x: y:
     bindWith keys "hl.dsp.window.resize({ x = ${ws x}, y = ${ws y}, relative = true })" {repeating = true;};
-  volume = key: cmd:
-    bindWith key "hl.dsp.exec_cmd(${builtins.toJSON cmd})" {
-      locked = true;
-      repeating = true;
-    };
-  locked = key: cmd: bindWith key "hl.dsp.exec_cmd(${builtins.toJSON cmd})" {locked = true;};
-in {
-  home.packages = with pkgs; [
-    shot
-    grim
-    slurp
-    wl-clipboard
-    cliphist
-    swaybg
-    mako
-    hypridle
-    brightnessctl
-    playerctl
-  ];
 
+  noctaliaSurfaces = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$";
+in {
   # Stylix would start hyprpaper as a systemd unit that Plasma also triggers.
   stylix.targets.hyprland.hyprpaper.enable = false;
+
+  # Base settings; the Noctalia settings app saves changes over them.
+  programs.noctalia = {
+    enable = true;
+    settings = {
+      wallpaper.default.path = "${config.stylix.image}";
+      dock = {
+        enabled = true;
+        auto_hide = true;
+        pinned = ["com.mitchellh.ghostty" "firefox" "org.kde.dolphin" "discord" "slack" "steam"];
+      };
+      # As in KDE: screens off after an hour, no lock, no suspend.
+      idle.behavior = {
+        lock.enabled = false;
+        suspend.enabled = false;
+        screen-off = {
+          enabled = true;
+          timeout = 3600;
+          action = "screen_off";
+        };
+      };
+    };
+  };
 
   wayland.windowManager.hyprland = {
     enable = true;
@@ -129,6 +122,28 @@ in {
         })
         workspaces;
 
+      window_rule = {
+        match.class = "dev.noctalia.Noctalia";
+        float = true;
+        size = "monitor_w*0.5625 monitor_h*0.85";
+      };
+
+      # Noctalia animates its own surfaces.
+      layer_rule = [
+        {
+          name = "noctalia-no-anim";
+          match.namespace = noctaliaSurfaces;
+          no_anim = true;
+        }
+        {
+          name = "noctalia-blur";
+          match.namespace = noctaliaSurfaces;
+          ignore_alpha = 0.5;
+          blur = true;
+          blur_popups = true;
+        }
+      ];
+
       env = [
         {_args = ["XCURSOR_SIZE" "24"];}
         {_args = ["__GLX_VENDOR_LIBRARY_NAME" "nvidia"];}
@@ -157,11 +172,7 @@ in {
           repeat_delay = 250;
           repeat_rate = 40;
         };
-        misc = {
-          disable_hyprland_logo = true;
-          key_press_enables_dpms = true;
-          mouse_move_enables_dpms = true;
-        };
+        misc.disable_hyprland_logo = true;
       };
 
       curve = {
@@ -203,14 +214,10 @@ in {
             (dsp ''
               function()
                 ${lib.concatMapStringsSep "\n  " (c: "hl.exec_cmd(${builtins.toJSON c})") [
-                "swaybg -i ${config.stylix.image} -m fill"
-                "waybar"
-                "mako"
-                "hypridle"
+                "noctalia"
                 "${pkgs.hyprpolkitagent}/libexec/hyprpolkitagent"
                 # gh's token lives in the wallet.
                 "kwalletd6"
-                "wl-paste --watch cliphist store"
               ]}
               end'')
           ];
@@ -228,36 +235,34 @@ in {
           (bind "ALT + Tab" "hl.dsp.focus({ workspace = \"previous\" })")
           (bind "ALT + SHIFT + Tab" "hl.dsp.workspace.move({ monitor = \"+1\" })")
           (bind "ALT + SHIFT + semicolon" "hl.dsp.submap(\"service\")")
-          # i3 app keys.
-          (exec "SUPER + Return" "ghostty")
-          (exec "SUPER + d" "fuzzel")
-          (bind "SUPER + SHIFT + q" "hl.dsp.window.close()")
-          (bind "SUPER + SHIFT + space" "hl.dsp.window.float({ action = \"toggle\" })")
-          (bind "SUPER + SHIFT + e" "hl.dsp.exit()")
-          (exec "SUPER + x" "hyprlock")
-          (exec "SUPER + c" "cliphist list | fuzzel --dmenu | cliphist decode | wl-copy")
-          # Caps Lock arrives as F18 (keyd).
-          (exec "F18" "fluidvoice-linux --toggle")
-          (exec "SHIFT + F18" "fluidvoice-linux --toggle-ai")
-          # Screenshots, as in the i3 notes.
-          (exec "Print" "shot full file")
-          (exec "SHIFT + Print" "shot area file")
-          (exec "SUPER + Print" "shot window file")
-          (exec "CTRL + Print" "shot full clip")
-          (exec "CTRL + SHIFT + Print" "shot area clip")
-          (exec "CTRL + SUPER + Print" "shot window clip")
           (resize "ALT + minus" (-50) 0)
           (resize "ALT + equal" 50 0)
           (resize "ALT + SHIFT + minus" 0 (-50))
           (resize "ALT + SHIFT + equal" 0 50)
-          (volume "XF86AudioRaiseVolume" "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+")
-          (volume "XF86AudioLowerVolume" "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-")
-          (locked "XF86AudioMute" "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle")
-          (locked "XF86AudioPlay" "playerctl play-pause")
-          (locked "XF86AudioNext" "playerctl next")
-          (locked "XF86AudioPrev" "playerctl previous")
           (bindWith "ALT + mouse:272" "hl.dsp.window.drag()" {mouse = true;})
           (bindWith "ALT + mouse:273" "hl.dsp.window.resize()" {mouse = true;})
+          # Noctalia's documented binds.
+          (noctalia "SUPER + space" "panel-toggle launcher")
+          (noctalia "SUPER + s" "panel-toggle control-center")
+          (noctalia "SUPER + comma" "settings-toggle")
+          (noctalia "SUPER + c" "panel-toggle clipboard")
+          (noctalia "SUPER + x" "session lock")
+          (noctalia "SUPER + SHIFT + e" "panel-toggle session")
+          (noctalia "Print" "screenshot-fullscreen")
+          (noctalia "SHIFT + Print" "screenshot-region")
+          (noctalia "SUPER + Print" "screenshot-window")
+          (media "XF86AudioRaiseVolume" "volume-up")
+          (media "XF86AudioLowerVolume" "volume-down")
+          (media "XF86AudioMute" "volume-mute")
+          (media "XF86AudioPlay" "media toggle")
+          (media "XF86AudioNext" "media next")
+          (media "XF86AudioPrev" "media previous")
+          (exec "SUPER + Return" "ghostty")
+          (bind "SUPER + SHIFT + q" "hl.dsp.window.close()")
+          (bind "SUPER + SHIFT + space" "hl.dsp.window.float({ action = \"toggle\" })")
+          # Caps Lock arrives as F18 (keyd).
+          (exec "F18" "fluidvoice-linux --toggle")
+          (exec "SHIFT + F18" "fluidvoice-linux --toggle-ai")
         ]
         ++ bindWs
         ++ bindDirs;
@@ -268,67 +273,5 @@ in {
       (bind "f" "function() hl.dispatch(hl.dsp.window.float({ action = \"toggle\" })) hl.dispatch(hl.dsp.submap(\"reset\")) end")
       (bind "escape" "hl.dsp.submap(\"reset\")")
     ];
-  };
-
-  programs = {
-    fuzzel.enable = true;
-    hyprlock.enable = true;
-    waybar = {
-      enable = true;
-      settings.main = {
-        layer = "top";
-        position = "top";
-        height = 30;
-        margin-top = rice.gap;
-        margin-left = rice.gap;
-        margin-right = rice.gap;
-        modules-left = ["hyprland/workspaces" "hyprland/window"];
-        modules-center = ["clock"];
-        modules-right = ["cpu" "memory" "pulseaudio" "tray"];
-        "hyprland/window".max-length = 60;
-        clock.format = "{:%a %d %b  %H:%M}";
-        cpu.format = "cpu {usage}%";
-        memory.format = "mem {used:0.1f}G";
-        pulseaudio = {
-          format = "vol {volume}%";
-          on-click = "pavucontrol";
-        };
-      };
-      style = ''
-        window#waybar {
-          border-radius: ${toString rice.rounding}px;
-        }
-        #workspaces button {
-          padding: 0 8px;
-          color: @base04;
-          border-radius: ${toString rice.rounding}px;
-        }
-        #workspaces button.active {
-          color: @base00;
-          background: @base0D;
-        }
-        #cpu, #memory, #pulseaudio, #tray, #clock {
-          padding: 0 10px;
-        }
-      '';
-    };
-  };
-
-  xdg.configFile = {
-    # As in KDE: screens off after an hour, no lock.
-    "hypr/hypridle.conf".text = ''
-      listener {
-        timeout = 3600
-        on-timeout = hyprctl dispatch 'hl.dsp.dpms({ action = "off" })'
-        on-resume = hyprctl dispatch 'hl.dsp.dpms({ action = "on" })'
-      }
-    '';
-    "mako/config".text = ''
-      background-color=#${c.base01}
-      text-color=#${c.base05}
-      border-color=#${c.base0D}
-      border-radius=${toString rice.rounding}
-      default-timeout=5000
-    '';
   };
 }
