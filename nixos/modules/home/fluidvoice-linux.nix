@@ -60,8 +60,8 @@ in {
       };
       Service = {
         ExecStart = "${package}/bin/fluidvoice-linux";
-        # It exits to restart itself after onboarding.
-        Restart = "always";
+        # Quitting from the tray should stick.
+        Restart = "on-failure";
         RestartSec = 2;
       };
       Install.WantedBy = ["graphical-session.target"];
