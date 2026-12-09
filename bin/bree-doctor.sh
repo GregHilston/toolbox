@@ -14,6 +14,10 @@ fi
 # Non-interactive ssh has a short PATH.
 PATH="$PATH:/run/current-system/sw/bin:/run/wrappers/bin:/etc/profiles/per-user/$USER/bin"
 
+# Env of the login session, which a plain ssh shell lacks.
+hypr_sig=${HYPRLAND_INSTANCE_SIGNATURE:-$(systemctl --user show-environment 2>/dev/null | sed -n 's/^HYPRLAND_INSTANCE_SIGNATURE=//p')}
+[ -z "$hypr_sig" ] || export HYPRLAND_INSTANCE_SIGNATURE="$hypr_sig"
+
 rows=()
 steps=()
 fails=0
@@ -254,6 +258,117 @@ if [ -e /run/current-system/sw/share/wayland-sessions/hyprland.desktop ]; then
   add PASS "hyprland session" "hyprland.desktop present"
 else
   add FAIL "hyprland session" "no hyprland.desktop" "switch to main (hyprland.nix)"
+fi
+
+# --- wayvnc, keyring, ddcutil, mimeapps -------------------------------------
+if ! active graphical-session.target; then
+  add N/A "wayvnc" "no graphical session"
+elif [ ! -e "$HOME/Git/toolbox/nixos/secrets/wayvnc.conf" ]; then
+  add N/A "wayvnc" "wayvnc.conf not rendered (just secrets)"
+elif ! systemctl --user cat wayvnc >/dev/null 2>&1; then
+  add N/A "wayvnc" "unit not deployed yet"
+elif active wayvnc && ss -ltn 2>/dev/null | grep -qE ':5900\b'; then
+  add PASS "wayvnc" "active, listening on :5900"
+else
+  add FAIL "wayvnc" "not active or not listening on :5900" "journalctl --user -u wayvnc -e"
+fi
+
+if [ -z "$hypr_sig" ]; then
+  add N/A "keyring" "no Hyprland session"
+elif ! command -v gnome-keyring-daemon >/dev/null; then
+  add N/A "keyring" "gnome-keyring not deployed yet"
+else
+  owner=$(busctl --user status org.freedesktop.secrets 2>/dev/null | awk -F= '$1=="Comm" {print $2}' || true)
+  case "$owner" in
+    gnome-keyring-d*) add PASS "keyring" "org.freedesktop.secrets owned by gnome-keyring" ;;
+    "") add N/A "keyring" "nobody owns org.freedesktop.secrets yet (starts on demand)" ;;
+    *) add FAIL "keyring" "org.freedesktop.secrets owned by $owner" "log out and in; check kwalletd6 is not autostarted" ;;
+  esac
+fi
+
+if ! command -v ddcutil >/dev/null; then
+  add N/A "ddcutil" "not installed yet"
+elif ! id -nG | tr ' ' '\n' | grep -qx i2c; then
+  add N/A "ddcutil" "$USER not in i2c yet; log out and in"
+elif ! compgen -G "/dev/i2c-*" >/dev/null; then
+  add FAIL "ddcutil" "no /dev/i2c-*" "hardware.i2c.enable; reboot"
+else
+  rc=0
+  out=$(timeout 20 ddcutil detect --brief 2>/dev/null) || rc=$?
+  n=$(grep -c '^Display ' <<<"$out" || true)
+  if [ "$rc" = 124 ]; then
+    add N/A "ddcutil" "detect timed out"
+  elif [ "$n" -ge 1 ]; then
+    add PASS "ddcutil" "i2c group, $n display(s) detected"
+  else
+    add FAIL "ddcutil" "no DDC display detected" "ddcutil detect; check the monitor's DDC/CI setting"
+  fi
+fi
+
+https=$(xdg-mime query default x-scheme-handler/https 2>/dev/null || true)
+dir=$(xdg-mime query default inode/directory 2>/dev/null || true)
+if ! command -v nautilus >/dev/null; then
+  add N/A "mimeapps" "Nautilus not installed yet"
+elif [ "$https" = firefox.desktop ] && [ "$dir" = org.gnome.Nautilus.desktop ]; then
+  add PASS "mimeapps" "https -> firefox, folders -> Nautilus"
+else
+  add FAIL "mimeapps" "https -> ${https:-none}, folders -> ${dir:-none}" "check ~/.config/mimeapps.list is the home-manager link"
+fi
+
+# --- noctalia, hyprland, syncthing, herdr -----------------------------------
+noctalia=$HOME/.config/noctalia/config.toml
+if ! pgrep -xf noctalia >/dev/null; then
+  add N/A "noctalia" "not running (no Hyprland session)"
+elif ! grep -q '^\[nightlight\]' "$noctalia" 2>/dev/null; then
+  add N/A "noctalia" "running; night light and screenshot dir not deployed yet"
+elif awk '/^\[nightlight\]/ {f=1; next} /^\[/ {f=0} f && /^enabled *= *true/ {ok=1} END {exit !ok}' "$noctalia" \
+  && grep -q "^directory *= *\"$HOME/Pictures/screenshots\"" "$noctalia"; then
+  add PASS "noctalia" "running, night light on, screenshots in ~/Pictures/screenshots"
+else
+  add FAIL "noctalia" "config lacks night light or screenshot dir" "check programs.noctalia.settings in hyprland-home.nix"
+fi
+
+if [ -z "$hypr_sig" ]; then
+  add N/A "hyprland vrr/tearing" "no Hyprland session"
+elif ! grep -q allow_tearing "$HOME/.config/hypr/hyprland.lua" 2>/dev/null; then
+  add N/A "hyprland vrr/tearing" "not deployed yet"
+else
+  vrr=$(hyprctl getoption misc:vrr 2>/dev/null | awk '$1=="int:" {print $2}' || true)
+  tear=$(hyprctl getoption general:allow_tearing 2>/dev/null | awk '$1=="bool:" {print $2}' || true)
+  if [ "$vrr" = 3 ] && [ "$tear" = true ]; then
+    add PASS "hyprland vrr/tearing" "vrr 3, allow_tearing true"
+  else
+    add FAIL "hyprland vrr/tearing" "vrr ${vrr:-?}, allow_tearing ${tear:-?}" "hyprctl reload; check hyprland-home.nix"
+  fi
+fi
+
+if ! systemctl --user cat syncthing >/dev/null 2>&1; then
+  add N/A "syncthing" "unit not deployed yet"
+elif ! active syncthing; then
+  add FAIL "syncthing" "user unit inactive" "systemctl --user status syncthing"
+else
+  cfg=$(ls "$HOME/.local/state/syncthing/config.xml" "$HOME/.config/syncthing/config.xml" 2>/dev/null | head -n1 || true)
+  key=$(sed -n 's:.*<apikey>\(.*\)</apikey>.*:\1:p' "$cfg" 2>/dev/null | head -n1 || true)
+  if [ -z "$key" ]; then
+    add N/A "syncthing" "active; no API key readable"
+  else
+    code=$(http_code -H "X-API-Key: $key" localhost:8384/rest/config/folders/paperless-inbox)
+    case "$code" in
+      200) add PASS "syncthing" "active, folder paperless-inbox configured (dungeon link not checked)" ;;
+      404) add FAIL "syncthing" "folder paperless-inbox missing" "journalctl --user -u syncthing -e" ;;
+      *) add N/A "syncthing" "active; API answered ${code:-nothing}" ;;
+    esac
+  fi
+fi
+
+hm=$(systemctl cat "home-manager-$USER.service" 2>/dev/null | awk '/^ExecStart=/ {print $NF}')
+keys=$HOME/.config/herdr-app/keys.json
+if ! grep -q herdr-app-linux "$hm/activate" 2>/dev/null; then
+  add N/A "herdr app keys" "link not deployed yet"
+elif [ -L "$keys" ] && [[ "$(readlink -f "$keys")" == */dot/herdr-app-linux/* ]]; then
+  add PASS "herdr app keys" "keys.json links into the toolbox repo"
+else
+  add FAIL "herdr app keys" "keys.json is not a link into the repo" "replace it with the link, re-run home-manager"
 fi
 
 # --- restic -----------------------------------------------------------------
