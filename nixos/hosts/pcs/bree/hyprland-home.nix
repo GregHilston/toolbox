@@ -55,6 +55,9 @@
   resize = keys: x: y:
     bindWith keys "hl.dsp.window.resize({ x = ${ws x}, y = ${ws y}, relative = true })" {repeating = true;};
 
+  # A class of its own keeps it apart from the single-instance Ghostty.
+  dropdownClass = "com.mitchellh.ghostty.dropdown";
+
   noctaliaSurfaces = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$";
 in {
   # Noctalia's hyprland template owns the border colors.
@@ -117,19 +120,32 @@ in {
       ];
 
       workspace_rule =
-        map (n: {
-          workspace = ws n;
-          monitor = monitorOf n;
-          persistent = true;
-          default = builtins.elem n [1 3 8];
-        })
-        workspaces;
+        (map (n: {
+            workspace = ws n;
+            monitor = monitorOf n;
+            persistent = true;
+            default = builtins.elem n [1 3 8];
+          })
+          workspaces)
+        ++ [
+          # Starts on first toggle; the session survives hiding.
+          {
+            workspace = "special:term";
+            on_created_empty = "ghostty --class=${dropdownClass}";
+          }
+        ];
 
       window_rule = [
         {
           match.class = "dev.noctalia.Noctalia";
           float = true;
           size = "monitor_w*0.5625 monitor_h*0.85";
+        }
+        {
+          match.class = "^${lib.escapeRegex dropdownClass}$";
+          float = true;
+          size = "monitor_w*0.7 monitor_h*0.6";
+          center = true;
         }
         # Tears only while fullscreen and alone on the monitor.
         {
@@ -284,6 +300,7 @@ in {
           (media "XF86AudioNext" "media next")
           (media "XF86AudioPrev" "media previous")
           (exec "SUPER + Return" "ghostty")
+          (bind "SUPER + grave" "hl.dsp.workspace.toggle_special(\"term\")")
           (bind "SUPER + SHIFT + q" "hl.dsp.window.close()")
           (bind "SUPER + SHIFT + space" "hl.dsp.window.float({ action = \"toggle\" })")
           # Caps Lock arrives as F18 (keyd).
