@@ -77,9 +77,10 @@ in {
       dock = {
         enabled = true;
         auto_hide = true;
-        pinned = ["com.mitchellh.ghostty" "firefox" "org.kde.dolphin" "discord" "slack" "steam"];
+        pinned = ["com.mitchellh.ghostty" "firefox" "org.kde.dolphin" "discord" "slack" "md.obsidian.Obsidian" "code" "bruno" "steam"];
       };
       # As on moria: screens off after 30 min. No lock: Sunshine can't stream one.
+      shell.screenshot.directory = "${config.home.homeDirectory}/Pictures/screenshots";
       idle.behavior = {
         lock.enabled = false;
         suspend.enabled = false;
@@ -91,6 +92,8 @@ in {
       };
     };
   };
+
+  home.file."Pictures/screenshots/.keep".text = "";
 
   wayland.windowManager.hyprland = {
     enable = true;

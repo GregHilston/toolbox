@@ -3,11 +3,7 @@
   pkgs,
   vars,
   ...
-}: let
-  # dungeon's Syncthing device ID, from its UI after the first start. Empty
-  # declares nothing, so a rebuild before then is harmless.
-  dungeonSyncthingId = "X7KUTM4-4HZTCXP-RTPHNEK-IWTWWUI-IUVUSWS-R3FVLIF-EKNWT43-IIRR5QQ";
-in {
+}: {
   imports = [
     ../../../modules/darwin/common.nix
     ../../../modules/darwin/homebrew-server.nix
@@ -82,34 +78,10 @@ in {
       duf
     ];
 
-    # Feeds paperless's inbox on dungeon (home-lab docs/syncthing.md). Tailscale
-    # only: discovery, relays and NAT traversal stay off.
-    services.syncthing = lib.mkIf (dungeonSyncthingId != "") {
+    imports = [../../../modules/home/paperless-inbox.nix];
+    custom.paperlessInbox = {
       enable = true;
-      overrideDevices = true;
-      overrideFolders = true;
-      settings = {
-        options = {
-          globalAnnounceEnabled = false;
-          localAnnounceEnabled = false;
-          relaysEnabled = false;
-          natEnabled = false;
-          urAccepted = -1;
-        };
-        devices.dungeon = {
-          id = dungeonSyncthingId;
-          # LAN address at home, Tailscale away.
-          addresses = ["tcp://syncthing.grehg2.xyz:22000"];
-        };
-        folders.paperless-inbox = {
-          id = "paperless-inbox";
-          path = "/Users/${vars.user.name}/PaperlessInbox";
-          devices = ["dungeon"];
-          type = "sendreceive";
-          ignorePerms = true;
-          versioning = null;
-        };
-      };
+      path = "/Users/${vars.user.name}/PaperlessInbox";
     };
   };
 
