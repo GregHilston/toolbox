@@ -39,9 +39,11 @@
 
   inherit (lib.generators) mkLuaInline;
   dsp = mkLuaInline;
-  bind = keys: dispatcher: {_args = [keys (dsp dispatcher)];};
-  bindWith = keys: dispatcher: opts: {_args = [keys (dsp dispatcher) opts];};
-  exec = keys: cmd: bind keys "hl.dsp.exec_cmd(${builtins.toJSON cmd})";
+  # The description feeds the key cheat sheet.
+  describe = dispatcher: lib.removePrefix "hl.dsp." dispatcher;
+  bindWith = keys: dispatcher: opts: {_args = [keys (dsp dispatcher) ({description = describe dispatcher;} // opts)];};
+  bind = keys: dispatcher: bindWith keys dispatcher {};
+  exec = keys: cmd: bindWith keys "hl.dsp.exec_cmd(${builtins.toJSON cmd})" {description = "run ${cmd}";};
 
   bindWs =
     lib.concatMap (n: [
@@ -194,22 +196,24 @@ in {
         }
       ];
 
-      on = {
-        _args = [
-          "hyprland.start"
-          (dsp ''
-            function()
-              ${lib.concatMapStringsSep "\n  " (c: "hl.exec_cmd(${builtins.toJSON c})") [
-              "swaybg -i ${config.stylix.image} -m fill"
-              "waybar"
-              "mako"
-              "hypridle"
-              "${pkgs.hyprpolkitagent}/libexec/hyprpolkitagent"
-              "wl-paste --watch cliphist store"
-            ]}
-            end'')
-        ];
-      };
+      on = [
+        {
+          _args = [
+            "hyprland.start"
+            (dsp ''
+              function()
+                ${lib.concatMapStringsSep "\n  " (c: "hl.exec_cmd(${builtins.toJSON c})") [
+                "swaybg -i ${config.stylix.image} -m fill"
+                "waybar"
+                "mako"
+                "hypridle"
+                "${pkgs.hyprpolkitagent}/libexec/hyprpolkitagent"
+                "wl-paste --watch cliphist store"
+              ]}
+              end'')
+          ];
+        }
+      ];
 
       bind =
         [
