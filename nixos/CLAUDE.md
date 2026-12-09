@@ -779,6 +779,11 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
   `plasma-workspace.target` units are stopped and SDDM started again (2026-12-05).
 - **Hyprland 0.57 reads only `hyprland.lua`.** `hosts/pcs/bree/hyprland-home.nix` sets
   home-manager `configType = "lua"`; a hyprlang `hyprland.conf` is ignored without any error.
+- **bree's Hyprland "training wheels"** (bar buttons, window list, title bars, dock, key cheat
+  sheet) all live in `hosts/pcs/bree/hyprland-training-wheels.nix`. "Remove the training wheels"
+  means dropping its import in `home.nix`, or one block of it.
+- **`Hyprland --verify-config` doesn't load plugins**, so plugin settings show as errors there.
+  Test a plugin config in a nested `Hyprland -c <file>` and read `hyprctl configerrors`.
 - **`sudo systemd-run nixos-rebuild` needs `--setenv=PATH=/run/wrappers/bin:/run/current-system/sw/bin`.**
   The transient unit's default PATH has no `sudo` wrapper or system tools.
 - **Test desktop config without switching: a nested session.** Run a virtual `kwin_wayland`
