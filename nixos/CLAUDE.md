@@ -769,12 +769,10 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
   after KWin made its Wayland socket, failed with "Failed to create wl_display" and
   core-dumped; KDE's crash handler then froze login for ~10 s. Put such commands in a
   `startup.startupScript` that sleeps and retries (bree's `theme` script).
-- **bree's rices are specialisations; switching one needs the theme script re-run.**
-  `sudo /nix/var/nix/profiles/system/specialisation/<name>/bin/switch-to-configuration switch`
-  (the base profile's `bin/` for the default), then in the session run
-  `bash ~/.local/share/plasma-manager/scripts/0_script_theme.sh`, or log out and in. Every
-  rice in `rices.nix` sets every key it touches, so the default restores cleanly. Never
-  `systemctl restart display-manager`: the user manager outlives it, the new login drops
+- **bree's Plasma look is `rices.nix`'s one `default` rice;** the alternative rices and their
+  boot-menu specialisations are gone (screenshots: `~/Git/notes/llm/bree-rices-v2-gallery.md`).
+  After changing it, run `bash ~/.local/share/plasma-manager/scripts/0_script_theme.sh` in a
+  Plasma session, or log out and in. Never `systemctl restart display-manager`: the user manager outlives it, the new login drops
   `WAYLAND_DISPLAY` from the user environment and plasmashell crash-loops until the
   `plasma-workspace.target` units are stopped and SDDM started again (2026-12-05).
 - **Hyprland 0.57 reads only `hyprland.lua`.** `hosts/pcs/bree/hyprland-home.nix` sets
