@@ -33,6 +33,8 @@
       name = "adw-gtk3-dark";
       package = pkgs.adw-gtk3;
     };
+    # Noctalia's gtk4 template colours GTK4 apps.
+    gtk4.theme = null;
   };
 
   dconf.settings."org/gnome/desktop/interface".color-scheme = "prefer-dark";
