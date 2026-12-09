@@ -71,13 +71,13 @@ in {
         auto_hide = true;
         pinned = ["com.mitchellh.ghostty" "firefox" "org.kde.dolphin" "discord" "slack" "steam"];
       };
-      # As in KDE: screens off after an hour, no lock, no suspend.
+      # As on moria: screens off after 30 min. No lock: Sunshine can't stream one.
       idle.behavior = {
         lock.enabled = false;
         suspend.enabled = false;
         screen-off = {
           enabled = true;
-          timeout = 3600;
+          timeout = 1800;
           action = "screen_off";
         };
       };
