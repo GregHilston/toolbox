@@ -66,7 +66,24 @@ in {
     fsearch
     protontricks
     protonup-qt
+    telegram-desktop
+    nautilus
+    sushi
+    wl-clipboard
+    pwvucontrol
+    ripdrag
+    hyprpicker
   ];
+
+  programs.thunderbird = {
+    enable = true;
+    profiles = {};
+  };
+
+  xdg.mimeApps = {
+    enable = true;
+    defaultApplications."inode/directory" = "org.gnome.Nautilus.desktop";
+  };
 
   # Every ~/Git clone on bree is Greg's.
   programs.direnv.config.whitelist.prefix = ["${config.home.homeDirectory}/Git"];
