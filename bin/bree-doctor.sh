@@ -165,7 +165,9 @@ else
   add FAIL "keyd" "active, Caps Lock mapping missing" "check /etc/keyd/default.conf"
 fi
 
-if ! active graphical-session.target; then
+if ! systemctl --user is-enabled --quiet handy 2>/dev/null; then
+  add N/A "handy" "not enabled (FluidVoice dictates)"
+elif ! active graphical-session.target; then
   add N/A "handy" "no graphical session"
 elif ! active handy && ! pgrep -f '/bin/handy$' >/dev/null; then
   add FAIL "handy" "not running" "systemctl --user status handy"
