@@ -33,7 +33,8 @@ echo "==> building $sha on $HOST ($url)"
 # ssh exits 255 when bree is unreachable; that says nothing about the build.
 state=success
 rc=0
-cmd="nixos-rebuild build --no-link --refresh --flake 'github:$REPO/$sha?dir=nixos#$HOST'"
+# CI fails on evaluation warnings; so does this.
+cmd="nixos-rebuild build --no-link --refresh --option abort-on-warn true --flake 'github:$REPO/$sha?dir=nixos#$HOST'"
 if [ "$(hostname -s)" = "$HOST" ]; then
   bash -c "$cmd" || rc=$?
 else
