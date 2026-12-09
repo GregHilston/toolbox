@@ -4,10 +4,18 @@
   services.displayManager.defaultSession = "hyprland";
   security.pam.services.hyprlock = {};
 
+  # Secret Service for Hyprland; the PAM hook opens it on a greeter login.
+  services.gnome.gnome-keyring.enable = true;
+  security.pam.services.sddm.enableGnomeKeyring = true;
+  # 1Password owns SSH_AUTH_SOCK.
+  services.gnome.gcr-ssh-agent.enable = false;
+
   # Reuse would resume the live Plasma session instead of starting Hyprland.
   services.displayManager.sddm.settings.Users.ReuseSession = false;
 
   environment.systemPackages = [
+    # The module would replace Plasma's SSH_ASKPASS.
+    pkgs.seahorse
     # Plasma's "Switch User" ends here too; this works without the menu.
     (pkgs.writeShellScriptBin "greeter" ''
       exec busctl call org.freedesktop.DisplayManager \
