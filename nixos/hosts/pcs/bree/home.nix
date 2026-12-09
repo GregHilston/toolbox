@@ -154,7 +154,16 @@ in {
       pointSize = 10;
     };
 
-    powerdevil.AC.autoSuspend.action = "nothing";
+    powerdevil.AC = {
+      autoSuspend.action = "nothing";
+      dimDisplay.idleTimeout = 30 * 60;
+      turnOffDisplay.idleTimeout = 60 * 60;
+    };
+
+    input.keyboard = {
+      repeatDelay = 250;
+      repeatRate = 40.0;
+    };
 
     fonts.fixedWidth = {
       family = config.stylix.fonts.monospace.name;
