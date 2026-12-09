@@ -32,8 +32,8 @@
       PasswordIconColor = c.base05;
       PlaceholderTextColor = c.base04;
       WarningColor = c.base08;
-      LoginButtonTextColor = c.base00;
-      LoginButtonBackgroundColor = c.base0D;
+      LoginButtonTextColor = c.base05;
+      LoginButtonBackgroundColor = c.base03;
       SystemButtonsIconsColor = c.base05;
       SessionButtonTextColor = c.base05;
       VirtualKeyboardButtonTextColor = c.base05;
