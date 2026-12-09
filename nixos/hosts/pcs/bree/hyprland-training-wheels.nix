@@ -18,6 +18,17 @@
     ' | ${pkgs.fuzzel}/bin/fuzzel --dmenu --prompt "keys: " --width 70 >/dev/null
   '';
 
+  power = pkgs.writeShellScriptBin "hypr-power" ''
+    choice=$(printf '%s\n' Lock "Log out" Reboot "Shut down" |
+      ${pkgs.fuzzel}/bin/fuzzel --dmenu --prompt "power: " --lines 4) || exit 0
+    case "$choice" in
+      Lock) exec hyprlock ;;
+      "Log out") exec ${pkgs.hyprland}/bin/hyprctl dispatch 'hl.dsp.exit()' ;;
+      Reboot) exec systemctl reboot ;;
+      "Shut down") exec systemctl poweroff ;;
+    esac
+  '';
+
   pinned = ["com.mitchellh.ghostty" "firefox" "discord" "slack" "steam"];
 
   barButton = icon: action: {
@@ -27,7 +38,7 @@
     size = 14;
   };
 in {
-  home.packages = [keys pkgs.nwg-dock-hyprland];
+  home.packages = [keys power pkgs.nwg-dock-hyprland];
 
   # The dock rewrites this file when you pin or unpin.
   home.activation.seedDockPins = lib.hm.dag.entryAfter ["writeBoundary"] ''
@@ -76,7 +87,7 @@ in {
 
   programs.waybar.settings.main = {
     modules-left = lib.mkMerge [(lib.mkBefore ["custom/apps"]) ["wlr/taskbar"]];
-    modules-right = lib.mkBefore ["custom/keys"];
+    modules-right = lib.mkMerge [(lib.mkBefore ["custom/keys"]) ["custom/power"]];
     "custom/apps" = {
       format = "Apps";
       on-click = "fuzzel";
@@ -86,6 +97,11 @@ in {
       format = "Keys";
       on-click = "hypr-keys";
       tooltip-format = "Every shortcut (Super+/)";
+    };
+    "custom/power" = {
+      format = "Power";
+      on-click = "hypr-power";
+      tooltip-format = "Lock, log out, reboot, shut down";
     };
     "wlr/taskbar" = {
       format = "{icon} {title:.24}";
