@@ -119,11 +119,19 @@ in {
         })
         workspaces;
 
-      window_rule = {
-        match.class = "dev.noctalia.Noctalia";
-        float = true;
-        size = "monitor_w*0.5625 monitor_h*0.85";
-      };
+      window_rule = [
+        {
+          match.class = "dev.noctalia.Noctalia";
+          float = true;
+          size = "monitor_w*0.5625 monitor_h*0.85";
+        }
+        # Tears only while fullscreen and alone on the monitor.
+        {
+          name = "tear-games";
+          match.class = "^(steam_app_.*|gamescope)$";
+          immediate = true;
+        }
+      ];
 
       # Noctalia animates its own surfaces.
       layer_rule = [
@@ -154,6 +162,7 @@ in {
           gaps_out = 12;
           border_size = 2;
           layout = "dwindle";
+          allow_tearing = true;
         };
         decoration = {
           rounding = 10;
@@ -176,7 +185,11 @@ in {
           repeat_delay = 250;
           repeat_rate = 40;
         };
-        misc.disable_hyprland_logo = true;
+        misc = {
+          disable_hyprland_logo = true;
+          # 3 = adaptive sync for fullscreen games only.
+          vrr = 3;
+        };
       };
 
       curve = [
