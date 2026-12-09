@@ -1,6 +1,7 @@
-# A second login session, chosen at the SDDM greeter; Plasma stays the autologin.
+# The autologin session; Plasma stays at the SDDM greeter as the fallback.
 {pkgs, ...}: {
   programs.hyprland.enable = true;
+  services.displayManager.defaultSession = "hyprland";
   security.pam.services.hyprlock = {};
 
   # Reuse would resume the live Plasma session instead of starting Hyprland.

@@ -160,11 +160,20 @@
   };
   boot.kernelParams = ["nvidia.NVreg_TemporaryFilePath=/var/tmp"];
 
-  # Bound to KWin; no ordering cycle.
-  systemd.user.services.sunshine = {
-    wantedBy = ["plasma-workspace-wayland.target"];
-    partOf = ["plasma-workspace-wayland.target"];
-    # Relogin starts it before KWin is up.
+  # Bound to the session; no ordering cycle.
+  systemd.user.services.sunshine = let
+    sessions = ["plasma-workspace-wayland.target" "hyprland-session.target"];
+    conf = (pkgs.formats.keyValue {}).generate "sunshine.conf" config.services.sunshine.settings;
+  in {
+    wantedBy = sessions;
+    partOf = sessions;
+    # kwin capture only works under KWin.
+    serviceConfig.ExecStart = lib.mkForce (pkgs.writeShellScript "sunshine-start" ''
+      capture=kwin
+      ${pkgs.systemd}/bin/systemctl --user show-environment | ${pkgs.gnugrep}/bin/grep -qx XDG_CURRENT_DESKTOP=Hyprland && capture=wlr
+      exec ${config.services.sunshine.package}/bin/sunshine ${conf} capture=$capture
+    '');
+    # Relogin starts it before the compositor is up.
     serviceConfig.ExecStartPre = pkgs.writeShellScript "wait-for-kwin" ''
       for _ in {1..60}; do
         d=$(${pkgs.systemd}/bin/systemctl --user show-environment | ${pkgs.gnused}/bin/sed -n 's/^WAYLAND_DISPLAY=//p')
@@ -206,7 +215,6 @@
       capSysAdmin = false;
       package = pkgs.sunshine.override {cudaSupport = true;};
       settings = {
-        capture = "kwin";
         encoder = "nvenc";
         # Unset, kwingrab takes an arbitrary monitor.
         output_name = "DP-1";
