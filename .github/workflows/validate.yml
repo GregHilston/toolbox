@@ -9,6 +9,11 @@ on:
     paths:
       - "nixos/**"
 
+# A newer push to a PR supersedes the older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   validate:
     name: Validate NixOS configurations
@@ -48,7 +53,8 @@ jobs:
   validate-darwin:
     name: Validate Darwin configurations
     if: github.event_name == 'pull_request'
-    runs-on: macos-latest
+    # Evaluation needs no Mac; macOS runners queue.
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
