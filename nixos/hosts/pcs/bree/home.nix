@@ -73,6 +73,15 @@ in {
     pwvucontrol
     ripdrag
     hyprpicker
+    # Moria's casks and HM packages.
+    anki
+    blender
+    calibre
+    moonlight-qt
+    glances
+    lazydocker
+    restic
+    whisper-ctranslate2
   ];
 
   programs.thunderbird = {
