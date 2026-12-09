@@ -823,6 +823,23 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
   host adds the group. Check mid-game: `scaling_governor` reads `performance`.
 - **`pkill -f <pattern>` over SSH kills its own shell** when the pattern appears in the command
   line (even `[l]lama-server` matches a path containing it). Anchor it: `pkill -f "^/path/to/bin"`.
+- **Never script Plasma 6 desktop widgets.** The folder view repacks scripted positions
+  (`addWidget` x,y and a scripted `ItemGeometries` alike).
+- **Sunshine probes encoders before `global_prep_cmd` runs.** A prep command can't free VRAM.
+- **Sunshine `capture = "kwin"` needs `output_name`.** Without it Sunshine takes an arbitrary
+  monitor; set the connector (`DP-1` on bree).
+- **After a relogin KWin listens on `wayland-1`**, and `WAYLAND_DISPLAY` reaches the systemd user
+  environment only once KWin is up. Anything started at login that needs the display must wait
+  for it (Sunshine's `wait-for-kwin`).
+- **A build that fails on one host with a garbled derivation:** retry with `--store /tmp/x` (no
+  daemon) and after a daemon restart before blaming the config.
+- **`bin/host-build-check.sh` right after a push can post on the previous head.** Rerun it.
+- **A kernel oops in a file open SIGKILLs the process** (exit 137, no message) and can leave a
+  stale empty `.git/index.lock`. Check `journalctl -k` before debugging git. Such a kernel can
+  also hang shutdown: expect a hard reset.
+- **`op` with the 1Password app integration hangs inside Herdr.** It works in plain Ghostty.
+- **When told a deploy is done, check the host's newest generation time first.** The wrong host
+  has been deployed before.
 
 ## Verification Workflow
 
