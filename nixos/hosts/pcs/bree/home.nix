@@ -32,6 +32,10 @@
 in {
   imports = [./kde-colors.nix ./hyprland-home.nix];
 
+  # F18 is FluidVoice's here.
+  services.handy.enable = false;
+  services.fluidvoice-linux.enable = true;
+
   # llama-server owns the VRAM.
   services.handy.accelerator = "cpu";
 
@@ -242,6 +246,12 @@ in {
         }
         // perDesktop (n: lib.nameValuePair "Switch to Desktop ${toString n}" "Meta+${toString n}")
         // perDesktop (n: lib.nameValuePair "Window to Desktop ${toString n}" "Meta+Shift+${toString n}");
+    };
+
+    # Shift+Caps Lock arrives as Shift+F18.
+    shortcuts."com.altic.fluidvoice.linux" = {
+      dictate = "F18";
+      dictate-ai = "Shift+F18";
     };
 
     hotkeys.commands.vicinae = {

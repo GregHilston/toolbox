@@ -43,13 +43,19 @@
     systemctl --user try-restart handy.service || true
   '';
 in {
+  options.services.handy.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Run Handy and pin its settings.";
+  };
+
   options.services.handy.accelerator = lib.mkOption {
     type = lib.types.enum ["auto" "cpu" "gpu"];
     default = "auto";
     description = "Handy's transcription accelerator.";
   };
 
-  config.home.activation.pinHandySettings = lib.hm.dag.entryAfter ["writeBoundary"] ''
+  config.home.activation.pinHandySettings = lib.mkIf cfg.enable (lib.hm.dag.entryAfter ["writeBoundary"] ''
     run ${pinScript} || echo "WARNING: Handy settings pin failed." >&2
-  '';
+  '');
 }
