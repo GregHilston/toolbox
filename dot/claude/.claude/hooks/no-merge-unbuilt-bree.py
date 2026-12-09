@@ -2,7 +2,7 @@
 """PreToolUse hook: `gh pr merge` needs a bree build when the PR touches bree.
 
 CI evaluates hosts on its own Nix, so it misses what bree's nix-daemon rejects
-(2026-12-06). `host-build-check` builds the head on bree and posts `build/bree`;
+(2026-12-06). `host-build-check.sh` builds the head on bree and posts `build/bree`;
 this blocks the merge until the head SHA carries a successful one. Only paths bree's
 build reads count (BREE_READS). Non-toolbox PRs pass, and so does a gh failure, with
 a warning: only a certain miss blocks. Exit 2 blocks the call.
@@ -97,7 +97,7 @@ def main():
         if sha:
             print(
                 f"Blocked: this PR touches bree and {sha[:9]} has no successful `{CONTEXT}` "
-                f"status. Run `host-build-check {target}` (builds on bree, posts the "
+                f"status. Run `host-build-check.sh {target}` (builds on bree, posts the "
                 "status), then merge.",
                 file=sys.stderr,
             )

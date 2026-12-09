@@ -2,7 +2,7 @@
 # Build a PR's head on bree and post the result as the `build/bree` commit status.
 #
 # CI evaluates every host on one Nix; bree's own nix-daemon can still fail the build
-# (2026-12-06). bree has no gh auth, so the status is posted from this machine.
+# (2026-12-06).
 # `no-merge-unbuilt-bree.py` blocks `gh pr merge` until the head has this status.
 set -euo pipefail
 IFS=$'\n\t'
@@ -12,7 +12,7 @@ HOST=bree
 CONTEXT=build/$HOST
 
 if [ "${1:-}" = -h ] || [ "${1:-}" = --help ]; then
-  echo "usage: host-build-check [PR-number|branch|url]   (default: current branch's PR)"
+  echo "usage: host-build-check.sh [PR-number|branch|url]   (default: current branch's PR)"
   exit 0
 fi
 
@@ -33,7 +33,12 @@ echo "==> building $sha on $HOST ($url)"
 # ssh exits 255 when bree is unreachable; that says nothing about the build.
 state=success
 rc=0
-ssh "$HOST" "nixos-rebuild build --no-link --refresh --flake 'github:$REPO/$sha?dir=nixos#$HOST'" || rc=$?
+cmd="nixos-rebuild build --no-link --refresh --flake 'github:$REPO/$sha?dir=nixos#$HOST'"
+if [ "$(hostname -s)" = "$HOST" ]; then
+  bash -c "$cmd" || rc=$?
+else
+  ssh "$HOST" "$cmd" || rc=$?
+fi
 if [ "$rc" = 255 ]; then
   echo "host-build-check: ssh to $HOST failed; no status posted" >&2
   exit 2

@@ -821,7 +821,7 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
 - **Build on the target as the user, switch as Greg.** NixOS hosts have no passwordless sudo,
   and dungeon takes no build load, so `nixos-rebuild build --flake ...` over SSH (no sudo)
   verifies and caches the build; Greg's `switch`/`boot` then only activates.
-  A PR touching `nixos/` needs that build on its exact head before merge: `host-build-check`
+  A PR touching `nixos/` needs that build on its exact head before merge: `host-build-check.sh`
   posts `build/bree`, and `no-merge-unbuilt-bree.py` blocks `gh pr merge` without it.
 - **gamemode fails silently without its group and `/etc/shells`.** Its CPU-governor switch runs
   through `pkexec`, which polkit allows only for the `gamemode` group and which refuses a `$SHELL`

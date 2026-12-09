@@ -130,6 +130,6 @@ shared quota first; never loop a REST call per issue. Why, and a GraphQL paging 
 
 ## Host build check
 
-`host-build-check [PR]` builds a PR's head on bree over `ssh bree` (`nixos-rebuild build`,
+`host-build-check.sh [PR]` builds a PR's head on bree (over `ssh bree` elsewhere; `nixos-rebuild build`,
 no sudo) and posts the result as the `build/bree` commit status. The hook
-`no-merge-unbuilt-bree.py` blocks `gh pr merge` on a PR that touches what bree's build reads (`BREE_READS` in the hook) until its head SHA has a successful one. Run it from moria or a Mac, never dungeon.
+`no-merge-unbuilt-bree.py` blocks `gh pr merge` on a PR that touches what bree's build reads (`BREE_READS` in the hook) until its head SHA has a successful one. Run it on bree, moria or a Mac, never dungeon.
