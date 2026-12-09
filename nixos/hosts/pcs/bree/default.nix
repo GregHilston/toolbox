@@ -63,6 +63,9 @@
     }
   ];
 
+  # wayvnc for macOS Screen Sharing; LAN is trusted already.
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [5900];
+
   # Compressed RAM swap: headroom when a 35 GB model shares RAM with a game.
   zramSwap.enable = true;
 

@@ -32,6 +32,22 @@
 in {
   imports = [./kde-colors.nix ./hyprland-home.nix ./hyprland-training-wheels.nix];
 
+  # Reads the 1Password-rendered config; absent until `just secrets`.
+  systemd.user.services.wayvnc = {
+    Unit = {
+      Description = "wayvnc VNC server";
+      After = ["graphical-session.target"];
+      PartOf = ["graphical-session.target"];
+      ConditionPathExists = "%h/Git/toolbox/nixos/secrets/wayvnc.conf";
+    };
+    Service = {
+      ExecStart = "${lib.getExe pkgs.wayvnc} -C %h/Git/toolbox/nixos/secrets/wayvnc.conf -o DP-1";
+      Restart = "on-failure";
+      RestartSec = 10;
+    };
+    Install.WantedBy = ["graphical-session.target"];
+  };
+
   # F18 is FluidVoice's here.
   services.handy.enable = false;
   services.fluidvoice-linux.enable = true;

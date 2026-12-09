@@ -266,6 +266,10 @@ secrets:
     strip="$strip/^DEEPSEEK_API_KEY=/d;/^OPENCODE_API_KEY=/d;"
   fi
   sed "$strip" secrets/.env.tpl | op inject -f -o secrets/.env
+  if [ "$(hostname -s)" = "bree" ]; then
+    op inject -f -i secrets/wayvnc.conf.tpl -o secrets/wayvnc.conf
+    chmod 600 secrets/wayvnc.conf
+  fi
   just work-secrets
   echo "Secrets generated. Run 'just deploy' to deploy."
 
