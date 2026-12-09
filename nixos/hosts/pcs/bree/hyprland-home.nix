@@ -259,6 +259,7 @@ in {
           (noctalia "Print" "screenshot-fullscreen")
           (noctalia "SHIFT + Print" "screenshot-region")
           (noctalia "SUPER + Print" "screenshot-window")
+          (noctalia "ALT + Print" "screenshot-annotate")
           (media "XF86AudioRaiseVolume" "volume-up")
           (media "XF86AudioLowerVolume" "volume-down")
           (media "XF86AudioMute" "volume-mute")
