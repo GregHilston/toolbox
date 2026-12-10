@@ -37,6 +37,9 @@
   boot.kernelModules = ["vmwgfx"];
   hardware.graphics.enable = true;
 
+  # bree's wallpaper; the repo default is the cabin.
+  stylix.image = lib.mkForce ../../pcs/bree/wallpapers/deep-blue-nebula.jpg;
+
   stylix.cursor = {
     package = pkgs.bibata-cursors;
     name = "Bibata-Modern-Classic";
@@ -67,6 +70,8 @@
     };
   in {
     custom.programs.vscode.enable = false;
+    # The Mac's FluidVoice types into the VM.
+    services.handy.enable = false;
 
     xsession = {
       enable = true;
