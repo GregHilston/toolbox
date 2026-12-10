@@ -40,6 +40,13 @@ so a hook or the global `CLAUDE.md` can look unreferenced.
   transcripts.
 - Status line: `dot/ccstatusline/README.md`.
 
+## Git hooks
+
+`just hooks` installs the pre-commit hooks and a `post-checkout` that links the
+gitignored `.pre-commit-config.yaml` into new worktrees. Run it once per clone; a worktree
+made before that needs `ln -s <main checkout>/.pre-commit-config.yaml .`. Never commit
+with `PRE_COMMIT_ALLOW_NO_CONFIG=1`: it skips gitleaks and `nix flake check`.
+
 ## Dotfiles
 
 Portable, plain-syntax and stow-deployed. A config that needs nix-only bits sources a
