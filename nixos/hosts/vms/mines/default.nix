@@ -25,6 +25,9 @@
 
   programs.mosh.enable = true;
 
+  # `ssh minests` from any device, away from moria.
+  services.tailscale.enable = true;
+
   # macOS guards the console; no second login.
   services.getty.autologinUser = vars.user.name;
 
