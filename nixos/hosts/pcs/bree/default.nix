@@ -256,6 +256,54 @@
       "bluez5.codecs" = ["sbc" "sbc_xq" "aac"];
     };
 
+    pipewire.wireplumber.extraConfig."51-bree-audio"."monitor.alsa.rules" = let
+      rule = name: update: {
+        matches = [{"node.name" = name;}];
+        actions.update-props = update;
+      };
+      card = name: {
+        matches = [{"device.name" = name;}];
+        actions.update-props."device.disabled" = true;
+      };
+      yeti = "alsa_card.usb-Blue_Microphones_Yeti_Stereo_Microphone_REV8-00";
+      desk = "usb-GeneralPlus_USB_Audio_Device-00";
+      arctis = "usb-SteelSeries_SteelSeries_Arctis_9_000000000000-00";
+    in [
+      (card "alsa_card.pci-0000_08_00.1") # GPU HDMI
+      (card "alsa_card.pci-0000_0a_00.4") # motherboard audio
+      (rule "alsa_output.${lib.removePrefix "alsa_card." yeti}.analog-stereo" {"node.disabled" = true;})
+      (rule "alsa_input.${lib.removePrefix "alsa_card." yeti}.analog-stereo" {
+        "node.description" = "Yeti";
+        "priority.session" = 3000;
+        "priority.driver" = 3000;
+      })
+      (rule "alsa_output.${desk}.analog-stereo" {
+        "node.description" = "Desk (Sennheiser / Speakers)";
+        "priority.session" = 1500;
+        "priority.driver" = 1500;
+      })
+      (rule "alsa_input.${desk}.mono-fallback" {
+        "node.description" = "Desk Mic";
+        "priority.session" = 500;
+        "priority.driver" = 500;
+      })
+      (rule "alsa_output.${arctis}.stereo-game" {
+        "node.description" = "Arctis 9 Game";
+        "priority.session" = 2000;
+        "priority.driver" = 2000;
+      })
+      (rule "alsa_output.${arctis}.stereo-chat" {
+        "node.description" = "Arctis 9 Chat";
+        "priority.session" = 100;
+        "priority.driver" = 100;
+      })
+      (rule "alsa_input.${arctis}.mono-chat" {
+        "node.description" = "Arctis 9 Mic";
+        "priority.session" = 1000;
+        "priority.driver" = 1000;
+      })
+    ];
+
     # Krisp stand-in: pick this mic in Discord.
     pipewire.extraConfig.pipewire."99-input-denoising"."context.modules" = [
       {
