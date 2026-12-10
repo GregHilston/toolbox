@@ -34,6 +34,9 @@
     };
   };
 
+  # nh reads this: `just deploy` from i3 stays in i3.
+  environment.etc.specialisation.text = "i3";
+
   boot.kernelModules = ["vmwgfx"];
   hardware.graphics.enable = true;
 
