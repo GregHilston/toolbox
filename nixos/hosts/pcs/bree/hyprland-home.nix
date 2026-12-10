@@ -260,6 +260,8 @@ in {
                 ${lib.concatMapStringsSep "\n  " (c: "hl.exec_cmd(${builtins.toJSON c})") [
                 "noctalia"
                 "${pkgs.hyprpolkitagent}/libexec/hyprpolkitagent"
+                # Its SSH agent and op CLI need the app.
+                "1password --silent"
               ]}
               end'')
           ];
