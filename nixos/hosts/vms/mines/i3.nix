@@ -17,8 +17,21 @@
       enable = true;
       windowManager.i3.enable = true;
       displayManager.lightdm.enable = true;
+      # macOS locks the host; blanking here only gets in the way.
+      serverFlagsSection = ''
+        Option "BlankTime" "0"
+        Option "StandbyTime" "0"
+        Option "SuspendTime" "0"
+        Option "OffTime" "0"
+      '';
     };
-    displayManager.defaultSession = "none+i3";
+    displayManager = {
+      defaultSession = "none+i3";
+      autoLogin = {
+        enable = true;
+        user = vars.user.name;
+      };
+    };
   };
 
   boot.kernelModules = ["vmwgfx"];

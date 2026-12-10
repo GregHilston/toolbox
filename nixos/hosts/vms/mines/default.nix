@@ -25,6 +25,9 @@
 
   programs.mosh.enable = true;
 
+  # macOS guards the console; no second login.
+  services.getty.autologinUser = vars.user.name;
+
   specialisation.i3.configuration.imports = [./i3.nix];
 
   # Setup qemu so we can run x86_64 binaries on aarch64
