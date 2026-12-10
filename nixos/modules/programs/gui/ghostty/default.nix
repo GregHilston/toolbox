@@ -2,7 +2,8 @@ _: {
   programs.ghostty = {
     enable = true;
     settings = {
-      copy-on-select = true;
+      # `true` on Linux fills only the middle-click buffer.
+      copy-on-select = "both";
       clipboard-read = "allow";
       clipboard-write = "allow";
 
