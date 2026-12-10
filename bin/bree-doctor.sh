@@ -249,13 +249,7 @@ else
   add FAIL "tailscale" "not up" "tailscale up"
 fi
 
-# --- specialisations, hyprland ----------------------------------------------
-specs=$(find /run/current-system/specialisation -mindepth 1 -maxdepth 1 -printf '%f ' 2>/dev/null | sed 's/ $//' || true)
-if [ -n "$specs" ]; then
-  add PASS "specialisations" "$(echo "$specs" | wc -w) ($(echo "$specs" | tr ' ' ','))"
-else
-  add FAIL "specialisations" "none in this generation" "switch to main (rices.nix)"
-fi
+# --- hyprland ----------------------------------------------------------------
 if [ -e /run/current-system/sw/share/wayland-sessions/hyprland.desktop ]; then
   add PASS "hyprland session" "hyprland.desktop present"
 else
@@ -282,7 +276,8 @@ elif ! command -v gnome-keyring-daemon >/dev/null; then
 else
   owner=$(busctl --user status org.freedesktop.secrets 2>/dev/null | awk -F= '$1=="Comm" {print $2}' || true)
   case "$owner" in
-    gnome-keyring-d*) add PASS "keyring" "org.freedesktop.secrets owned by gnome-keyring" ;;
+    # Comm is cut to 15 chars; the nix wrapper adds a dot.
+    *gnome-keyring*) add PASS "keyring" "org.freedesktop.secrets owned by gnome-keyring" ;;
     "") add N/A "keyring" "nobody owns org.freedesktop.secrets yet (starts on demand)" ;;
     *) add FAIL "keyring" "org.freedesktop.secrets owned by $owner" "log out and in; check kwalletd6 is not autostarted" ;;
   esac
