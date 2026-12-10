@@ -53,7 +53,7 @@ cost: <rough dollars, or unknown>
 ```
 
 - `topics:` lists only notes that exist in the vault (`_vault-index.md`). `[[llm]]`
-  is always safe; add a better fit when one exists.
+  is always safe; add a better fit when one exists and you can read the index.
 - **Options** is a table: option, pros, cons and, for a product, a price range.
 - **Details** for a product: what matters when choosing, and local sellers or
   installers with how to reach them. For a topic: state of play and open questions.
@@ -62,12 +62,15 @@ cost: <rough dollars, or unknown>
 
 ## Where it goes
 
-- **Hermes (researcher)**: write `/outbox/research/<file>` with the file tool. The
-  vault is out of your reach by design, so a cron job files it into `llm/research/`
-  within 15 minutes. End your reply with `MEDIA:/outbox/research/<file>` on its own line.
-- **Claude Code or pi**: write `~/Git/notes/llm/research/<file>` (create the folder
-  if missing), then commit and push in the vault: `git -C ~/Git/notes add llm/research`,
-  `git -C ~/Git/notes commit -m "research: <slug>"`, `git -C ~/Git/notes push`.
+- **Hermes (researcher)**: write `/outbox/research-<YYYY-MM-DD>-<slug>.md`, top level,
+  with the file tool. The vault is out of your reach by design: a cron job files it
+  as `llm/research/<YYYY-MM-DD>-<slug>.md` on the vault's `research` branch within 15
+  minutes, and Greg merges it to approve. You cannot read `_vault-index.md`, so set
+  `topics:` to `[[llm]]` only. End your reply with `MEDIA:/outbox/research-<date>-<slug>.md`
+  on its own line.
+- **Claude Code or pi**: write `~/Git/notes/llm/research/<YYYY-MM-DD>-<slug>.md`
+  (create the folder if missing). Do not commit: Greg approves a note by reading the
+  diff and committing it.
 
 ## Reply
 
