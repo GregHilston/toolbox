@@ -3,5 +3,6 @@
     ./firefox
     ./ghostty
     ./vscode
+    ./zed
   ];
 }
