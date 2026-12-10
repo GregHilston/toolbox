@@ -510,17 +510,17 @@ resumes it if not (checked 2026-10-14). `pi-ask.py` relies on the second.
 `"write": {"*": "ask"}`, and `ask` with no UI resolves to
 `confirmation_unavailable` — **blocked**, not queued and not prompted. The worker
 can `edit` existing files but not `write` a new one, and it surfaces as the model
-improvising around a denial mid-task. Fix per worktree with
-`<worktree>/.pi/extensions/pi-permission-system/config.json` containing
-`{ "yoloMode": true }`. Yolo is an ask→allow rewrite only — the `*.env`,
-`~/.ssh/*`, `~/.config/op/*` and reddit-cookie **denies survive it**, which is the whole reason to
-prefer it over `--no-extensions`.
+improvising around a denial mid-task. Fix per run with pi's `--auto-approve` flag (written after the prompt or before
+another option, since pi reads the word after a flag as its value). It allows an
+`ask` only; the `*.env`, `~/.ssh/*`, `~/.config/op/*` and reddit-cookie **denies
+survive it**, which is the whole reason to prefer it over `--no-extensions`.
+`yoloMode` is no longer read as of pi-permission-system 45.
 
-**That config needs `--approve` to load at all.** Non-interactive modes never
+**A per-worktree permission config needs `--approve` to load at all.** Non-interactive modes never
 show a trust prompt, and `defaultProjectTrust` is unset (so: `ask`), which in
 `-p`/`--mode json` means *silently ignore every project resource*. `trust.json`
 currently trusts only `~/Git/notes`. **Pass `--approve` on every worker
-invocation** or the per-worktree permission config is not read and nothing says so.
+invocation** or such a config is not read and nothing says so.
 
 **`DEEPSEEK_API_KEY` is not in Claude Code's Bash environment**, even though
 `.zshrc` exports it — the tool's shell does not pick it up. Source it explicitly
