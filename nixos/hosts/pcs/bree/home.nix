@@ -91,6 +91,8 @@ in {
     hcloud
     imagemagick
     typst
+    libreoffice-fresh
+    proton-vpn
   ];
 
   programs.thunderbird = {
