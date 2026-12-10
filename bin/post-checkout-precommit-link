@@ -1,0 +1,8 @@
+#!/bin/sh
+# git post-checkout hook, installed by `just hooks`: a new worktree gets the main
+# checkout's gitignored, nix-generated .pre-commit-config.yaml, so its commits and
+# pushes run gitleaks and `nix flake check` instead of failing on a missing config.
+[ -e .pre-commit-config.yaml ] && exit 0
+main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+[ -e "$main/.pre-commit-config.yaml" ] && ln -s "$main/.pre-commit-config.yaml" .pre-commit-config.yaml
+exit 0
