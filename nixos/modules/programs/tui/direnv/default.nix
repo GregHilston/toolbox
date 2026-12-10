@@ -8,7 +8,8 @@
     enable = true;
     nix-direnv.enable = true;
     # The `direnv hook zsh` eval lives in the portable dot/zsh/.zshrc (it works
-    # on non-nix machines too). `config.whitelist` below is real config — it
+    # on non-nix machines too; it prefers direnv-instant when present, see
+    # hosts that enable programs.direnv-instant). `config.whitelist` below is real config — it
     # renders ~/.config/direnv/direnv.toml.
     #
     # Use the platform-correct home dir (config.home.homeDirectory): /home/<user>

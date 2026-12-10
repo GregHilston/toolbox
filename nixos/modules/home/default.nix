@@ -21,6 +21,7 @@ in {
   imports =
     [
       ./workstation.nix
+      inputs.direnv-instant.homeModules.direnv-instant
     ]
     ++ lib.optionals enableGui [
       ./handy.nix

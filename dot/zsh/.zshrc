@@ -188,7 +188,10 @@ if command -v pyenv >/dev/null 2>&1; then
 fi
 
 # direnv
-if command -v direnv &>/dev/null; then
+# direnv-instant replaces the stock hook; loading both double-fires.
+if command -v direnv-instant &>/dev/null; then
+  eval "$(direnv-instant hook zsh)"
+elif command -v direnv &>/dev/null; then
   eval "$(direnv hook zsh)"
 fi
 

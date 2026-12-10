@@ -58,6 +58,10 @@
     crit.url = "github:tomasz-tomczyk/crit";
     crit.inputs.nixpkgs.follows = "nixpkgs";
 
+    # Non-blocking direnv shell hook (Home Manager module).
+    direnv-instant.url = "github:Mic92/direnv-instant";
+    direnv-instant.inputs.nixpkgs.follows = "nixpkgs";
+
     # nix-darwin for macOS support
     darwin.url = "github:LnL7/nix-darwin";
     darwin.inputs.nixpkgs.follows = "nixpkgs";
