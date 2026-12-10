@@ -57,6 +57,7 @@ in {
       godot_4
       herdr-desktop
       xclip # X11 clipboard utility
+      librepods # AirPods battery, noise control, ear detection
 
       # Voice input — hold Caps Lock to dictate. Local speech-to-text (Whisper /
       # Parakeet); audio never leaves the host. The Caps-Lock-to-F18 remap that
