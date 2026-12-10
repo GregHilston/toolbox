@@ -140,6 +140,72 @@ diff host flake_path=flake_path:
       || echo "Cache upload failed; the diff above stands." >&2
   fi
 
+# Install NixOS onto a blank mines VM over ssh, from the booted aarch64 ISO.
+# Run on moria. First, in the VM console: `sudo passwd root`. Needs NVMe disk
+# and the ISO attached; powers off when done so you can detach the ISO.
+# Usage: `just mines-bootstrap0 [ip] [disk] [pubkey]`
+mines-bootstrap0 ip="192.168.180.10" disk="/dev/nvme0n1" pubkey="~/.ssh/id_rsa.pub":
+  #!/usr/bin/env bash
+  set -euo pipefail
+  # The ISO's host key never matches the one the installed system generates.
+  # An argument, not stdin: nixos-install would swallow the rest of a piped script.
+  script=$(cat <<'EOF'
+  set -euo pipefail
+  disk=$1; key=$2
+  parted -s "$disk" -- mklabel gpt \
+    mkpart ESP fat32 1MiB 512MiB set 1 esp on \
+    mkpart nixos ext4 512MiB 100%
+  udevadm settle
+  mkfs.fat -F 32 -n boot /dev/disk/by-partlabel/ESP
+  mkfs.ext4 -L nixos /dev/disk/by-partlabel/nixos
+  mount /dev/disk/by-label/nixos /mnt
+  mkdir -p /mnt/boot
+  mount /dev/disk/by-label/boot /mnt/boot
+  nixos-generate-config --root /mnt
+  # Just enough to ssh in and build the flake; the flake replaces all of it.
+  cat > /mnt/etc/nixos/bootstrap.nix <<NIX
+  {pkgs, ...}: {
+    nix.settings.experimental-features = ["nix-command" "flakes"];
+    services.openssh.enable = true;
+    users.users.root.openssh.authorizedKeys.keys = ["$key"];
+    environment.systemPackages = [pkgs.git];
+  }
+  NIX
+  sed -i 's|./hardware-configuration.nix|& ./bootstrap.nix|' /mnt/etc/nixos/configuration.nix
+  nixos-install --no-root-passwd
+  poweroff
+  EOF
+  )
+  ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no root@{{ip}} \
+    "bash -c $(printf %q "$script") _ {{disk}} $(printf %q "$(cat {{pubkey}})")"
+
+# Finish a mines installed by mines-bootstrap0: copy the repo in, switch to
+# .#mines, then render secrets with moria's 1Password service account token.
+# Run on moria after detaching the ISO and starting the VM.
+# Usage: `just mines-bootstrap [ip] [user]`
+mines-bootstrap ip="192.168.180.10" user="ghilston":
+  #!/usr/bin/env bash
+  set -euo pipefail
+  root={{justfile_directory()}}/..
+  ssh_opts="-o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no"
+  # The flake imports hardware-configuration.nix, whose UUIDs are per-install.
+  # Commit the resulting diff.
+  scp $ssh_opts root@{{ip}}:/etc/nixos/hardware-configuration.nix \
+    "$root/nixos/hosts/vms/mines/hardware-configuration.nix"
+  # Whole repo with .git: the flake reads ../dot, and git tracks the flake source.
+  # --no-owner: git refuses a repo owned by another uid.
+  rsync -a --no-owner --no-group --exclude=result -e "ssh $ssh_opts" \
+    "$root/" root@{{ip}}:/root/toolbox/
+  ssh $ssh_opts root@{{ip}} nixos-rebuild switch --flake /root/toolbox/nixos#mines
+  ssh $ssh_opts root@{{ip}} reboot || true
+  until ssh $ssh_opts -o ConnectTimeout=5 {{user}}@{{ip}} true 2>/dev/null; do sleep 5; done
+  rsync -a --exclude=result --rsync-path="mkdir -p ~/Git && rsync" -e "ssh $ssh_opts" \
+    "$root/" {{user}}@{{ip}}:Git/toolbox/
+  # Same copy as docs/secrets.md "Rotating": the token file, never its value.
+  ssh $ssh_opts {{user}}@{{ip}} 'umask 077; mkdir -p ~/.config/op; cat > ~/.config/op/service-account-token' \
+    < ~/.config/op/service-account-token
+  ssh $ssh_opts {{user}}@{{ip}} 'cd ~/Git/toolbox/nixos && just secrets'
+
 # Validate all configurations (run in devcontainer or any Nix environment)
 # Host lists are derived from the flake, so new hosts are covered automatically.
 #

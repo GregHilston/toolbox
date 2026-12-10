@@ -677,6 +677,21 @@ awk '/^lease /{ip=$2} /starts/{s=$0} /hardware/{h=$0} /^}/{print ip"  "s"  "h}' 
   /var/db/vmware/vmnet-dhcpd-vmnet8.leases | grep -i mines   # newest timestamp wins
 ```
 
+### Fusion settings and rebuilding from scratch
+
+Settings follow Hashimoto's
+[README](https://github.com/mitchellh/nixos-config#how-i-work): at least half the host's
+cores and RAM; graphics on full 3D acceleration with the maximum graphics memory; network
+**Shared** (NAT); remove sound, camera and printer; NVMe disk; UEFI; snapshot before
+bootstrapping. Install the aarch64 NixOS ISO (25.05+).
+
+`just mines-bootstrap0` (partition and install) then `just mines-bootstrap` (copy the repo,
+`nixos-rebuild switch --flake .#mines`, copy the 1Password token, `just secrets`) mirror his
+`vm/bootstrap0` and `vm/bootstrap`; run both on moria. By hand: set `sudo passwd root` in the
+ISO console, detach the ISO after the poweroff, and re-add the DHCP reservation above if
+the new VM's MAC differs. The second recipe overwrites `hardware-configuration.nix` with the
+new install's UUIDs: commit it.
+
 **"No internet" is usually broken DNS, not routing.** Symptom triage on the guest:
 `ping 1.1.1.1` works but `ping github.com` says *"Name or service not known"*, and
 `host github.com` resolves while `git`/`curl`/`ping`/`nix` fail with *"server returned
