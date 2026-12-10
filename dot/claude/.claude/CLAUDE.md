@@ -66,7 +66,7 @@ Read on demand, each when its trigger comes up:
 - **Opus** only when I ask.
 - **DeepSeek** (`pi-ask`) for second-opinion reviews of logic, bulk reading, and by default implementation and research. Run `deepseek-preflight.py` first.
 - **Headless Claude** (`claude -p`, Agent SDK) drains the 5-hour window 2-3x faster; prefer pi or an interactive session.
-- **Subagents stop at green CI; you merge and clean up.** Auto mode refuses their merges and the no-delete hook their deletes; they keep scratch in one `/tmp/<task>/` and leave session tools to you.
+- **Subagents stop at green CI; you merge and clean up.** Auto mode refuses their merges and the no-delete hook their deletes; they keep scratch in one `/tmp/<task>/` and leave session tools to you. An `isolation: "worktree"` agent's worktree stays locked after it ends: `git worktree unlock` it before `remove`.
 - **Point a delegated task at the repo's own rules** (command, skill, `CLAUDE.md` section) rather than restating them.
 - Before routing work to `pi`, a local model or bulk generation, read `~/Git/toolbox/docs/claude-model-picking.md`.
 
