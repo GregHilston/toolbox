@@ -65,6 +65,10 @@
           },
           {
             "type": "command",
+            "command": "~/.claude/hooks/no-service-stop.py"
+          },
+          {
+            "type": "command",
             "command": "~/.claude/hooks/no-repo-moves-in-subagents.py"
           },
           {
