@@ -34,7 +34,8 @@ echo "==> building $sha on $HOST ($url)"
 state=success
 rc=0
 # CI fails on evaluation warnings; so does this.
-cmd="nixos-rebuild build --no-link --refresh --option abort-on-warn true --flake 'github:$REPO/$sha?dir=nixos#$HOST'"
+# A cached eval replays silently, skipping warnings.
+cmd="nixos-rebuild build --no-link --refresh --option eval-cache false --option abort-on-warn true --flake 'github:$REPO/$sha?dir=nixos#$HOST'"
 if [ "$(hostname -s)" = "$HOST" ]; then
   bash -c "$cmd" || rc=$?
 else
