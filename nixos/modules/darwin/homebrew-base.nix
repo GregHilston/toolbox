@@ -63,6 +63,7 @@
       "herdr-app" # Herdr desktop app; the herdr brew is the TUI
       "firefox"
       "visual-studio-code"
+      "zed"
       "1password"
       "1password-cli" # `just secrets` needs `op`
 

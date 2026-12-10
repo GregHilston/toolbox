@@ -74,6 +74,7 @@ in {
       bruno
       dbeaver-bin
       sqlitebrowser
+      zed-editor
 
       # Fonts (needed for GUI)
       nerd-fonts.jetbrains-mono
