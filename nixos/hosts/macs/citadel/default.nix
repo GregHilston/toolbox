@@ -108,6 +108,9 @@
 
       # Networking
       "mozilla-vpn"
+
+      # Dell U3225QE manager and firmware updates
+      "ddpm"
     ];
   };
 
