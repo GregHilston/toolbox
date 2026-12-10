@@ -37,6 +37,8 @@
   # Share macOS host filesystem at /host
   # Provides read-write access to entire macOS filesystem with umask=22
   # Reference: mitchellh-nixos-config/machines/vm-aarch64.nix:21-32
+  # `fuse.<helper>` mounts need mount.fuse; KDE supplied it.
+  system.fsPackages = [pkgs.fuse];
   fileSystems."/host" = {
     fsType = "fuse./run/current-system/sw/bin/vmhgfs-fuse";
     device = ".host:/";
