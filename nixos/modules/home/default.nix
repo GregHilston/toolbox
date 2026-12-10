@@ -16,6 +16,7 @@
   # the host itself (see ../common/desktop.nix). Read it back off the system
   # config so the GUI packages here can never disagree with the desktop stack.
   enableGui = osConfig.custom.desktop.enable;
+  enablePlasma = osConfig.custom.desktop.plasma.enable;
 in {
   imports =
     [
@@ -29,9 +30,9 @@ in {
 
   # Disable KDE Plasma animations for a snappier feel
   # Only set this on GUI-enabled systems to avoid evaluation errors on WSL/headless hosts
-  # When enableGui is false, lib.mkIf returns an empty set, which causes NixOS to complain
+  # When enablePlasma is false, lib.mkIf returns an empty set, which causes NixOS to complain
   # about the kdeglobals.source attribute being accessed but not defined
-  xdg.configFile = lib.mkIf enableGui {
+  xdg.configFile = lib.mkIf enablePlasma {
     "kdeglobals".text = ''
       [KDE]
       AnimationDurationFactor=0
@@ -125,9 +126,8 @@ in {
   stylix.targets = {
     firefox.enable = false;
     qt.enable = false;
-    # Disable the KDE stylix target on headless hosts: without a Plasma desktop
-    # it errors on the undefined kdeglobals source.
-    kde.enable = enableGui;
+    # Without a Plasma desktop the KDE target errors on the undefined kdeglobals source.
+    kde.enable = enablePlasma;
   };
 
   services.mako.enable = false;
