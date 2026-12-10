@@ -16,6 +16,7 @@
                 { "PackageIdentifier": "Spotify.Spotify" },
                 { "PackageIdentifier": "Discord.Discord" },
                 { "PackageIdentifier": "Obsidian.Obsidian" },
+                { "PackageIdentifier": "LocalSend.LocalSend" },
                 { "PackageIdentifier": "ZeroTier.ZeroTierOne" },
                 { "PackageIdentifier": "Valve.Steam" },
                 { "PackageIdentifier": "EpicGames.EpicGamesLauncher" },
@@ -30,7 +31,7 @@
                 { "PackageIdentifier": "MiKTeX.MiKTeX" },
                 { "PackageIdentifier": "DBBrowserForSQLite.DBBrowserForSQLite" },
                 { "PackageIdentifier": "dbeaver.dbeaver" },
-                { "PackageIdentifier": "Anki.Anki" },
+                { "PackageIdentifier": "Anki.Anki" }
             ],
             "SourceDetails": {
                 "Argument": "https://cdn.winget.microsoft.com/cache",

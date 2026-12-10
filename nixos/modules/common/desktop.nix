@@ -65,6 +65,8 @@
         gtk3
       ]);
 
+    programs.localsend.enable = true;
+
     # 1Password GUI (desktop app + polkit integration). The CLI
     # (programs._1password) stays in modules/common for headless hosts.
     programs._1password-gui = {

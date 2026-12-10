@@ -62,7 +62,6 @@
     "blender"
     "jordanbaird-ice"
     "stats"
-    "localsend"
   ];
 
   home-manager.users.${vars.user.name} = {
