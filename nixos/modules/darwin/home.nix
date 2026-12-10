@@ -13,6 +13,7 @@
   home-manager.users.${vars.user.name} = {
     imports = [
       ../home/workstation.nix
+      ../programs/gui/zed
     ];
 
     # Darwin-only packages. The shared TUI/CLI baseline is in
@@ -49,6 +50,19 @@
     xdg.configFile."ghostty/config".text = ''
       keybind = shift+enter=text:\x1b\r
     '';
+
+    # The app is the homebrew cask.
+    programs.zed-editor = {
+      package = null;
+      userSettings = {
+        theme = {
+          mode = "system";
+          light = "One Light";
+          dark = "One Dark";
+        };
+        buffer_font_family = "JetBrains Mono";
+      };
+    };
 
     custom.programs.pi.enable = true;
   };
