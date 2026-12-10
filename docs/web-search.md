@@ -27,7 +27,7 @@ works.
 The spend cap is the prepaid balance. The account has no auto-reload, so a runaway
 loop stops when the money runs out. Check the balance with `deepseek-preflight.py`.
 
-DeepSeek's API trains on inputs by default (`builder-subscriptions.md`). That is
+DeepSeek's API trains on inputs by default (`docs/builder-subscriptions.md`). That is
 acceptable for public queries only, which is what the next section enforces.
 
 ## Privacy rule
@@ -48,8 +48,7 @@ agent with no private context has nothing to leak.
 | pi | `dot/pi/.pi/agent/extensions/web-search.ts`, tool `web_search` | the URL and body in that file |
 | citadel | Claude Code's built-in `WebSearch` only; pi uses Otari's search; no DeepSeek key | nothing |
 
-There is no shared script and no counter file. Claude Code has no search skill:
-the old `searxngr-search` skill is deleted.
+There is no shared script and no counter file.
 
 ## Cleaning up a host
 

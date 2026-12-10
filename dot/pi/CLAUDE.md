@@ -1049,9 +1049,12 @@ invoking each:
 
 `extensions/web-search.ts` registers a `web_search` tool that POSTs to DeepSeek
 Search (`https://api.deepseek.com/v1/tools/search`) with `DEEPSEEK_API_KEY`, and
-throws "DEEPSEEK_API_KEY not set on this host" without it. It keeps the compact
-`n. title / url / snippet` output and its caps. Why SearXNG went, the price and
+throws "DEEPSEEK_API_KEY not set on this host" without it. It returns compact
+`n. title / url / snippet` output, capped. Why SearXNG went, the price and
 the privacy rule: `docs/web-search.md`.
+
+PI WEB sessions run `zsh -lc`, which skips `.zshrc`, so the env has no key; the
+extension then reads the `DEEPSEEK_API_KEY` line from `nixos/secrets/.env` itself.
 
 An empty result is a real "no results": DeepSeek reports failures as HTTP errors,
 which the tool raises. `web_fetch` stays on defuddle plus Jina.

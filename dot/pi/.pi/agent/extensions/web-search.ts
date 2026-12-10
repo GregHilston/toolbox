@@ -1,18 +1,21 @@
 /**
  * Web search for the model, via DeepSeek Search.
  *
- * SearXNG's upstream engines CAPTCHA'd our home IP, so it stopped returning
- * results. DeepSeek Search is a paid API on the key pi already uses; see
- * docs/web-search.md.
+ * Paid API on pi's DeepSeek key; see docs/web-search.md.
  *
  * Token efficiency is the point. We return `n. title\n   url\n   snippet` and
  * nothing else, capped, because this replaced a paid Brave tool that was chosen
  * for exactly that discipline.
  */
 
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
 import type { ExtensionAPI } from "@mariozechner/pi-coding-agent";
 
 const SEARCH_URL = "https://api.deepseek.com/v1/tools/search";
+const SECRETS_PATH = join(process.env.TOOLBOX_HOME ?? join(homedir(), "Git", "toolbox"), "nixos", "secrets", ".env");
 
 // Enough for the model to judge relevance and decide what to read in full;
 // past this, results are near-duplicates and just burn context.
@@ -25,6 +28,16 @@ interface SearchResult {
 	title?: string;
 	url?: string;
 	snippet?: string;
+}
+
+function apiKey(): string | undefined {
+	if (process.env.DEEPSEEK_API_KEY) return process.env.DEEPSEEK_API_KEY;
+	// PI WEB sessions skip .zshrc, so the env lacks the key.
+	try {
+		return /^(?:export )?DEEPSEEK_API_KEY=(.+)$/mu.exec(readFileSync(SECRETS_PATH, "utf8"))?.[1]?.replace(/^["']|["']$/gu, "");
+	} catch {
+		return undefined;
+	}
 }
 
 function compact(text: string): string {
@@ -57,7 +70,7 @@ export default function webSearchExtension(pi: ExtensionAPI): void {
 			"Use web_search when the answer is not in the codebase, the conversation, or your own knowledge — especially for current facts and library documentation.",
 			"Never search for weather or a forecast: run `weather.py` in bash (`--days 7`, `--place \"Town, ST\"`).",
 			"Keep queries short and specific. Operators such as site: and quoted phrases work.",
-			"To read a result in full, fetch its URL with the bash tool afterwards.",
+			"To read a result in full, call web_fetch on its URL.",
 		],
 		// Plain JSON Schema on purpose. TypeBox's Type.Object() produces exactly
 		// this at runtime, but `typebox` ships inside pi's own node_modules and is
@@ -68,7 +81,7 @@ export default function webSearchExtension(pi: ExtensionAPI): void {
 			properties: {
 				query: {type: "string", description: "Search query. Short and specific (max 128 chars)."},
 				count: {
-					type: "number",
+					type: "integer",
 					description: `Maximum results to return. Default ${MAX_RESULTS}, max ${MAX_RESULTS}.`,
 				},
 			},
@@ -76,11 +89,13 @@ export default function webSearchExtension(pi: ExtensionAPI): void {
 		} as never,
 		executionMode: "parallel",
 		async execute(_toolCallId: string, params: {query: string; count?: number}, signal?: AbortSignal) {
-			const apiKey = process.env.DEEPSEEK_API_KEY;
-			if (!apiKey) throw new Error("DEEPSEEK_API_KEY not set on this host");
-			const limit = Math.max(1, Math.min(Number(params.count) || MAX_RESULTS, MAX_RESULTS));
+			const key = apiKey();
+			if (!key) throw new Error("DEEPSEEK_API_KEY not set on this host");
+			const limit = Math.max(1, Math.min(Math.trunc(Number(params.count)) || MAX_RESULTS, MAX_RESULTS));
 
-			// Without our own timeout a hung request blocks the agent loop.
+			const query = params.query.slice(0, 128);
+
+			// Hung requests otherwise block the agent loop.
 			const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
 			const abort = signal ? AbortSignal.any([signal, timeout]) : timeout;
 
@@ -89,22 +104,23 @@ export default function webSearchExtension(pi: ExtensionAPI): void {
 				response = await fetch(SEARCH_URL, {
 					method: "POST",
 					signal: abort,
-					headers: {Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json"},
-					body: JSON.stringify({query: params.query.slice(0, 128), count: limit}),
+					headers: {Authorization: `Bearer ${key}`, "Content-Type": "application/json"},
+					body: JSON.stringify({query, count: limit}),
 				});
 			} catch (error) {
 				throw new Error(`DeepSeek Search request failed: ${error}`);
 			}
 			if (!response.ok) {
-				throw new Error(`DeepSeek Search returned HTTP ${response.status}: ${(await response.text()).slice(0, 200)}`);
+				const hint = response.status === 402 ? " Top up; check with deepseek-preflight.py." : "";
+				throw new Error(`DeepSeek Search returned HTTP ${response.status}: ${(await response.text()).slice(0, 200)}${hint}`);
 			}
 
 			const body = (await response.json()) as {results?: SearchResult[]};
 			const results = (body.results ?? []).slice(0, limit);
-			const text = formatResults(params.query, results);
+			const text = formatResults(query, results);
 			return {
 				content: [{type: "text" as const, text}],
-				details: {query: params.query, count: results.length},
+				details: {query, count: results.length},
 			};
 		},
 	});
