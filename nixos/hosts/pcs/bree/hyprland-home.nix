@@ -58,6 +58,18 @@
   # A class of its own keeps it apart from the single-instance Ghostty.
   dropdownClass = "com.mitchellh.ghostty.dropdown";
 
+  # Fetched by hash: the images carry no licence to commit.
+  wallpapers = pkgs.linkFarm "bree-wallpapers" {
+    "deep-blue-nebula.jpg" = pkgs.fetchurl {
+      url = "https://w.wallhaven.cc/full/md/wallhaven-mdppmk.jpg";
+      hash = "sha256-W3OU0D/pjgdcNMzOkIL27/rKJOfxvVf+DPcCi4rbcDE=";
+    };
+    "galaxy-waves.jpg" = pkgs.fetchurl {
+      url = "https://raw.githubusercontent.com/orangci/walls-catppuccin-mocha/master/galaxy-waves.jpg";
+      hash = "sha256-gLwo8f21SNNPDenrxliYCDP2kltLRf78pQLX5LadHH0=";
+    };
+  };
+
   noctaliaSurfaces = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$";
 in {
   # Noctalia's hyprland template owns the border colors.
@@ -67,7 +79,12 @@ in {
   programs.noctalia = {
     enable = true;
     settings = {
-      wallpaper.default.path = "${config.programs.noctalia.package}/share/noctalia/assets/noctalia-wallpaper.png";
+      # The picker (Super+,) lists the folder; span flows one image across all three.
+      wallpaper = {
+        default.path = "${wallpapers}/deep-blue-nebula.jpg";
+        directory = "${wallpapers}";
+        fill_mode = "span";
+      };
       brightness.enable_ddcutil = true;
       location.auto_locate = true;
       nightlight = {
