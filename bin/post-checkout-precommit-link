@@ -1,5 +1,6 @@
 #!/bin/sh
 # Worktrees lack the gitignored pre-commit config.
+[ -e .pre-commit-config.yaml ] && exit 0
 main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
 [ -e "$main/.pre-commit-config.yaml" ] && ln -s "$main/.pre-commit-config.yaml" .pre-commit-config.yaml
 exit 0
