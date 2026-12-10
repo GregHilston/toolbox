@@ -19,8 +19,9 @@ If unclear, pick the likelier kind and say so in the note. Do not ask.
 
 ## Method
 
-1. Split the question into 3 to 6 sub-questions. For a product: the types and
+1. Split the question into at most 4 sub-questions. For a product: the types and
    how they differ, the failure modes, price, installation, and local sellers.
+   Budget about 3 fetches per sub-question; turns are limited.
 2. Search each one. Use the web search your harness has (Hermes `web_search`,
    Claude Code WebSearch, pi `web_search`). Do not mix in private notes or mail.
 3. Fetch the primary source behind each claim: a maker's spec, a regulator, a
@@ -39,8 +40,8 @@ Name: `<YYYY-MM-DD>-<slug>.md`, slug in kebab-case. Today's date.
 topics:
   - "[[llm]]"
 tags: [research, product]   # or topic
-model: <the model that wrote it>
-cost: <rough dollars, or unknown>
+model: <the model name you were given>
+cost: unknown   # a number only if told
 ---
 # <Title>
 
@@ -66,8 +67,11 @@ cost: <rough dollars, or unknown>
   with the file tool. The vault is out of your reach by design: a cron job files it
   as `llm/research/<YYYY-MM-DD>-<slug>.md` on the vault's `research` branch within 15
   minutes, and Greg merges it to approve. You cannot read `_vault-index.md`, so set
-  `topics:` to `[[llm]]` only. End your reply with `MEDIA:/outbox/research-<date>-<slug>.md`
-  on its own line.
+  `topics:` to `[[llm]]` only. Write the full draft as soon as the Options table can
+  be filled, then refine it in place if turns remain: a run that hits the turn limit
+  before writing loses the report. Quote the exact path, with its leading `/outbox/`
+  and a hyphen after `research`, in your reply, and end it with
+  `MEDIA:/outbox/research-<date>-<slug>.md` on its own line.
 - **Claude Code or pi**: write `~/Git/notes/llm/research/<YYYY-MM-DD>-<slug>.md`
   (create the folder if missing). Do not commit: Greg approves a note by reading the
   diff and committing it.
