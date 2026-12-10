@@ -52,7 +52,7 @@ sentence what it is for. Never list its files; they go stale.
 ## Research
 
 - Reddit: `reddit-search.py "<query>"` finds threads, `fetch-thread.py <url>` reads
-  one (also Hacker News). No login. Do not use `searxngr` for Reddit.
+  one (also Hacker News). No login. Do not use web search for Reddit.
 - Weather, today or any day: run `weather.py` (`--days 7`, `--place "Town, ST"`).
   Never web search or fetch a weather site.
 - Notes written for `~/Git/notes` go in its `llm/` folder with a `topics:` property,
@@ -87,9 +87,9 @@ down. Work read-only by default: diagnose, then propose a fix and ask before act
   switch by hand, Greg types `/model`; it is not a shell command.
 - Every `litellm/*` model, `litellm/cloud` included, goes through dungeon.
   `litellm/cloud` and `deepseek/*` also need the internet.
-- What each tool needs: `netcheck` and file work need nothing. `lab-alerts`,
-  `ha-state.py` and `web_search` need dungeon. Web search, web fetch, Reddit, weather
-  and Wikipedia also need the internet.
+- What each tool needs: `netcheck` and file work need nothing. `lab-alerts`
+  and `ha-state.py` need dungeon. Web search (`DEEPSEEK_API_KEY`), web fetch, Reddit,
+  weather and Wikipedia need the internet.
 - Local models are slower and weaker than Claude. Keep steps small and check each result.
 
 ## Agent skills

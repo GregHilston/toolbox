@@ -120,12 +120,6 @@ in {
     Install.WantedBy = ["graphical-session.target"];
   };
 
-  # Install the searxngr binary via uv. The config itself is stowed on both
-  # platforms by ./workstation.nix; on Darwin this install stays manual.
-  home.activation.install-searxngr = lib.hm.dag.entryAfter ["installPackages"] ''
-    ${pkgs.uv}/bin/uv tool install --upgrade https://github.com/scross01/searxngr.git 2>/dev/null || true
-  '';
-
   stylix.targets = {
     firefox.enable = false;
     qt.enable = false;
