@@ -23,7 +23,8 @@
     };
   };
 
-  programs.ghostty.settings.theme = lib.mkForce "noctalia";
+  # Noctalia writes this on first run; Stylix colours until then.
+  programs.ghostty.settings.config-file = "?${config.xdg.configHome}/ghostty/themes/noctalia";
 
   home.packages = [pkgs.qt6Packages.qt6ct pkgs.libsForQt5.qt5ct];
 
