@@ -308,10 +308,10 @@ in {
           (noctalia "SHIFT + Print" "screenshot-region")
           (noctalia "SUPER + Print" "screenshot-window")
           (noctalia "ALT + Print" "screenshot-annotate")
-          # macOS: 3 screen, 4 region, 5 the editor (Copy/Save, Ctrl+R region, Ctrl+W window).
+          # macOS: 3 screen, 4 region, 5 region then edit.
           (noctalia "SUPER + SHIFT + 3" "screenshot-fullscreen")
           (noctalia "SUPER + SHIFT + 4" "screenshot-region")
-          (noctalia "SUPER + SHIFT + 5" "screenshot-annotate")
+          (noctalia "SUPER + SHIFT + 5" "screenshot-region --annotate")
           (media "XF86AudioRaiseVolume" "volume-up")
           (media "XF86AudioLowerVolume" "volume-down")
           (media "XF86AudioMute" "volume-mute")
