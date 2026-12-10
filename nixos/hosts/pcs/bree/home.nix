@@ -34,6 +34,8 @@ in {
 
   custom.paperlessInbox.enable = true;
 
+  programs.direnv-instant.enable = true;
+
   # Reads the 1Password-rendered config; absent until `just secrets`.
   systemd.user.services.wayvnc = {
     Unit = {

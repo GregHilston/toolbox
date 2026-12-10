@@ -17,6 +17,8 @@
   # Playwright's downloaded Chromium runs here without a desktop.
   custom.desktop.chromiumLibs.enable = true;
 
+  home-manager.users.${vars.user.name}.programs.direnv-instant.enable = true;
+
   virtualisation.vmware.guest.enable = true;
 
   boot.kernelPackages = pkgs.linuxPackages_latest;
