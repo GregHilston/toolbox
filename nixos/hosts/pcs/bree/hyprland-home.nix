@@ -322,9 +322,9 @@ in {
           (bind "SUPER + grave" "hl.dsp.workspace.toggle_special(\"term\")")
           (bind "SUPER + SHIFT + q" "hl.dsp.window.close()")
           (bind "SUPER + SHIFT + space" "hl.dsp.window.float({ action = \"toggle\" })")
-          # Caps Lock arrives as F18 (keyd).
-          (exec "F18" "fluidvoice-linux --toggle")
-          (exec "SHIFT + F18" "fluidvoice-linux --toggle-ai")
+          # keyd's Caps Lock F18 is XF86Launch9 in xkb.
+          (exec "XF86Launch9" "fluidvoice-linux --toggle")
+          (exec "SHIFT + XF86Launch9" "fluidvoice-linux --toggle-ai")
         ]
         ++ bindWs
         ++ bindDirs;
