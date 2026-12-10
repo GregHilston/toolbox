@@ -47,6 +47,9 @@
       "allow_other" # Allow other users to access
       "auto_unmount" # Auto-unmount on failure
       "defaults"
+      # A missing share dropped boot to emergency mode.
+      "nofail"
+      "x-systemd.automount"
     ];
   };
 
