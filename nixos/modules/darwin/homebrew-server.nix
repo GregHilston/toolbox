@@ -41,7 +41,6 @@
       # touches last wins on every rebuild. It lives in hosts/macs/citadel only.
       "orbstack"
       "shortcat"
-      "tailscale-app"
 
       # Other
       "flux-app"

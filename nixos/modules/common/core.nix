@@ -21,6 +21,12 @@
   boot.tmp.cleanOnBoot = true;
   networking.firewall.logRefusedConnections = false;
 
+  # Every host on the tailnet; the operator runs the tray without sudo.
+  services.tailscale = {
+    enable = true;
+    extraSetFlags = ["--operator=${vars.user.name}"];
+  };
+
   # Wheel-only sudo, no lecture.
   security.sudo.execWheelOnly = true;
   security.sudo.extraConfig = "Defaults lecture = never";

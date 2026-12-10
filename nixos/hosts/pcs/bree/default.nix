@@ -247,7 +247,6 @@
     };
 
     lact.enable = true;
-    tailscale.enable = true;
     udev.packages = [pkgs.streamcontroller pkgs.headsetcontrol];
 
     pipewire.wireplumber.extraConfig.bluetoothEnhancements."monitor.bluez.properties" = {
