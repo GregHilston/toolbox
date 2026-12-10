@@ -17,6 +17,9 @@
     "L+ /Users/${vars.user.name} - - - - /home/${vars.user.name}"
   ];
 
+  # Windows runs Tailscale for this hardware.
+  services.tailscale.enable = lib.mkForce false;
+
   # WSL has no kernel links; reboot check aborts.
   system.autoUpgrade.allowReboot = lib.mkForce false;
 

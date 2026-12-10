@@ -124,6 +124,22 @@ discord, bitwarden-desktop) are **x86_64-linux only** in nixpkgs — hence the
 `nix eval .#nixosConfigurations.<host>.pkgs.<pkg>.meta.platforms` before adding a GUI app
 for an ARM host.
 
+## Show-off screenshot: fastfetch
+
+`fastfetch` (every host; `neofetch` is an alias for hyfetch's `neowofetch`) prints the specs
+beside the distro logo. To show off bree: switch to an empty workspace (Alt+9), open Ghostty
+(Alt+Return), run `fastfetch`, then Super+Shift+3 for that monitor or Super+Ctrl+Shift+3 for
+all three in one image; files land in `~/Pictures/screenshots`. On a Mac, Cmd+Shift+3. A
+one-command version would need a script, so there isn't one.
+
+## Tailscale on every host
+
+NixOS hosts get `services.tailscale` from `modules/common/core.nix` (operator: the user, so
+the tray needs no sudo) and desktop hosts the official tray (`services.tailscale-systray`);
+foundation is the exception, since Windows runs Tailscale for that hardware. Macs get the
+`tailscale-app` cask from `homebrew-base.nix`. A new host joins once with `sudo tailscale up`
+and the login link it prints. `ssh <host>ts` is the tailnet alias (`modules/programs/tui/ssh.nix`).
+
 ## Menu bar: no manager
 
 macOS 27 folds overflow icons behind a » button on its own, and it broke Ice, which

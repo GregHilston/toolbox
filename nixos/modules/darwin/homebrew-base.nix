@@ -100,6 +100,7 @@
       "obsidian"
       "aerospace"
       "localsend"
+      "tailscale-app"
       "kaeden/tap/airband" # keeps AirPods 48 kHz stereo while the mic is live
     ];
   };

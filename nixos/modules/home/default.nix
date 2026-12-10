@@ -40,6 +40,8 @@ in {
     '';
   };
 
+  services.tailscale-systray.enable = enableGui;
+
   # NixOS-only packages. The shared TUI/CLI baseline is in ./workstation.nix.
   home.packages =
     # Claude Code — NixOS gets it from llm-agents.nix (declarative). Darwin uses the
