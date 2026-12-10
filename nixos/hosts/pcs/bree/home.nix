@@ -91,7 +91,7 @@ in {
     hcloud
     imagemagick
     typst
-    libreoffice-fresh
+    libreoffice
     proton-vpn
   ];
 
