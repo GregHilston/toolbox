@@ -94,6 +94,7 @@
       # Productivity
       "obsidian"
       "aerospace"
+      "localsend"
     ];
   };
 

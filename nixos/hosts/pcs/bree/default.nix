@@ -307,7 +307,6 @@
     duf
     gping
     trippy # raw sockets: run `sudo trip`
-    localsend # LAN enp4s0 is trusted, so no port rule
     kdePackages.qtstyleplugin-kvantum
     qpwgraph
     pavucontrol
