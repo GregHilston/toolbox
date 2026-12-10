@@ -140,20 +140,13 @@ in {
       ];
 
       workspace_rule =
-        (map (n: {
-            workspace = ws n;
-            monitor = monitorOf n;
-            persistent = true;
-            default = builtins.elem n [1 3 8];
-          })
-          workspaces)
-        ++ [
-          # Starts on first toggle; the session survives hiding.
-          {
-            workspace = "special:term";
-            on_created_empty = "ghostty --class=${dropdownClass}";
-          }
-        ];
+        map (n: {
+          workspace = ws n;
+          monitor = monitorOf n;
+          persistent = true;
+          default = builtins.elem n [1 3 8];
+        })
+        workspaces;
 
       window_rule = [
         {
@@ -339,6 +332,13 @@ in {
     # Noctalia writes this file once a template renders.
     extraConfig = ''
       pcall(function() require("noctalia").apply_theme() end)
+
+      -- Starts on first toggle; the session survives hiding.
+      hl.on("workspace.created", function(ws)
+        if ws.name == "special:term" and ws.is_empty then
+          hl.exec_cmd("ghostty --class=${dropdownClass}")
+        end
+      end)
     '';
 
     # AeroSpace's service mode: f floats, esc leaves.
