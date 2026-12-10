@@ -43,9 +43,16 @@ class TestStitch(unittest.TestCase):
     def test_offsets_and_overlap_dedupe(self):
         out = yt.stitch([
             (0.0, [{"start": 1, "text": " hello"}, {"start": 299, "text": "tail"}]),
-            (298.0, [{"start": 1.0, "text": "tail"}, {"start": 5, "text": "next"}]),
+            (298.0, [{"start": 0.5, "end": 1.5, "text": "tail"}, {"start": 5, "end": 6, "text": "next"}]),
         ])
         self.assertEqual(out, "[00:01] hello\n[04:59] tail\n[05:03] next")
+
+    def test_keeps_segment_running_through_overlap(self):
+        out = yt.stitch([
+            (0.0, [{"start": 1, "end": 2, "text": "a"}]),
+            (298.0, [{"start": 0, "end": 8, "text": "long"}]),
+        ])
+        self.assertIn("[04:58] long", out)
 
 
 class TestCache(unittest.TestCase):
@@ -74,6 +81,13 @@ class TestCache(unittest.TestCase):
             self.assertIn(s, prompt)
         self.assertEqual(yt.load_cache("vid")["qa"], [
             {"q": "summarise", "a": "answer1"}, {"q": "and X?", "a": "answer2"}])
+
+    def test_transcript_cached_when_chat_fails(self):
+        def boom(messages, model):
+            raise RuntimeError("timeout")
+        with self.assertRaises(RuntimeError):
+            yt.ask("vid", "q", "cloud", False, get=self.get, llm=boom)
+        self.assertEqual(yt.load_cache("vid")["transcript"], "the transcript")
 
     def test_fresh_drops_prior_qa(self):
         yt.ask("vid", "one", "cloud", False, get=self.get, llm=self.llm)

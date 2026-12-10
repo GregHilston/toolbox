@@ -17,6 +17,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -81,7 +82,7 @@ def stitch(chunks: list[tuple[float, list[dict]]], overlap: int = OVERLAP_SECOND
         for seg in segments:
             text = seg.get("text", "").strip()
             start = offset + float(seg.get("start", 0))
-            if not text or (i > 0 and start < offset + overlap):
+            if not text or (i > 0 and float(seg.get("end", 0)) <= overlap):
                 continue
             lines.append(f"{fmt_ts(start)} {text}")
     return "\n".join(lines)
@@ -191,7 +192,9 @@ def load_cache(video_id: str) -> dict | None:
 def save_cache(entry: dict) -> None:
     path = cache_path(entry["video_id"])
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(entry, indent=2))
+    tmp = path.with_suffix(f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(entry, indent=2))
+    os.replace(tmp, path)
 
 
 def build_messages(transcript: str, qa: list[dict], question: str) -> list[dict]:
@@ -231,6 +234,7 @@ def ask(video_id: str, question: str, model: str, fresh: bool, get=get_transcrip
     if entry is None:
         title, transcript = get(video_id)
         entry = {"video_id": video_id, "title": title, "transcript": transcript, "qa": []}
+        save_cache(entry)
     prior = [] if fresh else entry["qa"]
     answer = llm(build_messages(entry["transcript"], prior, question), model)
     entry["qa"] = prior + [{"q": question, "a": answer}]
@@ -245,6 +249,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model", default="cloud", help="LiteLLM alias (default: %(default)s)")
     ap.add_argument("--fresh", action="store_true", help="ignore earlier questions and answers")
     args = ap.parse_args(argv)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     try:
         print(ask(parse_video_id(args.video), args.question, args.model, args.fresh))
     except (ValueError, RuntimeError) as e:
