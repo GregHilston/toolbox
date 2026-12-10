@@ -26,6 +26,8 @@ in {
         bar_text_font = config.stylix.fonts.sansSerif.name;
         bar_text_size = 10;
         bar_buttons_alignment = "right";
+        # Retitling (shells over ssh) flickered the bar.
+        bar_title_enabled = false;
         on_double_click = maximize;
       };
 

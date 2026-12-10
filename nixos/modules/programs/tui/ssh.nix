@@ -64,8 +64,9 @@ in {
           HostName = hosts.home-server.tailscale;
           User = hosts.home-server.user;
         };
+        # The VMware address answers only on moria.
         "mines" = {
-          HostName = hosts.mines.lan;
+          HostName = "mines.${tailnet}";
           User = hosts.mines.user;
           # Agent forwarding so the VM can reach GitHub with the host's key.
           IdentitiesOnly = true;
