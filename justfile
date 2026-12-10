@@ -54,6 +54,7 @@ setup-claude:
 # "pre-commit: No such file or directory" means this was skipped.
 hooks:
     cd nixos && nix develop --profile "$(git rev-parse --path-format=absolute --git-common-dir)/devshell-profile" --command true
+    install -m 755 bin/post-checkout-precommit-link "$(git rev-parse --path-format=absolute --git-common-dir)/hooks/post-checkout"
 
 # Run both test suites: the pi extensions (TypeScript, node --test) and the
 # bin/ scripts (Python, stdlib unittest). Neither needs a build step or a
