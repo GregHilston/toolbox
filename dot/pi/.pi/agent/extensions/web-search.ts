@@ -50,7 +50,8 @@ function formatResults(query: string, results: SearchResult[]): string {
 	}
 	const lines = results.map((r, i) => {
 		const title = compact(r.title ?? "(untitled)");
-		const url = r.url ?? "";
+		// Search appends a "#<n>" chunk marker.
+		const url = (r.url ?? "").replace(/#\d+$/u, "");
 		const snippet = compact(r.snippet ?? "").slice(0, MAX_SNIPPET_CHARS);
 		return `${i + 1}. ${title}\n   ${url}${snippet ? `\n   ${snippet}` : ""}`;
 	});
