@@ -19,7 +19,6 @@ BLOCKED = [
     "osascript -e 'quit app \"OrbStack\"'",
     "osascript -e 'tell application \"Docker\" to quit'",
     "killall OrbStack",
-    "pkill -f omlx",
     "launchctl bootout gui/501/org.nixos.omlx",
     "launchctl kickstart -k gui/501/org.nixos.omlx",
     "launchctl bootout system/dev.orbstack.OrbStack",
@@ -30,6 +29,12 @@ BLOCKED = [
     "sleep 1 && orb stop",
     "bash -c 'orbctl stop'",
     "sudo killall OrbStack",
+    "launchctl kickstart -k gui/$(id -u)/org.nixos.omlx",
+    'ssh dungeon "launchctl kickstart -k gui/\\$(id -u)/org.nixos.omlx"',
+    "echo $(orb stop)",
+    'ssh dungeon "orb stop && echo it\'s done"',
+    "ssh dungeon -- orb stop",
+    "pkill -f omlx-server",
 ]
 
 ALLOWED = [
@@ -49,6 +54,11 @@ ALLOWED = [
     "orb stop # allow-service-stop",
     "ssh dungeon 'orb stop # allow-service-stop'",
     "ssh dungeon 'docker ps'",
+    "orb -m ubuntu sudo systemctl stop nginx",
+    "orb docker stop foo",
+    "orbctl logs restart",
+    "orb stop myvm",
+    "pkill -f omlx-check.py",
 ]
 
 
