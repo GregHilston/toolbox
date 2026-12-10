@@ -674,7 +674,11 @@ packages); reach it with ssh or mosh, or Zed from a Mac:
 it needs nothing from nix-ld). `hosts/vms/mines/i3.nix` is a `specialisation` with X11 + i3 +
 the GUI packages: pick "i3" in the systemd-boot menu, or switch live with
 `sudo /run/current-system/specialisation/i3/bin/switch-to-configuration switch`. For several
-monitors use Fusion's "Use all displays in full screen". Multi-monitor and the i3 session
+monitors use Fusion's "Use all displays in full screen". `just deploy` stays in whichever entry is running (the i3
+entry writes `/etc/specialisation`, which nh reads) and makes that entry the boot default;
+deploy from the headless boot to make headless the default again. In i3, `/host` mounts through
+`mount.fuse3`, and the upstream vmblock mount (fuse 2 only) is off, so file drag-and-drop
+between Mac and VM is off; text copy/paste works. Multi-monitor and the i3 session
 are untested.
 
 **Reaching it from moria:** SSH over the VMware NAT subnet (`192.168.180.0/24`). The
