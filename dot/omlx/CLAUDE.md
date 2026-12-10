@@ -194,3 +194,24 @@ oMLX treats symlinked model names as separate models, allowing `model_settings.j
 ### Gotcha: Global Context Window Cap
 
 `settings.json` has a `sampling.max_context_window` that caps **all** models server-wide. If a tool (pi, qwen-code, etc.) reports "exceeds max context window" with a surprisingly low limit, check this value — it overrides per-model context windows configured in the tool's own settings.
+
+## Speech-to-text (Parakeet) on moria
+
+The gateway's `transcribe` alias serves `parakeet-tdt-0.6b-v3`. oMLX lists the HF cache
+dir `mlx-community--parakeet-tdt-0.6b-v3` too, but cannot load it: mlx-audio reads the model
+type from the path's last component, and the config has no `model_type`. Build a model dir
+(gitignored, so redo it on a new host):
+
+```bash
+d=~/Git/toolbox/dot/omlx/.omlx/models/parakeet-tdt-0.6b-v3
+s=$(echo ~/.cache/huggingface/hub/models--mlx-community--parakeet-tdt-0.6b-v3/snapshots/*)
+mkdir -p $d && ln -sf $s/model.safetensors $d/
+jq '. + {model_type: "parakeet_tdt"}' $s/config.json > $d/config.json
+curl -X POST -H "Authorization: Bearer $KEY" localhost:8000/admin/api/reload
+```
+
+Test: `curl -H "Authorization: Bearer $KEY" -F file=@clip.wav -F model=parakeet-tdt-0.6b-v3 localhost:8000/v1/audio/transcriptions`.
+
+**"No module named mlx_audio.stt.models.phonon2" means a stale server, not a broken
+install.** A server started before `brew upgrade` imports modules lazily from the upgraded
+package. Restart it (see "Restarting"); the import then works.
