@@ -74,9 +74,20 @@
   # it enabled, every glibc lookup (git, curl, ping, nix substituters) fails with
   # "server returned answer with no data", while `host`/`dig` mislead by resolving
   # fine. Confirmed by isolation — the exact same NAT nameserver resolves correctly
-  # the instant `options edns0` is removed. Raw IP routing is unaffected. This is the
-  # minimal, root-cause fix; no need to hardcode public resolvers.
+  # the instant `options edns0` is removed. Raw IP routing is unaffected.
   networking.resolvconf.dnsExtensionMechanism = false;
+
+  # Prepend public resolvers ahead of the NAT proxy.
+  #
+  # Disabling EDNS0 fixes *glibc* lookups, but the NAT proxy (192.168.180.2) still
+  # fails under the many concurrent queries Go's own resolver fires inside a Nix FOD
+  # build sandbox — a from-source flake input like `crit` dies with "lookup
+  # proxy.golang.org ... no such host" even though `getent` resolves fine. Raw UDP/53
+  # to 1.1.1.1 and 8.8.8.8 works through the NAT, so route DNS there first; the NAT
+  # proxy stays as a fallback. `insertNameservers` is the NetworkManager-specific knob
+  # that reaches resolv.conf — `networking.nameservers` is silently ignored under
+  # NetworkManager + openresolv.
+  networking.networkmanager.insertNameservers = ["1.1.1.1" "8.8.8.8"];
 
   # zram swap: give the kernel reclaimable headroom so a memory spike doesn't
   # instantly OOM-kill the foreground scope (tmux/Claude Code/nix eval). The VM
