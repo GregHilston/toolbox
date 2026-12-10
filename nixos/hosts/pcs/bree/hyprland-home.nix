@@ -84,6 +84,9 @@ in {
       };
       brightness.enable_ddcutil = true;
       location.auto_locate = true;
+      weather.unit = "imperial";
+      # Hide, never quit: dictation needs it.
+      widget.tray.hidden = ["fluidvoice"];
       nightlight = {
         enabled = true;
         temperature_night = 4000;
@@ -91,7 +94,7 @@ in {
       dock = {
         enabled = true;
         auto_hide = true;
-        pinned = ["com.mitchellh.ghostty" "firefox" "org.kde.dolphin" "discord" "slack" "md.obsidian.Obsidian" "code" "bruno" "steam"];
+        pinned = ["com.mitchellh.ghostty" "firefox" "org.kde.dolphin" "discord" "slack" "md.obsidian.Obsidian" "code" "steam"];
       };
       # As on moria: screens off after 30 min. No lock: Sunshine can't stream one.
       shell.screenshot.directory = "${config.home.homeDirectory}/Pictures/screenshots";
