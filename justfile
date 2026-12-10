@@ -50,7 +50,6 @@ setup-claude:
     fi
 
 # Install the git hooks, rooted so `nix store gc` cannot delete them.
-# Also links the pre-commit config into new worktrees.
 # Re-run after a flake.lock bump; a hook failing with
 # "pre-commit: No such file or directory" means this was skipped.
 hooks:
