@@ -33,6 +33,7 @@ in {
       "plugin.hyprbars.add_button" = [
         (button "x" "hyprctl dispatch 'hl.dsp.window.close()'")
         (button "+" maximize)
+        (button "-" "hyprctl dispatch 'hl.dsp.window.move({ workspace = \"special:minimized\" })'")
       ];
     };
   };
