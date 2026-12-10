@@ -31,6 +31,10 @@
     taps = [
       "nikitabobko/tap" # AeroSpace
       {
+        name = "kaeden/tap";
+        clone_target = "https://tangled.org/kaeden.codes/homebrew-tap";
+      } # Airband
+      {
         name = "jundot/omlx";
         clone_target = "https://github.com/jundot/omlx";
       } # omlx LLM inference server
@@ -96,6 +100,7 @@
       "obsidian"
       "aerospace"
       "localsend"
+      "kaeden/tap/airband" # keeps AirPods 48 kHz stereo while the mic is live
     ];
   };
 
