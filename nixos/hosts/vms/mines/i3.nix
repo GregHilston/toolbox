@@ -38,6 +38,9 @@
   environment.etc.specialisation.text = "i3";
 
   boot.kernelModules = ["vmwgfx"];
+
+  # Upstream mounts it as fuse 2, gone from nixpkgs; file drag-and-drop only.
+  systemd.units."run-vmblock\\x2dfuse.mount".enable = lib.mkForce false;
   hardware.graphics.enable = true;
 
   # bree's wallpaper; the repo default is the cabin.
