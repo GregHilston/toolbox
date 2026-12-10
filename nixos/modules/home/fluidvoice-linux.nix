@@ -58,9 +58,11 @@ in {
         Description = "FluidVoice, dictation on F18";
         After = ["graphical-session.target"];
         PartOf = ["graphical-session.target"];
+        # Switch restarts exit early and stay down.
+        X-RestartIfChanged = false;
       };
       Service = {
-        # Starts in the tray, no window.
+        # Its dashboard still opens at start (0.0.19).
         ExecStart = "${package}/bin/fluidvoice-linux --from-autostart";
         # Quitting from the tray should stick.
         Restart = "on-failure";
