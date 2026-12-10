@@ -672,7 +672,7 @@ a fixed address **outside** the dynamic `range` (`.128–.254`), added *below* t
 
 ```
 host mines {
-    hardware ethernet 00:0c:29:89:17:27;   # `ip link show enp10s0` in the guest
+    hardware ethernet 00:0c:29:07:56:e6;   # `ip link show enp10s0` in the guest
     fixed-address 192.168.180.10;          # matches vars.networking.hosts.mines.lan
 }
 ```

@@ -71,6 +71,12 @@ in {
           IdentitiesOnly = true;
           ForwardAgent = true;
         };
+        "minests" = {
+          HostName = "mines.${tailnet}";
+          User = hosts.mines.user;
+          IdentitiesOnly = true;
+          ForwardAgent = true;
+        };
         "rohan" = {
           HostName = hosts.rohan.lan;
           User = hosts.rohan.user;
