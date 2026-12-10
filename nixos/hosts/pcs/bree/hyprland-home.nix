@@ -310,6 +310,7 @@ in {
           (noctalia "ALT + Print" "screenshot-annotate")
           # macOS: 3 screen, 4 region, 5 region then edit.
           (noctalia "SUPER + SHIFT + 3" "screenshot-fullscreen")
+          (noctalia "SUPER + CTRL + SHIFT + 3" "screenshot-fullscreen all")
           (noctalia "SUPER + SHIFT + 4" "screenshot-region")
           (noctalia "SUPER + SHIFT + 5" "screenshot-region --annotate")
           (media "XF86AudioRaiseVolume" "volume-up")
