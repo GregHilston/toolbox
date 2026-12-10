@@ -97,6 +97,13 @@ in {
     proton-vpn
   ];
 
+  # SSH keys live in 1Password, which prompts.
+  # programs.gh would own gh's own config.yml.
+  programs.git.settings = {
+    url."https://github.com/".insteadOf = ["git@github.com:" "ssh://git@github.com/"];
+    credential."https://github.com".helper = ["" "!${lib.getExe pkgs.gh} auth git-credential"];
+  };
+
   programs.thunderbird = {
     enable = true;
     profiles = {};
