@@ -87,7 +87,7 @@ in an error is a cwd problem first. Commit only your own paths: `git commit -- <
 
 ## Where things live
 
-- 1Password: moria and dungeon hold a read-only token for vault Infra. Read one secret per command, never export the token (everything an agent starts inherits it), send a secret to a file or the program that needs it, and check only its length. Limits and rotation: `~/Git/toolbox/nixos/docs/secrets.md`.
+- 1Password: moria and dungeon hold a read-only token for vault Infra. Read one secret per command, never export the token (everything an agent starts inherits it), send a secret to a file or the program that needs it, and check only its length. A subagent never writes one to a temp file: it can't delete it, so pass it as `-e VAR` from the environment. Limits and rotation: `~/Git/toolbox/nixos/docs/secrets.md`.
 
   ```bash
   OP_SERVICE_ACCOUNT_TOKEN=$(cat ~/.config/op/service-account-token) op read 'op://Infra/<item>/<field>'
