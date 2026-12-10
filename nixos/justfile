@@ -152,6 +152,8 @@ mines-bootstrap0 ip="192.168.180.10" disk="/dev/nvme0n1" pubkey="~/.ssh/id_rsa.p
   script=$(cat <<'EOF'
   set -euo pipefail
   disk=$1; key=$2
+  # Wipes the disk: only ever from the installer.
+  mountpoint -q /iso || { echo "not the NixOS installer ISO; refusing" >&2; exit 1; }
   parted -s "$disk" -- mklabel gpt \
     mkpart ESP fat32 1MiB 512MiB set 1 esp on \
     mkpart nixos ext4 512MiB 100%
@@ -192,15 +194,15 @@ mines-bootstrap ip="192.168.180.10" user="ghilston":
   # Commit the resulting diff.
   scp $ssh_opts root@{{ip}}:/etc/nixos/hardware-configuration.nix \
     "$root/nixos/hosts/vms/mines/hardware-configuration.nix"
-  # Whole repo with .git: the flake reads ../dot, and git tracks the flake source.
+  # Tracked files and .git only: never rendered secrets.
   # --no-owner: git refuses a repo owned by another uid.
-  rsync -a --no-owner --no-group --exclude=result -e "ssh $ssh_opts" \
-    "$root/" root@{{ip}}:/root/toolbox/
+  copy() { { git -C "$root" ls-files -z; find "$root/.git" -printf '%P\0' | sed -z 's|^|.git/|'; } \
+    | rsync -a --from0 --files-from=- "$@"; }
+  copy --no-owner --no-group -e "ssh $ssh_opts" "$root/" root@{{ip}}:/root/toolbox/
   ssh $ssh_opts root@{{ip}} nixos-rebuild switch --flake /root/toolbox/nixos#mines
   ssh $ssh_opts root@{{ip}} reboot || true
   until ssh $ssh_opts -o ConnectTimeout=5 {{user}}@{{ip}} true 2>/dev/null; do sleep 5; done
-  rsync -a --exclude=result --rsync-path="mkdir -p ~/Git && rsync" -e "ssh $ssh_opts" \
-    "$root/" {{user}}@{{ip}}:Git/toolbox/
+  copy --rsync-path="mkdir -p ~/Git && rsync" -e "ssh $ssh_opts" "$root/" {{user}}@{{ip}}:Git/toolbox/
   # Same copy as docs/secrets.md "Rotating": the token file, never its value.
   ssh $ssh_opts {{user}}@{{ip}} 'umask 077; mkdir -p ~/.config/op; cat > ~/.config/op/service-account-token' \
     < ~/.config/op/service-account-token
