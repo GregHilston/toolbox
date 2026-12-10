@@ -89,7 +89,8 @@ desktop stack (xserver/sddm/plasma6/pipewire/1Password GUI) and the GUI home pac
 in `modules/home/default.nix`, which reads it back with
 `osConfig.custom.desktop.enable`. One switch, so the two halves can't disagree.
 
-- **GUI host** (isengard, mines, bree): sets `custom.desktop.enable = true`.
+- **GUI host** (isengard, bree; mines only in its i3 boot entry): sets `custom.desktop.enable = true`.
+  `custom.desktop.plasma.enable` (default: follows it) is the KDE half, so a GUI host can skip Plasma.
 - **Headless host** (foundation, home-lab): sets nothing — no desktop, no GUI
   packages, no per-service `mkForce` overrides needed.
 
@@ -114,7 +115,7 @@ declared in two places by platform, with truly-shared CLI tools hoisted into
 - **NixOS GUI:** the `enableGui` block in `modules/home/default.nix` (a local binding
   reading `osConfig.custom.desktop.enable`), or a managed `programs.*` module under
   `modules/programs/gui/` — currently `firefox`, `ghostty`, `vscode`, which get stylix
-  theming for free. GUI apps reach every `enableGui` NixOS host (mines + isengard + bree), so add
+  theming for free. GUI apps reach every `enableGui` NixOS host (isengard + bree, and mines' i3 entry), so add
   there rather than per-host unless you want just one.
 
 **aarch64 caveat:** mines is aarch64-linux. Several proprietary GUI apps (slack, spotify,
@@ -650,6 +651,15 @@ catches up within days, and the weekly bot PR will pick it up on its own.
 `mines` is a **NixOS aarch64-linux** guest under VMware Fusion on the Mac host `moria`.
 It is **not** a Darwin host — rebuild it with `just deploy test` / `just deploy`
 on the guest (`nh os …`; the flake says it is NixOS, not Darwin).
+
+**Headless by default, i3 on demand.** The default boot has no desktop (no Plasma, no GUI
+packages); reach it with ssh or mosh, or Zed from a Mac:
+`zed ssh://ghilston@mines/~/Git/<repo>` (Zed's remote server is a static musl binary, so
+it needs nothing from nix-ld). `hosts/vms/mines/i3.nix` is a `specialisation` with X11 + i3 +
+the GUI packages: pick "i3" in the systemd-boot menu, or switch live with
+`sudo /run/current-system/specialisation/i3/bin/switch-to-configuration switch`. For several
+monitors use Fusion's "Use all displays in full screen". Multi-monitor and the i3 session
+are untested.
 
 **Reaching it from moria:** SSH over the VMware NAT subnet (`192.168.180.0/24`). The
 host reaches the guest on this subnet even when the guest has no *internet*, so SSH

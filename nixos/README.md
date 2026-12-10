@@ -534,7 +534,7 @@ VS Code runs on macOS as a client and connects to the NixOS VM via SSH. The VS C
 
 5. Connect via `Cmd+Shift+P` → "Remote-SSH: Connect to Host"
 
-**Why:** Combines macOS hardware/battery with Linux development environment. VS Code is disabled in the VM config (`custom.programs.vscode.enable = false` in [hosts/vms/mines/default.nix](hosts/vms/mines/default.nix)) since it runs on the macOS host.
+**Why:** Combines macOS hardware/battery with Linux development environment. VS Code is disabled in the VM config (`custom.programs.vscode.enable = false` in [hosts/vms/mines/i3.nix](hosts/vms/mines/i3.nix)) since it runs on the macOS host.
 
 ## When Running A Nix OS VM: When to Use NixOS vs Native OS Applications
 

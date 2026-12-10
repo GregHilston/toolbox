@@ -12,13 +12,18 @@
     ./hardware-configuration.nix
   ];
 
-  # GUI host: pulls in the KDE Plasma stack (../../../modules/common/desktop.nix)
-  # and the GUI home packages (../../../modules/home/default.nix reads this
-  # back via osConfig).
-  custom.desktop.enable = true;
+  # Headless; the i3 boot entry turns the GUI stack on (./i3.nix).
+  custom.desktop.enable = lib.mkDefault false;
+  # Playwright's downloaded Chromium runs here without a desktop.
+  custom.desktop.chromiumLibs.enable = true;
 
-  # Wayland-only Plasma: vmware-user clipboard likely dead.
   virtualisation.vmware.guest.enable = true;
+
+  boot.kernelPackages = pkgs.linuxPackages_latest;
+
+  programs.mosh.enable = true;
+
+  specialisation.i3.configuration.imports = [./i3.nix];
 
   # Setup qemu so we can run x86_64 binaries on aarch64
   # Reference: mitchellh-nixos-config/machines/vm-aarch64.nix:8
@@ -44,14 +49,6 @@
   # Shared sshd settings come from ../../../modules/common.
   services.openssh.enable = true;
 
-  # Hardware Graphics Acceleration for VMware Fusion
-  # Enables 3D acceleration using Mesa's SVGA driver (vmwgfx module)
-  # This dramatically improves rendering performance and enables GPU acceleration
-  # in the VM, resulting in smoother mouse movement and better graphics performance.
-  # Reference: https://github.com/mitchellh/nixos-config/commit/62b0e17fd6b422aa89115681f3cb43cd5711a898
-  # Note: enable32Bit is not available on aarch64 systems
-  hardware.graphics.enable = true;
-
   # Use the systemd-boot EFI boot loader.
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
@@ -60,12 +57,6 @@
   # Prevents "error switching console mode" on boot
   # Reference: mitchellh-nixos-config/machines/vm-shared.nix:41
   boot.loader.systemd-boot.consoleMode = "0";
-
-  # VMware graphics kernel module
-  # The vmwgfx module provides the VMware SVGA display driver needed for
-  # hardware-accelerated 3D graphics in VMware Fusion. This is critical for
-  # proper graphics performance on both x86_64 and aarch64 platforms.
-  boot.kernelModules = ["vmwgfx"];
 
   # Override the hostname from "nixos-vm" to "mines".
   networking.hostName = lib.mkDefault "mines";
@@ -110,66 +101,4 @@
   # Safe for VM-only environment, reduces development friction
   # Reference: mitchellh-nixos-config/machines/vm-shared.nix:54-55
   security.sudo.wheelNeedsPassword = false;
-
-  # VMware Fusion specific packages
-  environment.systemPackages = with pkgs; [
-    # gtkmm3: required by open-vm-tools' `vmware-user`, the GTK process that syncs
-    # the X11 clipboard between the VM and the macOS host. Without it the clipboard
-    # integration silently fails on aarch64 (Apple Silicon).
-    # Reference: Mitchell Hashimoto's vm-shared.nix configuration.
-    gtkmm3
-  ];
-
-  # Disable NixOS-managed VS Code on this VM
-  # VS Code runs on the macOS host and connects to this VM via Remote-SSH
-  #
-  # Architecture:
-  # ┌─────────────────────────┐
-  # │   macOS (Host)          │
-  # │  VS Code (GUI app)      │ ← Extensions managed here normally
-  # │  + Remote-SSH extension │
-  # └────────────┬────────────┘
-  #              │ SSH Connection
-  #              ▼
-  # ┌─────────────────────────┐
-  # │   NixOS VM (Guest)      │
-  # │  VS Code Server         │ ← Auto-installed by VS Code
-  # │  (runs in background)   │
-  # │  Your code, git, etc.   │
-  # └─────────────────────────┘
-  #
-  # nix-ld is already enabled in common/default.nix to support VS Code Server
-  # See modules/programs/gui/vscode/default.nix for extension reference list.
-  # Disabling via the module's own gate (not mkForce) means the extension list is
-  # never evaluated on this host.
-  home-manager.users.${vars.user.name} = {
-    custom.programs.vscode.enable = false;
-
-    # HiDPI: keep the pointer from being tiny on the Mac's Retina panel.
-    home.pointerCursor = {
-      enable = true;
-      name = "breeze_cursors";
-      package = pkgs.kdePackages.breeze;
-      size = 48;
-      x11.enable = true;
-    };
-
-    # HiDPI global scale, declaratively. Under the Plasma X11 session (which we pin
-    # above for the VMware clipboard) startplasma-x11 enforces its OWN font DPI —
-    # that's why `Xft.dpi` reads 96 and everything is tiny on the Retina panel, and
-    # why a bare `services.xserver.dpi` (Mitchell Hashimoto's i3 approach) gets
-    # overridden here. The Plasma-native lever is `forceFontDPI` in ~/.config/kcmfonts
-    # — exactly what System Settings -> Text & Fonts -> "Force fonts DPI" writes. It
-    # drives font-metric-based scaling across Qt/Plasma and Ghostty. `force = true`
-    # overwrites Plasma's runtime-written file instead of trying to back it up (which
-    # would hit the .backup-clobber activation failure). 144 ≈ 1.5x (96 = 100%); bump
-    # to 168 (~1.75x) or 192 (2x) if still small, lower if it overshoots. On X11 this
-    # scales fonts/most Qt UI; pixel-fixed panel icons don't scale (an X11 limitation
-    # — true fractional scaling is Wayland-only, which we traded away for clipboard).
-    xdg.configFile."kcmfonts".force = true;
-    xdg.configFile."kcmfonts".text = ''
-      [General]
-      forceFontDPI=144
-    '';
-  };
 }
