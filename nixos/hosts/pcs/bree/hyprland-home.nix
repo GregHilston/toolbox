@@ -320,6 +320,9 @@ in {
           (media "XF86AudioPrev" "media previous")
           (exec "SUPER + Return" "ghostty")
           (bind "SUPER + grave" "hl.dsp.workspace.toggle_special(\"term\")")
+          # Minimize stand-in, as Alt+n / Alt+Shift+n.
+          (bind "SUPER + m" "hl.dsp.workspace.toggle_special(\"minimized\")")
+          (bind "SUPER + SHIFT + m" "hl.dsp.window.move({ workspace = \"special:minimized\" })")
           (bind "SUPER + SHIFT + q" "hl.dsp.window.close()")
           (bind "SUPER + SHIFT + space" "hl.dsp.window.float({ action = \"toggle\" })")
           # keyd's Caps Lock F18 is XF86Launch9 in xkb.
