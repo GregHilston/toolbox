@@ -18,6 +18,7 @@
     onboarding_completed = true;
     ai_enhancement_enabled = true;
     ai_enhancement_model_id = "fluid-1.1-pico";
+    streaming_preview_enabled = true;
   };
 
   pinScript = pkgs.writeShellScript "fluidvoice-linux-pin" ''
