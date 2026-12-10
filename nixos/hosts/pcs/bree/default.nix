@@ -176,6 +176,8 @@
     NIXOS_OZONE_WL = "1";
   };
   boot.kernelParams = ["nvidia.NVreg_TemporaryFilePath=/var/tmp"];
+  # Proton-GE uses /dev/ntsync for cheaper sync.
+  boot.kernelModules = ["ntsync"];
 
   # Bound to the session; no ordering cycle.
   systemd.user.services.sunshine = let
