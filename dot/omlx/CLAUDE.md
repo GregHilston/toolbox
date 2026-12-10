@@ -204,9 +204,10 @@ type from the path's last component, and the config has no `model_type`. Build a
 
 ```bash
 d=~/Git/toolbox/dot/omlx/.omlx/models/parakeet-tdt-0.6b-v3
-s=$(echo ~/.cache/huggingface/hub/models--mlx-community--parakeet-tdt-0.6b-v3/snapshots/*)
+s=$(ls -d ~/.cache/huggingface/hub/models--mlx-community--parakeet-tdt-0.6b-v3/snapshots/* | tail -1)
 mkdir -p $d && ln -sf $s/model.safetensors $d/
 jq '. + {model_type: "parakeet_tdt"}' $s/config.json > $d/config.json
+KEY=$(jq -r .auth.api_key ~/.omlx/settings.json)
 curl -X POST -H "Authorization: Bearer $KEY" localhost:8000/admin/api/reload
 ```
 
