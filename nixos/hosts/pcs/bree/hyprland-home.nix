@@ -58,12 +58,9 @@
   # A class of its own keeps it apart from the single-instance Ghostty.
   dropdownClass = "com.mitchellh.ghostty.dropdown";
 
-  # Fetched by hash: the images carry no licence to commit.
+  # Nebula: wallhaven.cc/w/mdppmk. Galaxy Waves: fetched, unlicensed.
   wallpapers = pkgs.linkFarm "bree-wallpapers" {
-    "deep-blue-nebula.jpg" = pkgs.fetchurl {
-      url = "https://w.wallhaven.cc/full/md/wallhaven-mdppmk.jpg";
-      hash = "sha256-W3OU0D/pjgdcNMzOkIL27/rKJOfxvVf+DPcCi4rbcDE=";
-    };
+    "deep-blue-nebula.jpg" = ./wallpapers/deep-blue-nebula.jpg;
     "galaxy-waves.jpg" = pkgs.fetchurl {
       url = "https://raw.githubusercontent.com/orangci/walls-catppuccin-mocha/master/galaxy-waves.jpg";
       hash = "sha256-gLwo8f21SNNPDenrxliYCDP2kltLRf78pQLX5LadHH0=";
