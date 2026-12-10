@@ -47,8 +47,16 @@ agent with no private context has nothing to leak.
 | Claude Code | built-in `WebSearch` / `WebFetch` | nothing |
 | pi | `dot/pi/.pi/agent/extensions/web-search.ts`, tool `web_search` | the URL and body in that file |
 | citadel | Claude Code's built-in `WebSearch` only; pi uses Otari's search; no DeepSeek key | nothing |
+| Hermes | the community `deepseek-search-fetch` plugin, on research profiles only | its pinned version |
 
 There is no shared script and no counter file.
+
+## Quirks
+
+- Search appends a `#<n>` chunk marker to some URLs, even after a real anchor
+  (`…/whatsnew/3.14.html#4`). `web_search` strips a trailing `#<digits>`.
+- It ranks Chinese mirrors high (`docs.python.org/zh-cn/…`) for English queries.
+  The API takes a `localization` field that may fix this; untested.
 
 ## Cleaning up a host
 

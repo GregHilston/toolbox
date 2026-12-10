@@ -907,6 +907,7 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
 ALWAYS test before deploying:
 
 `just deploy` takes no host: it deploys the machine it runs on, so a wrong-host deploy cannot happen. To deploy another host, run it there.
+Its `sudo` needs a real terminal: from Claude, `ssh dungeon 'just deploy'` and Greg's `!` prefix both stop at the password prompt. Greg runs `ssh -t <host> 'cd ~/Git/toolbox/nixos && just deploy'` in his own terminal; the build half is already cached by then.
 
 `just diff <host>` previews a deploy: it builds the host here and lists package changes
 against what the host runs, read over ssh. A host of another platform (the NixOS hosts,
