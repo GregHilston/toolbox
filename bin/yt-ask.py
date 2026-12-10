@@ -122,9 +122,9 @@ def multipart(fields: dict[str, str], filename: str, payload: bytes) -> tuple[by
 
 
 def gateway_key() -> str:
-    key = os.environ.get("LITELLM_API_KEY")
+    key = os.environ.get("YT_ASK_API_KEY") or os.environ.get("LITELLM_API_KEY")
     if not key:
-        raise RuntimeError("LITELLM_API_KEY is not set; run `just secrets` in ~/Git/toolbox/nixos and open a new shell")
+        raise RuntimeError("YT_ASK_API_KEY or LITELLM_API_KEY is not set; run `just secrets` in ~/Git/toolbox/nixos and open a new shell")
     return key
 
 

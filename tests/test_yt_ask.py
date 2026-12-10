@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from _loader import load
 
@@ -120,6 +122,28 @@ class TestFallback(unittest.TestCase):
             raise RuntimeError("down")
         with self.assertRaisesRegex(RuntimeError, "no captions and speech-to-text on moria is unavailable"):
             yt.get_transcript("v", captions=boom, stt=boom)
+
+
+class TestGatewayKey(unittest.TestCase):
+    def setUp(self):
+        self.env = mock.patch.dict(os.environ, {}, clear=False)
+        self.env.start()
+        self.addCleanup(self.env.stop)
+        os.environ.pop("YT_ASK_API_KEY", None)
+        os.environ.pop("LITELLM_API_KEY", None)
+
+    def test_yt_ask_key_wins(self):
+        os.environ["LITELLM_API_KEY"] = "b"
+        os.environ["YT_ASK_API_KEY"] = "a"
+        self.assertEqual(yt.gateway_key(), "a")
+
+    def test_falls_back_to_litellm_key(self):
+        os.environ["LITELLM_API_KEY"] = "b"
+        self.assertEqual(yt.gateway_key(), "b")
+
+    def test_neither_set(self):
+        with self.assertRaisesRegex(RuntimeError, "YT_ASK_API_KEY"):
+            yt.gateway_key()
 
 
 if __name__ == "__main__":
