@@ -21,7 +21,6 @@ RUNBOOK = "~/Git/home-lab/docs/runbooks/network-outage.md"
 SERVICES = {
     "gateway": "https://llm.grehg2.xyz/v1/models",
     "omlx": "http://localhost:8000/v1/models",
-    "searxng": "http://100.103.22.125:8214",
 }
 
 # verdict -> (message, next step)

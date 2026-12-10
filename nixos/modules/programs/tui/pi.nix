@@ -132,21 +132,6 @@ in {
       '';
     };
 
-    # Where the web-search extension sends queries. SearXNG runs as a container
-    # on dungeon (home-lab), so every other host reaches it over the tailnet.
-    # dungeon itself overrides this to localhost.
-    searxngBaseUrl = lib.mkOption {
-      type = lib.types.str;
-      default = "http://${vars.networking.hosts.dungeon.tailscale}:8214";
-      example = "http://localhost:8214";
-      description = ''
-        Base URL of the SearXNG instance pi's `web_search` tool queries. Written
-        to ~/.pi/agent/searxng.json, which dot/pi/.pi/agent/extensions/web-search.ts
-        reads. Deliberately not a literal in the extension: only nix knows each
-        host's answer, and hardcoding one silently breaks the others.
-      '';
-    };
-
     # npm packages pi loads from ~/.pi/agent/npm, installed from the lock in
     # dot/pi/npm (see installPiPackages below). Local extensions live in
     # ~/.pi/agent/extensions/ managed by stow from dot/pi/.
@@ -245,12 +230,6 @@ in {
       text = builtins.toJSON {
         cookieFile = "${config.home.homeDirectory}/.config/pi-reddit-research/cookie.txt";
       };
-    };
-
-    # Endpoint for the local web-search extension. No secret in it, so a
-    # read-only /nix/store symlink is the right shape — same as reddit-research.json.
-    home.file.".pi/agent/searxng.json" = {
-      text = builtins.toJSON {inherit (cfg) searxngBaseUrl;};
     };
 
     # Ghostty sends Shift+Enter as Alt+Enter.

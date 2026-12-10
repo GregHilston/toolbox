@@ -191,7 +191,7 @@ def worker_env(key: str, name: str, model: str, home: Path, web: bool) -> dict[s
     env = {k: v for k, v in os.environ.items() if k in KEPT_ENV}
     headers = [f"Otari-Tags: agent=otari-ask,run={name}", f"Otari-Conversation-Id: {name}"]
     if web:
-        # Otari runs the search; DeepSeek can't.
+        # Otari runs the search server-side.
         headers.append("Otari-Web-Search: otari")
     env.update({
         "HOME": str(home),

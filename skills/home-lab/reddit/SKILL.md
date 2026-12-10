@@ -66,7 +66,3 @@ blocked or login-walled.
 - If both commands break, `REDDIT_LIVE=1 python3 -m unittest test_fetch_reddit_live` in
   `toolbox/tests/` says what Reddit changed. pi's `reddit_*` tools use the old endpoints and
   are unreliable.
-- Do not use `searxngr` to find Reddit threads: its egress IP is blocked by every engine
-  that indexes Reddit deeply (DuckDuckGo and Startpage CAPTCHA, Brave rate-limits, Google
-  and Mojeek return nothing). It still works for general web search (Bing and Yahoo answer;
-  on 2026-10-18 it beat DeepSeek Search on dev queries, `home-lab/docs/llm-gateway.md`).

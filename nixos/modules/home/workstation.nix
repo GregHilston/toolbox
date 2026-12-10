@@ -53,16 +53,6 @@ in {
     }
   '';
 
-  # Searxngr config — single source of truth is dot/searxngr-config, stowed on
-  # both platforms so the two never drift. The binary itself is installed via
-  # uv: automatically on NixOS (see ./default.nix), manually on Darwin via
-  # ~/Git/toolbox/bin/setup-searxngr.sh.
-  home.activation.stow-searxngr = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    if [ -d "$HOME/${vars.paths.toolbox}/dot/searxngr-config" ]; then
-      ${pkgs.stow}/bin/stow -d "$HOME/${vars.paths.toolbox}/dot" -t "$HOME" searxngr-config 2>/dev/null || true
-    fi
-  '';
-
   custom = {
     nh = {
       enable = true;

@@ -522,9 +522,9 @@ show a trust prompt, and `defaultProjectTrust` is unset (so: `ask`), which in
 currently trusts only `~/Git/notes`. **Pass `--approve` on every worker
 invocation** or such a config is not read and nothing says so.
 
-**`DEEPSEEK_API_KEY` is not in Claude Code's Bash environment**, even though
-`.zshrc` exports it — the tool's shell does not pick it up. Source it explicitly
-at spawn:
+**Claude Code's Bash gets `DEEPSEEK_API_KEY`** from the `SessionStart` hook
+`dot/claude/.claude/hooks/session-env.sh`, not from `.zshrc`. Where that hook
+did not run, source it explicitly at spawn:
 
 ```bash
 set -a; . ~/Git/toolbox/nixos/secrets/.env; set +a
@@ -987,8 +987,8 @@ numbered questions in the reply, and research subagents exist only under
 Four pieces of [amosblomqvist/pi-config](https://github.com/amosblomqvist/pi-config)
 (a general-purpose pi setup, separate from the `learn` config above) fill gaps
 nothing else here covers. Everything else in that repo was skipped — its
-`web-search/` needs a paid Google Custom Search key (we deliberately moved to
-free self-hosted SearXNG instead), its `analyze-sessions/` skill risks
+`web-search/` needs a paid Google Custom Search key (ours uses DeepSeek Search,
+`docs/web-search.md`), its `analyze-sessions/` skill risks
 reintroducing the stale-cost-catalog bug `pi-usage.py` was written to work
 around, and the rest (`browser/`, `custom-header.ts`, `prompt-snippets/`,
 everything under `deprecated/`) had no matching need here.
@@ -1047,22 +1047,14 @@ invoking each:
 
 ## Web search
 
-`extensions/web-search.ts` registers a `web_search` tool against our self-hosted
-SearXNG on dungeon. There is no API key, which is the point — it replaced a paid
-Brave Search key.
+`extensions/web-search.ts` registers a `web_search` tool that POSTs to DeepSeek
+Search (`https://api.deepseek.com/v1/tools/search`) with `DEEPSEEK_API_KEY`, and
+throws "DEEPSEEK_API_KEY not set on this host" without it. It keeps the compact
+`n. title / url / snippet` output and its caps. Why SearXNG went, the price and
+the privacy rule: `docs/web-search.md`.
 
-The endpoint is not a literal in the extension. Only nix knows each host's answer
-(localhost on dungeon, the tailnet address everywhere else), so
-`custom.programs.pi.searxngBaseUrl` writes `~/.pi/agent/searxng.json` and the
-extension reads it. `PI_SEARXNG_URL` overrides for a one-off.
-
-### Gotcha: SearXNG returning zero results for everything
-
-SearXNG answers HTTP 200 with an empty `results` array when its engines are
-blocked, so a broken instance looks identical to a query with no matches. The
-`unresponsive_engines` field is the tell, and `web_search` surfaces it rather
-than reporting "no results". See `home-lab/searxng/settings.yml` — engines that
-block a self-hosted instance rotate over time.
+An empty result is a real "no results": DeepSeek reports failures as HTTP errors,
+which the tool raises. `web_fetch` stays on defuddle plus Jina.
 
 ## Status line — pi-powerline-footer
 

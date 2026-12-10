@@ -20,7 +20,7 @@ spec.loader.exec_module(netcheck)
 def healthy():
     r = {k: (True, "x") for k in (
         "gateway", "dungeon", "wan", "dns_router", "dns_direct", "local_dnsmasq", "dns_system",
-        "tailscale", "svc_gateway", "svc_omlx", "svc_searxng")}
+        "tailscale", "svc_gateway", "svc_omlx")}
     r["link"] = (True, "en0 192.168.1.50")
     r["local_router"] = r["local_dnsmasq"] = (True, netcheck.DUNGEON)
     return r
@@ -49,7 +49,7 @@ class TestDiagnose(unittest.TestCase):
             "UPSTREAM_DNS_DOWN": broken(dns_router=1, dns_direct=1),
             "DNSMASQ_DOWN": broken(local_dnsmasq=1),
             "TAILSCALE_DOWN": broken(tailscale=1),
-            "SERVICE_DOWN": broken(svc_searxng=1),
+            "SERVICE_DOWN": broken(svc_omlx=1),
         }
         for want, r in cases.items():
             with self.subTest(want):
