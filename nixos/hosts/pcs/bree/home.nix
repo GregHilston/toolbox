@@ -84,6 +84,13 @@ in {
     lazydocker
     restic
     whisper-ctranslate2
+    # Moria's brews.
+    awscli2
+    git-filter-repo
+    ghostscript
+    hcloud
+    imagemagick
+    typst
   ];
 
   programs.thunderbird = {
