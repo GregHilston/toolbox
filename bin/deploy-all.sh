@@ -15,12 +15,16 @@ for host in "$@"; do
   if [ "$host" = "$(hostname -s)" ]; then
     bash -c "$cmd" 2>&1 | tee "$logs/$host.log"
   else
-    # -t: sudo needs a terminal. 255 is ssh's own failure.
+    # A dropped session also exits 255: probe first.
+    if ! ssh -o ConnectTimeout=5 "$host" true; then
+      results+=("UNREACHABLE $host")
+      continue
+    fi
+    # -t: sudo needs a terminal.
     ssh -t -o ConnectTimeout=5 "$host" "$cmd" 2>&1 | tee "$logs/$host.log"
   fi
   case ${PIPESTATUS[0]} in
     0) results+=("OK          $host") ;;
-    255) results+=("UNREACHABLE $host") ;;
     *) results+=("FAILED      $host   (log: $logs/$host.log)") ;;
   esac
 done
@@ -28,4 +32,4 @@ done
 echo
 echo "=== Summary ==="
 printf '%s\n' "${results[@]}"
-! printf '%s\n' "${results[@]}" | grep -q '^FAILED'
+[[ "${results[*]}" != *FAILED* ]]
