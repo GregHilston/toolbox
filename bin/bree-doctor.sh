@@ -165,7 +165,9 @@ else
   add FAIL "keyd" "active, Caps Lock mapping missing" "check /etc/keyd/default.conf"
 fi
 
-if grep -qE '^l *= *C-l$' /etc/keyd/*.conf 2>/dev/null; then
+if ! systemctl is-active --quiet keyd; then
+  add N/A "keyd-cmd" "keyd not running (see above)"
+elif grep -qE '^l *= *C-l$' /etc/keyd/*.conf 2>/dev/null; then
   add PASS "keyd-cmd" "Super acts as Cmd (Super+L -> Ctrl+L)"
 else
   add FAIL "keyd-cmd" "Super layer missing" "check hosts/pcs/bree/mac-keys.nix"

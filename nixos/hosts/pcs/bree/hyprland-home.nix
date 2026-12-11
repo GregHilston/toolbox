@@ -295,7 +295,7 @@ in {
           (resize "ALT + SHIFT + equal" 0 50)
           (bindWith "ALT + mouse:272" "hl.dsp.window.drag()" {mouse = true;})
           (bindWith "ALT + mouse:273" "hl.dsp.window.resize()" {mouse = true;})
-          # Noctalia's binds; Super+letter is Cmd (mac-keys.nix).
+          # Cmd owns Super+letter (mac-keys.nix).
           (noctalia "SUPER + space" "panel-toggle launcher")
           (noctalia "SUPER + CTRL + s" "panel-toggle control-center")
           (noctalia "SUPER + comma" "settings-toggle")

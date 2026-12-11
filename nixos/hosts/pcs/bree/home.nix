@@ -37,7 +37,11 @@ in {
   programs.direnv-instant.enable = true;
 
   # Default pastes the selection, not clipboard.
-  programs.ghostty.settings.keybind = ["shift+insert=paste_from_clipboard"];
+  programs.ghostty.settings.keybind = [
+    "shift+insert=paste_from_clipboard"
+    # Super+Backspace's Shift+Home: kill line, not scroll.
+    "shift+home=text:\\x15"
+  ];
 
   # Reads the 1Password-rendered config; absent until `just secrets`.
   systemd.user.services.wayvnc = {
