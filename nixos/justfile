@@ -82,6 +82,11 @@ deploy mode="switch":
       ;;
   esac
 
+# Pull main and deploy every host over ssh, one at a time, then summarise.
+# Type each host's sudo password when it asks. Usage: `just deploy-all [host...]`
+deploy-all *hosts="moria dungeon citadel bree mines foundation":
+  ../bin/deploy-all.sh {{hosts}}
+
 # Have moria build and cache a Mac's system, so its deploy only downloads.
 # Skipped on moria, for local changes, or if moria is unreachable.
 prebuild host flake_path=flake_path:
