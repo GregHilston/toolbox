@@ -18,7 +18,7 @@ def dongle():
     return None
 
 
-# headsetcontrol reads an off headset as charging; byte 1 is 0x01 only while it is on.
+# Byte 1: 0x01 on, 0x03 off.
 def headset_on():
     path = dongle()
     if path is None:
