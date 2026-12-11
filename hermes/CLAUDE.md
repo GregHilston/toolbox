@@ -1,8 +1,8 @@
 # Hermes
 
 **Hermes runs only on dungeon**, in Docker, from `~/Git/home-lab/hermes/`. That
-directory owns the config, the SOULs, the bot profiles, the transports (Telegram,
-email, Slack through Old Gregg) and the secrets. Start there for anything about how
+directory owns the config, the SOULs, the agent profiles, the transports (email,
+the webapp, Slack through Old Gregg) and the secrets. Start there for anything about how
 a bot behaves.
 
 What is here is what dungeon mounts from toolbox, plus the measurements behind it:
@@ -56,7 +56,8 @@ finished a card in about a minute but **declared done with hidden tests failing*
 6 of 9 runs (78% of hidden tests); dense 27B-class models reached 94% at 5–7 minutes.
 The same MoE **reviewed by another family** reached 92–94% in about 2.5 minutes, and
 DeepSeek reviewed as well as Claude at 1/40th the price. **Kanban's review lane is not
-that:** it reruns the card's assignee, so the builder reviews itself.
+that:** it reruns the card's assignee unless `kanban_request_review` names a reviewer,
+so home-lab's `require-reviewer.py` hook refuses any other.
 `skills/verify-agent-output/` puts the review on evidence: a model judging code alone
 catches ~45% of real errors, the same model plus deterministic analysis 94%.
 
@@ -98,7 +99,7 @@ script without recording consent.
   `HTTP 401: Invalid API key`. On dungeon each profile resolves `${LITELLM_API_KEY}`
   from its own `.env`. A request dump settles it:
   `Authorization: Bearer ${LITELLM...KEY}` is the literal template.
-- **A Telegram chat keeps its system prompt until `/new`.** A gateway restart does
+- **A chat keeps its system prompt until `/new`.** A gateway restart does
   not start a new session, so a SOUL or skill change is invisible until then.
 - **`hermes doctor`'s "No API key found" is a false positive** for `LITELLM_API_KEY`:
   it greps for thirty hard-coded vendor names. **Never `hermes doctor --fix` or
