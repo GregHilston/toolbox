@@ -1,5 +1,6 @@
 # Hyprland training wheels: window title bars (hyprbars) to move,
 # maximize and close windows with the mouse.
+# No minimize button: Hyprland has no minimize.
 # Drop the import in ./home.nix to remove them.
 {
   config,
@@ -35,7 +36,6 @@ in {
       "plugin.hyprbars.add_button" = [
         (button "x" "hyprctl dispatch 'hl.dsp.window.close()'")
         (button "+" maximize)
-        (button "-" "hyprctl dispatch 'hl.dsp.window.move({ workspace = \"special:minimized\", follow = false })'")
       ];
     };
   };
