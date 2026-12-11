@@ -12,37 +12,9 @@
   arctisGame = "alsa_output.${arctis}.stereo-game";
   arctisMic = "alsa_input.${arctis}.mono-chat";
 
-  # The dongle's nodes stay up while the headset is off.
-  headsetFallback = pkgs.writeShellApplication {
-    name = "headset-fallback";
-    runtimeInputs = [pkgs.headsetcontrol pkgs.jq pkgs.pipewire pkgs.coreutils];
-    text = ''
-      set_default() {
-        pw-metadata 0 "default.configured.audio.$1" "{\"name\":\"$2\"}" Spa:String:JSON >/dev/null
-      }
-      last=
-      while true; do
-        if headsetcontrol -b -o json 2>/dev/null |
-          jq -e 'any(.devices[]; .battery.status | IN("BATTERY_AVAILABLE", "BATTERY_CHARGING"))' >/dev/null; then
-          now=on
-        else
-          now=off
-        fi
-        if [[ -n $last && $now != "$last" ]]; then
-          echo "headset $now"
-          if [[ $now == on ]]; then
-            set_default sink ${arctisGame}
-            set_default source ${arctisMic}
-          else
-            set_default sink ${deskOut}
-            set_default source ${yetiMic}
-          fi
-        fi
-        last=$now
-        sleep 5
-      done
-    '';
-  };
+  headsetFallback = pkgs.writers.writePython3Bin "headset-fallback" {
+    flakeIgnore = ["E501"];
+  } (builtins.readFile ./headset-fallback.py);
 in {
   services.pipewire.wireplumber.extraConfig = {
     bluetoothEnhancements."monitor.bluez.properties" = {
@@ -93,13 +65,16 @@ in {
     ];
   };
 
+  # The dongle's nodes stay up while the headset is off.
   systemd.user.services.headset-fallback = {
     description = "Move audio off the Arctis 9 while it is powered off";
     wantedBy = ["wireplumber.service"];
     after = ["wireplumber.service"];
+    path = [pkgs.pipewire];
     serviceConfig = {
-      ExecStart = lib.getExe headsetFallback;
+      ExecStart = "${lib.getExe headsetFallback} ${arctisGame} ${arctisMic} ${deskOut} ${yetiMic}";
       Restart = "on-failure";
+      RestartSec = 5;
     };
   };
 }
