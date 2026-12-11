@@ -17,8 +17,17 @@ link_repo() {
 }
 
 mkdir -p "$HOME/.claude" "$HOME/.config/ccstatusline"
-for name in commands skills CLAUDE.md settings.json hooks; do
+for name in commands CLAUDE.md settings.json hooks; do
     link_repo "$repo/claude/$name" "$HOME/.claude/$name"
+done
+# Claude reads skills one level deep.
+[ -L "$HOME/.claude/skills" ] && rm "$HOME/.claude/skills"
+mkdir -p "$HOME/.claude/skills"
+for old in "$HOME/.claude/skills"/*; do
+    if [ -L "$old" ] && [ ! -e "$old" ]; then rm "$old"; fi
+done
+for src in "$repo"/claude/skills/*/ "$HOME"/Git/home-lab/skills/*/; do
+    if [ -d "$src" ]; then link_repo "${src%/}" "$HOME/.claude/skills/$(basename "$src")"; fi
 done
 # The ccstatusline TUI saves back here.
 link_repo "$repo/claude/statusline.json" "$HOME/.config/ccstatusline/settings.json"

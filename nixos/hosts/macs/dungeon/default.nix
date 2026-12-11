@@ -955,7 +955,7 @@ in {
         "/Users/${vars.user.name}/${vars.paths.toolbox}/bin/pi-doctor.py"
         "--push"
       ];
-      EnvironmentVariables.PATH = "/etc/profiles/per-user/${vars.user.name}/bin:/Users/${vars.user.name}/.nix-profile/bin:/opt/homebrew/bin:/usr/bin:/bin";
+      EnvironmentVariables.PATH = "/etc/profiles/per-user/${vars.user.name}/bin:/Users/${vars.user.name}/.nix-profile/bin:/opt/homebrew/bin:/usr/bin:/bin:/Users/${vars.user.name}/${vars.paths.homeLab}/bin";
       StartCalendarInterval = [
         {
           Hour = 7;

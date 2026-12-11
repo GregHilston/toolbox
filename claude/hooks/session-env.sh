@@ -20,6 +20,8 @@ toolbox="${TOOLBOX_HOME:-$HOME/Git/toolbox}"
 [[ -d "$toolbox/bin" ]] || exit 0
 # Same set as .zshenv's bin/**/*(/N): no hidden dirs.
 dirs=$(find "$toolbox/bin" \( -name '.*' -o -name __pycache__ \) -prune -o -type d -print | paste -sd: -)
+lab="$HOME/Git/home-lab/bin"
+if [[ -d "$lab" ]]; then dirs="$dirs:$lab"; fi
 secrets="$toolbox/nixos/secrets/.env"
 
 cat >> "$CLAUDE_ENV_FILE" <<EOF
