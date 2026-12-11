@@ -13,7 +13,9 @@ Read this when you start or attach a session, pick a machine for a build, or Gre
 
 ## Phone chats
 
-A chat Greg starts fresh from his phone runs on moria in SDK mode (`entrypoint: sdk-cli` in its transcript), gets no title, and `/resume` hides it. One started with `claude` in a terminal on moria, then attached with `/remote-control`, shows up in `/resume` like any other. Point him at that when he asks how to continue a phone chat on the laptop (2026-11-08). SDK mode also drains the 5-hour window faster; see `claude-model-picking.md`.
+To start a session from the phone that other sessions can message, he makes a new space in the Herdr phone app: `.zshrc` starts Claude there with Remote Control, named after the space (`docs/herdr-config.md`).
+
+A chat Greg starts fresh from the Claude app runs on moria in SDK mode (`entrypoint: sdk-cli` in its transcript), gets no title, and `/resume` hides it. One started with `claude` in a terminal on moria, then attached with `/remote-control`, shows up in `/resume` like any other. Point him at that when he asks how to continue a phone chat on the laptop (2026-11-08). SDK mode also drains the 5-hour window faster; see `claude-model-picking.md`.
 
 Don't say a message reached another session until it says so. A headless session holds `SendMessage`, and Greg can't see or reach it; he prefers a session he can open (#674, gridkeep).
 
