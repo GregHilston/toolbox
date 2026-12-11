@@ -8,5 +8,7 @@ DEEPSEEK_API_KEY={{ op://Infra/DeepSeek/api_key }}
 OPENCODE_API_KEY={{ op://Infra/opencode go API Credentials/credential }}
 PUSHOVER_USER_KEY={{ op://Infra/Pushover/user_key }}
 PUSHOVER_WORK_API_KEY={{ op://Infra/Pushover/work_api_key }}
+# dungeon only, for its healthcheck-ping daemon.
+HEALTHCHECK_PING_URL={{ op://Infra/Healthchecks/ping_url }}
 
 # No chat tokens: every shell exports this.
