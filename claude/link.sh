@@ -20,7 +20,7 @@ mkdir -p "$HOME/.claude" "$HOME/.config/ccstatusline"
 for name in commands CLAUDE.md settings.json hooks; do
     link_repo "$repo/claude/$name" "$HOME/.claude/$name"
 done
-# One link per skill: toolbox and home-lab skills share one directory.
+# Claude reads skills one level deep.
 [ -L "$HOME/.claude/skills" ] && rm "$HOME/.claude/skills"
 mkdir -p "$HOME/.claude/skills"
 for old in "$HOME/.claude/skills"/*; do
