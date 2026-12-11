@@ -5,7 +5,7 @@ The scripts behind **`dot/omlx/docs/mtplx-vs-omlx.md`** (MTPLX vs oMLX for Qwen3
 The scripts one directory up are oMLX-only — they hardcode `127.0.0.1:8000`. These take
 the endpoint as a flag so **oMLX and MTPLX are measured by identical code**, which is the
 only way an engine comparison means anything. They import `bench.py` rather than copying
-its `stream_once()`, so these numbers stay commensurable with `local-llm-benchmarks.md`.
+its `stream_once()`, so these numbers stay commensurable with `dot/omlx/docs/local-llm-benchmarks.md`.
 
 | script | measures |
 |---|---|
@@ -24,7 +24,7 @@ non-oMLX engine.
    Sustained generation said one was 1.5× faster. Always run `sustained.py`, `--reps 4`
    minimum — the effect it catches is intermittent (2 of 4 runs).
 2. **One engine resident at a time**, and a fresh oMLX restart per arm — confound #2 in
-   `local-llm-benchmarks.md`. Stop MTPLX before measuring oMLX and vice versa.
+   `dot/omlx/docs/local-llm-benchmarks.md`. Stop MTPLX before measuring oMLX and vice versa.
 3. **`omlx_arm.sh` writes to the real stowed `model_settings.json`.** Back it up and
    diff it back to clean afterwards; the header comment has the exact commands.
 
