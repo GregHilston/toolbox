@@ -12,7 +12,7 @@ import sys
 import unittest
 from pathlib import Path
 
-HOOK = Path(__file__).resolve().parent.parent / "dot" / "claude" / ".claude" / "hooks" / "no-notes-llm-append.py"
+HOOK = Path(__file__).resolve().parent.parent / "claude" / "hooks" / "no-notes-llm-append.py"
 NOTES = os.path.expanduser("~/Git/notes")
 MISSING = "commander-log-9999-01-01-tmp-does-not-exist"
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-GLOBAL = Path(__file__).resolve().parent.parent / "dot" / "claude" / ".claude" / "CLAUDE.md"
+GLOBAL = Path(__file__).resolve().parent.parent / "claude" / "CLAUDE.md"
 
 
 class GlobalClaudeMd(unittest.TestCase):

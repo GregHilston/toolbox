@@ -10,7 +10,7 @@ import { test } from "node:test";
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const headings = (md: string) => [...md.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
 
-const claude = headings(read("../../claude/.claude/CLAUDE.md"));
+const claude = headings(read("../../../claude/CLAUDE.md"));
 const agents = headings(read("../.pi/agent/AGENTS.md"));
 
 const PORTED: Record<string, string> = {

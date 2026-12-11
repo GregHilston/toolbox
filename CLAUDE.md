@@ -3,7 +3,7 @@
 ## This repo is public
 
 Nothing private goes in: no secrets, and no details of private repos. Claude Code writes
-to `dot/claude/.claude/settings.json` itself (it is `~/.claude/settings.json`) and once
+to `claude/settings.json` itself (it is `~/.claude/settings.json`) and once
 added a block describing the private notes vault; such a block belongs in that repo's own
 `.claude/settings.json`. Read that file's diff before committing it.
 
@@ -16,29 +16,27 @@ real files. Never commit plaintext. Setup, the macOS 27 grant and token rotation
 
 Search with `git grep`, never `grep -r` or `rtk grep -r`: they read gitignored files and
 have printed `DEEPSEEK_API_KEY` from `nixos/secrets/.env` into a transcript. `rg` skips
-those files too, but the global `.claude/` ignore also hides `dot/claude/.claude/` from it,
-so a hook or the global `CLAUDE.md` can look unreferenced.
+those files too.
 
 ## Claude commands, skills and settings
 
-- A `.md` in `claude-commands/` becomes `/<name>` everywhere. The whole directory is
-  symlinked into `~/.claude/commands/`, so keep docs out of it (a `README.md` would
-  register as `/README`).
-- A new skill or agent tool follows `skills/README.md`; `tests/test_skills.py` enforces it.
-  `skills/wayfinder/` plans work too big for one session; run `setup-matt-pocock-skills`
-  once per target repo.
-- Nix hosts get `commands`, `skills`, the global `CLAUDE.md`, `settings.json`, `hooks` and
-  the ccstatusline config as symlinks from `nixos/modules/programs/tui/claude.nix`; non-Nix
-  hosts run `just setup-claude`. Detail: `nixos/CLAUDE.md` → "Claude Code on each host".
-- `link_repo` refuses to overwrite a *real* file and only warns: move the file into
-  `dot/claude/.claude/`, delete the original, re-run home-manager.
-- The global gitignore ignores `.claude/`, so a new file under `dot/claude/.claude/` needs
-  `git add -f`. `tests/test_settings_hooks_tracked.py` fails CI on a hook `settings.json`
-  runs but git lacks.
+`claude/` holds everything Claude Code reads from `~/.claude`: `CLAUDE.md` (global memory),
+`settings.json`, `hooks/`, `commands/`, `skills/`, plus `statusline.json` (`claude/statusline.md`)
+and `docs/` (workflow guides the global `CLAUDE.md` points to). `claude/link.sh` links it;
+`claude.nix` runs it on Nix hosts, `just setup-claude` elsewhere. Detail: `nixos/CLAUDE.md` →
+"Claude Code on each host".
+
+- A `.md` in `claude/commands/` becomes `/<name>` everywhere, so keep docs out of it (a
+  `README.md` would register as `/README`).
+- A new skill or agent tool follows `claude/skills/README.md`; `tests/test_skills.py` enforces
+  it. `claude/skills/wayfinder/` plans work too big for one session; run
+  `setup-matt-pocock-skills` once per target repo.
+- `link.sh` refuses to overwrite a *real* file and only warns: move the file into `claude/`,
+  delete the original, re-run. `tests/test_settings_hooks_tracked.py` fails CI on a hook
+  `settings.json` runs but git lacks.
 - `settings.json` sets `CLAUDE_CODE_FORCE_SESSION_PERSISTENCE=1`: Claude Code's
   `CLAUDE_CODE_CHILD_SESSION=1` marker leaks into relaunched terminals and silently drops
   transcripts.
-- Status line: `dot/ccstatusline/README.md`.
 
 ## Git hooks
 
@@ -83,5 +81,5 @@ the repo root and silently creates junk symlinks. The rest: `dot/README.md`.
   `nixos/modules/darwin/vorssaint.nix`.
 - Zellij: `dot/zellij/README.md`. Nested in tmux, `Ctrl-b` never arrives; `Ctrl-b Ctrl-b`
   sends one through.
-- `/upkeep` (`skills/upkeep/`) takes Dependabot, audits, the flake lock and pins to one
+- `/upkeep` (`claude/skills/upkeep/`) takes Dependabot, audits, the flake lock and pins to one
   reviewed PR.

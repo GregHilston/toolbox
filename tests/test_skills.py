@@ -1,4 +1,4 @@
-"""Every skill follows the shared convention (skills/README.md).
+"""Every skill follows the shared convention (claude/skills/README.md).
 
 One skill set serves Claude Code, pi and Hermes, so a skill that one of them
 cannot load is broken for all three: Hermes drops a skill with invalid YAML
@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-SHARED = REPO / "skills"
+SHARED = REPO / "claude" / "skills"
 HOME_LAB = SHARED / "home-lab"
 HERMES_ONLY = REPO / "hermes" / "skills"
 BIN = REPO / "bin"
@@ -30,7 +30,7 @@ ALLOWED_KEYS = {
 def tracked_skills() -> list[Path]:
     """SKILL.md files in git: synced/ and mozilla-* are gitignored."""
     out = subprocess.run(["git", "ls-files", "*/SKILL.md"], cwd=REPO, capture_output=True, text=True, check=True)
-    return [REPO / p for p in out.stdout.split() if p.startswith(("skills/", "hermes/skills/"))]
+    return [REPO / p for p in out.stdout.split() if p.startswith(("claude/skills/", "hermes/skills/"))]
 
 
 def frontmatter(skill_md: str) -> dict[str, str]:

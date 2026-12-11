@@ -1,8 +1,7 @@
 """Every script settings.json runs from this repo is tracked in git.
 
-The global gitignore ignores `.claude/`, so a new hook stays untracked unless
-added with `git add -f`; it then works on the machine that wrote it and fails
-everywhere else, CI included.
+An untracked hook works on the machine that wrote it and fails everywhere
+else, CI included.
 """
 
 from __future__ import annotations
@@ -14,9 +13,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SETTINGS = ROOT / "dot/claude/.claude/settings.json"
+SETTINGS = ROOT / "claude/settings.json"
 # ~/.claude/hooks links into this repo.
-PREFIXES = {"~/.claude/hooks/": "dot/claude/.claude/hooks/", "~/Git/toolbox/": ""}
+PREFIXES = {"~/.claude/hooks/": "claude/hooks/", "~/Git/toolbox/": ""}
 
 
 def commands(node) -> list[str]:

@@ -286,7 +286,7 @@ def check_versions(report: Report, lock: dict) -> None:
 
     nix = re.findall(r'ccstatuslineVersion = "([^"]+)"', (REPO / "nixos/modules/programs/tui/claude.nix").read_text())
     just = re.findall(r'ccstatusline_version="([^"]+)"', (REPO / "justfile").read_text())
-    settings = json.loads((REPO / "dot/ccstatusline/.config/ccstatusline/settings.json").read_text())
+    settings = json.loads((REPO / "claude/statusline.json").read_text())
     pins = {*nix, *just, settings["installation"]["installedVersion"]}
     latest = npm_latest("ccstatusline")
     if latest is None or not nix or not just:

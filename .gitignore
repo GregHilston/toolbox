@@ -71,13 +71,13 @@ nixos/secrets/work.env*
 # one machine — and a `git add -A` sweeps it up silently.
 .pre-commit-config.yaml
 
-# Work-only Claude commands and skills. claude-commands/ is symlinked wholesale
+# Work-only Claude commands and skills. claude/commands/ is symlinked wholesale
 # into ~/.claude/commands and this repo is public, so anything carrying Mozilla
 # internals stays untracked, which also keeps it to the machine that wrote it.
 # A subdirectory namespaces its commands, so these are invoked /mozilla:<name>.
-claude-commands/mozilla/
+claude/commands/mozilla/
 # Skills are found as top-level dirs, so they take a prefix instead of a subdir.
-skills/mozilla-*/
+claude/skills/mozilla-*/
 
 # pi extension dependencies. Each needs `npm install` in its own directory
 # (see dot/pi/CLAUDE.md); the tree itself is not ours to carry.
@@ -88,7 +88,7 @@ dot/pi/.pi/agent/extensions/bash-guard/node_modules/
 # Anthropic bundled skills, synced into place by Claude Code. A 209-file
 # cache under a UUID directory — generated, not authored, and it churns on
 # every sync.
-skills/synced/
+claude/skills/synced/
 
 # In-repo worktrees; most live in ~/Git/toolbox-worktrees/
 /worktrees/

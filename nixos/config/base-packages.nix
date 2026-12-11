@@ -59,7 +59,7 @@ pkgs: {
     jless
     dprint # pi workers format with it
     # Filters shell output before it reaches Claude Code (`rtk hook claude` in
-    # dot/claude/.claude/settings.json) and pi (dot/pi/.pi/agent/extensions/rtk.ts).
+    # claude/settings.json) and pi (dot/pi/.pi/agent/extensions/rtk.ts).
     # Both fail open when the binary is missing, which is how NixOS hosts ran
     # without it for months. moria's hand-installed Homebrew copy shadows this
     # one because /opt/homebrew/bin sorts first on PATH; that is fine.

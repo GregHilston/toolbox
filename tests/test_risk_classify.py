@@ -6,7 +6,7 @@ import importlib.util
 import unittest
 from pathlib import Path
 
-HOOK = Path(__file__).resolve().parent.parent / "dot" / "claude" / ".claude" / "hooks" / "risk-classify.py"
+HOOK = Path(__file__).resolve().parent.parent / "claude" / "hooks" / "risk-classify.py"
 spec = importlib.util.spec_from_file_location("_risk_classify", HOOK)
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
