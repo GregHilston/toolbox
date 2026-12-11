@@ -50,7 +50,7 @@ if [[ -o interactive && ! -f ~/.hide-zj-motd ]]; then
   fi
 fi
 
-# Phone-made Herdr spaces start a named Claude.
+# Phone-made Herdr terminals start a named Claude.
 if [[ -o interactive && $TERM_PROGRAM == herdr-mobile && -n $HC_TERMINAL_ID && -z $CLAUDECODE ]]; then
   _hc_mark=${TMPDIR:-/tmp}/hc-claude-$HC_SCOPE-$HC_TERMINAL_ID
   # Labels arrive after the shell starts.
@@ -60,9 +60,10 @@ if [[ -o interactive && $TERM_PROGRAM == herdr-mobile && -n $HC_TERMINAL_ID && -
     sleep 0.2
   done
   _hc_where=${${_hc_info#*'"where":"'}%%'"'*}
-  if [[ ! -e $_hc_mark && $_hc_where == *' / main' ]]; then
+  if [[ ! -e $_hc_mark ]]; then
     : > $_hc_mark
-    claude --dangerously-skip-permissions --remote-control "${_hc_where% / main}"
+    _hc_where=${${_hc_where:-${PWD:t}}% / main}
+    claude --dangerously-skip-permissions --remote-control "${${_hc_where// \/ /-}// /-}"
   fi
   unset _hc_mark _hc_info _hc_where _hc_try
 fi
