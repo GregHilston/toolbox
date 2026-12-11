@@ -144,7 +144,6 @@ in {
   # Every ~/Git clone on bree is Greg's.
   programs.direnv.config.whitelist.prefix = ["${config.home.homeDirectory}/Git"];
 
-  services.easyeffects.enable = true;
   programs.vicinae.enable = true;
 
   # The RTX 3080 decodes AV1 in hardware.
