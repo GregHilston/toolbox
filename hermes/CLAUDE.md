@@ -9,10 +9,11 @@ What is here is what dungeon mounts from toolbox, plus the measurements behind i
 
 - `hooks/` and `skills/`: the completion gate and the Hermes-only skills. home-lab's
   compose mounts them by path, so **do not move them**.
-- `bench/` is the builder-model race, `seed/` holds task cards, `tests/` tests the gate.
+- `tests/` tests the gate. The builder-model race and the task cards are in home-lab
+  `hermes/bench/` and `hermes/seed/`.
 
-Agent tools are scripts in `bin/` and shared skills are in `claude/skills/`, both also
-mounted by dungeon; `claude/skills/README.md` has the convention and who grants what.
+Generic agent tools are scripts in `bin/` and shared skills are in `claude/skills/`, both
+mounted by dungeon (lab-only ones live in home-lab `bin/` and `skills/`); `claude/skills/README.md` has the convention and who grants what.
 
 ## The clients: Hermes Desktop on moria and citadel
 
@@ -37,7 +38,7 @@ service returns 400, not 401. Never hand it to a bot.
 
 ## Why the roster looks like it does
 
-The reasoning lives here because the evidence does (`bench/`); which model each bot
+The reasoning lives here because the evidence does (home-lab `hermes/bench/`); which model each bot
 runs is home-lab's config.
 
 **The reviewer must be a different family, and unconditional.** By arXiv 2609.04270,
@@ -49,7 +50,7 @@ do. Ours had `clarify` and instructions to ask, and published 2,120 false rows
 instead. **Writes stay single-threaded**: two agents editing one tree make
 conflicting implicit choices.
 
-`bench/quick-ab/` races builder models on three small cards with hidden tests
+home-lab `hermes/bench/quick-ab/` races builder models on three small cards with hidden tests
 (`run.py --report <dir>` prints the table). On 2026-09-25 (58 runs), Qwen3.6-35B-A3B
 finished a card in about a minute but **declared done with hidden tests failing** in
 6 of 9 runs (78% of hidden tests); dense 27B-class models reached 94% at 5–7 minutes.

@@ -955,8 +955,8 @@ pi -p 'Use the reddit_search tool to search Reddit for "nixos flakes". Report th
 
 `custom.programs.pi.settings` (`pi.nix`) reads `~/.claude/skills` minus claude.ai's `synced/`
 (the exclusion is an absolute path: pi's globs skip `.claude`),
-so pi reads the exact same `claude/skills/` directory Claude Code does (`~/.claude/skills`
-→ `claude/skills/`, per the root `CLAUDE.md`). Pi implements the same Agent Skills
+so pi reads the exact same skills Claude Code does (`~/.claude/skills` holds one link per
+skill from `claude/skills/` and home-lab's `skills/`, made by `claude/link.sh`). Pi implements the same Agent Skills
 standard Claude Code does, and documents this exact cross-harness mechanism
 (`docs/skills.md` → "Using Skills from Other Harnesses") — so there is no second
 `.pi/agent/skills/` copy to keep in sync.

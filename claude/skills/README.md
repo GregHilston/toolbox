@@ -25,7 +25,7 @@ harness's own directory, unless only one harness could ever use it.
 
 ## A tool is a script plus a skill
 
-**The script in `bin/` is the functionality; the skill only tells an agent how
+**The script in `bin/` (home-lab's for lab-only tools) is the functionality; the skill only tells an agent how
 to call it.** Don't put tool logic in a skill, a SOUL, a Hermes plugin or
 `home-lab/hermes/scripts/`.
 
@@ -51,23 +51,21 @@ text out, and errors that say what broke.
 
 | Harness | Gets | Where it is set |
 |---|---|---|
-| Claude Code | every skill here except `home-lab/` (see below) | `~/.claude/skills` → `skills/` (`nixos/modules/programs/tui/claude.nix`) |
-| pi | every skill here, `home-lab/` included, except claude.ai's `synced/` | `skills` setting in `nixos/modules/programs/tui/pi.nix`: the exclusion must be an absolute path, because pi's globs skip `.claude` |
+| Claude Code | every skill here, plus home-lab's `skills/` | `~/.claude/skills`: one link per skill, made by `claude/link.sh` |
+| pi | the same links as Claude Code, except claude.ai's `synced/` | `skills` setting in `nixos/modules/programs/tui/pi.nix`: the exclusion must be an absolute path, because pi's globs skip `.claude` |
 | Hermes (dungeon only) | per profile, by mount | the `hermes` service in home-lab's `docker-compose.yaml` |
 
 **Hermes is opt-in, per profile.** A grant is a read-only mount of
-`claude/skills/<name>` at `lab-tools/<name>` in that profile's skills directory.
+a skill directory at `lab-tools/<name>` in that profile's skills directory.
 Hermes lists an uncategorised skill as `reddit:` then `- reddit`, and Gemma
 called that `reddit:reddit`. A grant is advice, not a fence: every bot can
 still run anything on `PATH`.
 
-**`claude/skills/home-lab/` is the home-lab and personal set.** Claude Code loads only
-one level deep, so `~/.claude/skills/home-lab/<name>` never reaches the prompt of
-a gridkeep session. A home-lab session links the ones it wants into
-`home-lab/.claude/skills/`. pi scans recursively and still sees all of them, and
-a Hermes grant mounts `claude/skills/home-lab/<name>`. Write a new skill that only the
-lab uses here, not in `claude/skills/`: every skill at the top level costs its
-description in every Claude Code session.
+**Lab-only skills live in home-lab's `skills/`.** `claude/link.sh` links them into
+`~/.claude/skills` beside these when `~/Git/home-lab` exists, so citadel and other
+hosts without it never load them. Put a skill here only if it runs on any host:
+every one costs its description in every Claude Code session. Hermes grants mount
+`claude/skills/<name>` or home-lab `skills/<name>`.
 
 `hermes/skills/` holds the skills that only make sense in Hermes. Claude Code
 has no exclude list, so a Hermes-only skill would otherwise reach it.
