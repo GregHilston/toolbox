@@ -165,6 +165,12 @@ else
   add FAIL "keyd" "active, Caps Lock mapping missing" "check /etc/keyd/default.conf"
 fi
 
+if grep -qE '^l *= *C-l$' /etc/keyd/*.conf 2>/dev/null; then
+  add PASS "keyd-cmd" "Super acts as Cmd (Super+L -> Ctrl+L)"
+else
+  add FAIL "keyd-cmd" "Super layer missing" "check hosts/pcs/bree/mac-keys.nix"
+fi
+
 if ! systemctl --user is-enabled --quiet handy 2>/dev/null; then
   add N/A "handy" "not enabled (FluidVoice dictates)"
 elif ! active graphical-session.target; then

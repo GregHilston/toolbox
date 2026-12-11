@@ -829,6 +829,10 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
   documented Lua glue. Its settings app saves over the nix base in
   `~/.local/state/noctalia/settings.toml`. "Remove the training wheels" means dropping the
   title bars: the `hyprland-training-wheels.nix` import in `home.nix`.
+- **On bree, Super is the Mac's Cmd key** (`hosts/pcs/bree/mac-keys.nix`, a keyd layer):
+  Super+letter sends Ctrl+letter to apps, so shell actions live on Super+Ctrl+letter. keyd
+  can't tell sessions apart, so in the Plasma fallback Meta+F and Krohnkite's Meta+K/L
+  arrive as Ctrl; accepted. In Ghostty, Super+D and Super+Z are Ctrl+D (EOF) and Ctrl+Z.
 - **`Hyprland --verify-config` doesn't load plugins**, so plugin settings show as errors there.
   Test plugin settings in a running session: `hyprctl plugin load <so>`, then
   `hyprctl eval '<the generated hl.config/add_button calls>'` and `hyprctl configerrors`.

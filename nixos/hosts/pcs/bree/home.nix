@@ -36,6 +36,9 @@ in {
 
   programs.direnv-instant.enable = true;
 
+  # Default pastes the selection, not clipboard.
+  programs.ghostty.settings.keybind = ["shift+insert=paste_from_clipboard"];
+
   # Reads the 1Password-rendered config; absent until `just secrets`.
   systemd.user.services.wayvnc = {
     Unit = {
