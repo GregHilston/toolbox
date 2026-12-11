@@ -42,7 +42,7 @@ topics:
   - "[[llm]]"
 tags: [research, product]   # or topic
 question: "<Greg's question, in his words>"
-model: <exact model id, or unknown>
+model: <the model name you were given, or unknown>
 ---
 # <Title>
 
@@ -56,8 +56,8 @@ model: <exact model id, or unknown>
 ## Sources
 ```
 
-A topic swaps the middle for `What it is`, `State of play`, `Options` and
-`Open questions`.
+A topic uses, in order: `Executive summary`, `What it is`, `State of play`,
+`Options`, `Open questions`, `Not confirmed`, `Sources`.
 
 - **Executive summary**: 3 to 5 one-line bullets: the answer, the pick, the all-in
   cost, the one caveat, then the next step as `- [ ] <step>`. Use one price, the
@@ -82,7 +82,7 @@ A topic swaps the middle for `What it is`, `State of play`, `Options` and
   with the file tool. The vault is out of your reach by design: a cron job files it
   as `llm/research/<YYYY-MM-DD>-<slug>.md` on the vault's `research` branch within 15
   minutes, and Greg merges it to approve. You cannot read `_vault-index.md`, so set
-  `topics:` to `[[llm]]` only. Write the full draft as soon as the Options table can
+  `topics:` to `[[llm]]` only, and `model: cloud`. Write the full draft as soon as the Options table can
   be filled, then refine it in place if turns remain: a run that hits the turn limit
   before writing loses the report. Quote the exact path, with its leading `/outbox/`
   and a hyphen after `research`, in your reply, and end it with
