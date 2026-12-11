@@ -329,6 +329,7 @@ secrets:
     moria|dungeon|isengard|bree|foundation|home-lab|mines|rohan) ;;
     *) strip="/^LITELLM_API_KEY=/d;" ;;
   esac
+  [ "$(hostname -s)" = dungeon ] || strip="$strip/^HEALTHCHECK_PING_URL=/d;"
   if [ "$(hostname -s)" = "citadel" ]; then
     echo "==> citadel: withholding DEEPSEEK_API_KEY and OPENCODE_API_KEY"
     strip="$strip/^DEEPSEEK_API_KEY=/d;/^OPENCODE_API_KEY=/d;"

@@ -205,12 +205,11 @@ in {
   # If this stops, healthchecks.io sends an alert (power outage, network down, etc.)
   launchd.daemons.healthcheck-ping = {
     serviceConfig = {
+      # The ping URL is a secret: `just secrets`.
       ProgramArguments = [
-        "/usr/bin/curl"
-        "-fsS"
-        "--retry"
-        "3"
-        vars.services.healthchecks.pingUrl
+        "/bin/sh"
+        "-c"
+        ''url=$(sed -n 's/^HEALTHCHECK_PING_URL=//p' /Users/${vars.user.name}/${vars.paths.toolbox}/nixos/secrets/.env) && exec /usr/bin/curl -fsS --retry 3 "$url"''
       ];
       StartInterval = vars.services.healthchecks.intervalSeconds;
       StandardOutPath = "/var/log/healthcheck-ping.log";
