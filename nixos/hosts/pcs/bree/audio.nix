@@ -23,6 +23,9 @@ in {
       "bluez5.codecs" = ["sbc" "sbc_xq" "aac"];
     };
 
+    # Call mode drops AirPods to 16 kHz mono.
+    "52-bree-bluetooth"."wireplumber.settings"."bluetooth.autoswitch-to-headset-profile" = false;
+
     "51-bree-audio"."monitor.alsa.rules" = let
       rule = name: update: {
         matches = [{"node.name" = name;}];
@@ -64,6 +67,14 @@ in {
       })
     ];
   };
+
+  # WirePlumber keeps the last-picked default over a new device.
+  services.pipewire.extraConfig.pipewire-pulse."92-switch-on-connect"."pulse.cmd" = [
+    {
+      cmd = "load-module";
+      args = "module-switch-on-connect blocklist=hdmi|bluez_input";
+    }
+  ];
 
   # The dongle's nodes stay up while the headset is off.
   systemd.user.services.headset-fallback = {

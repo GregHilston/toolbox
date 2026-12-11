@@ -37,9 +37,18 @@ def headset_on():
         os.close(fd)
 
 
+def key(kind):
+    return f"default.configured.audio.{kind}"
+
+
+def on_arctis(kind):
+    out = subprocess.run(["pw-metadata", "0", key(kind)], capture_output=True, text=True).stdout
+    return "SteelSeries_Arctis_9" in out
+
+
 def set_default(kind, name):
     subprocess.run(
-        ["pw-metadata", "0", f"default.configured.audio.{kind}", json.dumps({"name": name}), "Spa:String:JSON"],
+        ["pw-metadata", "0", key(kind), json.dumps({"name": name}), "Spa:String:JSON"],
         stdout=subprocess.DEVNULL,
         check=False,
     )
@@ -53,6 +62,8 @@ while True:
         continue
     if last is not None:
         print("headset", "on" if now else "off", flush=True)
-        set_default("sink", ON_SINK if now else OFF_SINK)
-        set_default("source", ON_SOURCE if now else OFF_SOURCE)
+        for kind, on_name, off_name in (("sink", ON_SINK, OFF_SINK), ("source", ON_SOURCE, OFF_SOURCE)):
+            # Leave AirPods or a hand-picked device alone.
+            if now or on_arctis(kind):
+                set_default(kind, on_name if now else off_name)
     last = now
