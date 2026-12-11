@@ -83,6 +83,5 @@ the repo root and silently creates junk symlinks. The rest: `dot/README.md`.
   `nixos/modules/darwin/vorssaint.nix`.
 - Zellij: `dot/zellij/README.md`. Nested in tmux, `Ctrl-b` never arrives; `Ctrl-b Ctrl-b`
   sends one through.
-- `claude-docker`: `claude-code/CLAUDE.md`.
 - `/upkeep` (`skills/upkeep/`) takes Dependabot, audits, the flake lock and pins to one
   reviewed PR.

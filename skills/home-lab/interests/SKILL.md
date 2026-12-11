@@ -31,5 +31,4 @@ letters are refused.
 
 What counts as a deal (price, distance, condition) is judged by a model
 afterwards, not by the term. Do not edit the store's file by hand or through
-home-lab's config: this command is the way in. `market-watch.sh` is the old
-name for the same command.
+home-lab's config: this command is the way in.

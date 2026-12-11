@@ -67,7 +67,7 @@ machine. Entering the shell also installs the git hooks above.
 This project follows [Boris's recommended patterns](https://www.reddit.com/r/ClaudeAI/comments/1q2c0ne/claude_code_creator_boris_shares_his_setup_with/) for Claude Code usage:
 
 1. **Minimal CLAUDE.md** - Contains only common mistakes and essential info, not encyclopedic documentation
-2. **Slash commands for workflows** - Use `/test-config`, `/deploy-config`, `/verify`, `/commit` for repeated tasks
+2. **Slash commands for workflows** - Use `/test-config`, `/deploy-config`, `/verify` for repeated tasks
 3. **Pre-approved bash commands** - Common NixOS commands (nix, just, git) pre-approved in [.claude/settings.json](.claude/settings.json)
 4. **Auto-formatting hook** - Nix files automatically formatted after editing via PostToolUse hook
 5. **Verification before deployment** - Always run `/verify <host>` before committing changes

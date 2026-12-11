@@ -8,7 +8,5 @@ DEEPSEEK_API_KEY={{ op://Infra/DeepSeek/api_key }}
 OPENCODE_API_KEY={{ op://Infra/opencode go API Credentials/credential }}
 PUSHOVER_USER_KEY={{ op://Infra/Pushover/user_key }}
 PUSHOVER_WORK_API_KEY={{ op://Infra/Pushover/work_api_key }}
-# The Hermes bot account's app password; mail-ip.py --from must match.
-FROM_EMAIL_ADDRESS_PASSWORD="{{ op://Infra/Hermes/gmail_app_password }}"
 
 # No chat tokens: every shell exports this.
