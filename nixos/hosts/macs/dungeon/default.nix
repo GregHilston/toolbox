@@ -491,6 +491,7 @@ in {
         DRADIS_VAULT = "/Users/${vars.user.name}/Git/notes";
         DRADIS_SERVICES_YAML = "/Users/${vars.user.name}/${vars.paths.homeLab}/homepage/services.yaml";
         DRADIS_INTERESTS_FILE = "/Users/${vars.user.name}/home-lab-config/hermes/digest/state/interests.json";
+        DRADIS_TODAY_FILE = "/Users/${vars.user.name}/home-lab-config/hermes/digest/state/today.html";
         DRADIS_GRAFANA_URL = "https://grafana.grehg2.xyz";
         PATH = "/Users/${vars.user.name}/.local/bin:/etc/profiles/per-user/${vars.user.name}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin";
       };
