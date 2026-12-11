@@ -5,7 +5,12 @@
 # ///
 """Answer a question about a YouTube video; print only the answer.
 
-Transcript order: creator subtitles, auto-captions (youtube-transcript.py, at
+With YT_ASK_DEBRIEF_URL, YT_ASK_DEBRIEF_TOKEN and YT_ASK_DEBRIEF_EMAIL set, the
+question goes to debrief (the backend behind Old Gregg's `yt`), which fetches the
+video from its VPS, so no YouTube traffic leaves this network. Any debrief
+failure, or --local, uses the local path below.
+
+Local transcript order: creator subtitles, auto-captions (youtube-transcript.py, at
 any length), then speech-to-text on moria through the LiteLLM `transcribe`
 alias. oMLX does not chunk, so audio is split into overlapping pieces first.
 Transcript and Q&A are cached per video so a later call can ask a follow-up.
@@ -21,7 +26,9 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from pathlib import Path
@@ -229,11 +236,122 @@ def chat(messages: list[dict], model: str) -> str:
         raise RuntimeError(f"gateway unreachable: {e}") from None
 
 
-def ask(video_id: str, question: str, model: str, fresh: bool, get=get_transcript, llm=chat) -> str:
-    entry = load_cache(video_id)
-    if entry is None:
+DEBRIEF_DEADLINE = 240.0
+DEBRIEF_TRIES = 3
+DEBRIEF_POLL_ERRORS = 5
+DEBRIEF_NOTICE_EVERY = 30.0
+
+
+class DebriefError(RuntimeError):
+    pass
+
+
+def http_json(method: str, url: str, body: dict | None, token: str, timeout: float) -> tuple[int, dict]:
+    """(status, json body); transport failures raise OSError, HTTP errors are returned."""
+    req = urllib.request.Request(
+        url,
+        method=method,
+        data=json.dumps(body).encode() if body is not None else None,
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.status, json.load(resp)
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read().decode(errors="replace"))
+        except ValueError:
+            return e.code, {}
+
+
+def debrief_call(http, method: str, url: str, body: dict | None, token: str, timeout: float, sleep) -> dict:
+    """One request; transport errors and 5xx retry, a 4xx is a real answer."""
+    for attempt in range(1, DEBRIEF_TRIES + 1):
+        try:
+            status, data = http(method, url, body, token, timeout)
+        except (OSError, ValueError) as e:
+            failure = f"unreachable: {e}"
+        else:
+            if status < 400:
+                return data
+            if status < 500:
+                raise DebriefError(f"refused ({status}): {data.get('message') or data.get('error') or ''}".rstrip(": "))
+            failure = f"server error {status}"
+        if attempt == DEBRIEF_TRIES:
+            raise DebriefError(failure)
+        sleep(2.0 * attempt)
+    raise AssertionError("unreachable")
+
+
+def debrief_ask(video_id: str, question: str, entry: dict, fresh: bool, env=os.environ, http=http_json,
+                sleep=time.sleep, clock=time.monotonic) -> str:
+    """Answer via debrief; sets entry['analysis_id']. Raises DebriefError."""
+    base = env["YT_ASK_DEBRIEF_URL"].strip().rstrip("/")
+    token = env["YT_ASK_DEBRIEF_TOKEN"].strip()
+    email = env.get("YT_ASK_DEBRIEF_EMAIL", "").strip()
+    if not email:
+        raise DebriefError("YT_ASK_DEBRIEF_EMAIL is not set")
+    deadline = clock() + DEBRIEF_DEADLINE
+    api = f"{base}/api/v1/bot/analyses"
+
+    def call(method, url, body, cap):
+        return debrief_call(http, method, url, body, token, max(1.0, min(cap, deadline - clock())), sleep)
+
+    analysis_id = None if fresh else entry.get("analysis_id")
+    if analysis_id:
+        data = call("POST", f"{api}/{analysis_id}/follow-up", {"email": email, "content": question}, 120.0)
+        return str(data.get("content", "")).strip() or _empty()
+    url = f"https://www.youtube.com/watch?v={video_id}"
+    created = call("POST", api, {"email": email, "sourceUrl": url, "userPrompt": question}, 30.0)
+    new_id = int(created["id"])
+    interval, errors, noticed = 2.0, 0, clock()
+    while clock() < deadline:
+        try:
+            data = debrief_call(http, "GET", f"{api}/{new_id}?email={urllib.parse.quote(email)}", None, token, 30.0, sleep)
+        except DebriefError as e:
+            if str(e).startswith("refused"):
+                raise
+            errors += 1
+            if errors >= DEBRIEF_POLL_ERRORS:
+                raise DebriefError(f"lost contact while polling: {e}") from None
+        else:
+            errors = 0
+            if data.get("status") == "done":
+                entry["analysis_id"] = new_id
+                return str(data.get("result") or "").strip() or _empty()
+            if data.get("status") == "error":
+                raise DebriefError(f"analysis failed: {data.get('errorMessage') or 'unknown error'}")
+        if clock() - noticed >= DEBRIEF_NOTICE_EVERY:
+            log("still working on debrief")
+            noticed = clock()
+        sleep(interval)
+        interval = min(interval * 1.5, 10.0)
+    raise DebriefError(f"timed out after {DEBRIEF_DEADLINE:.0f}s")
+
+
+def _empty() -> str:
+    raise DebriefError("empty answer")
+
+
+def debrief_configured(env=os.environ) -> bool:
+    return bool(env.get("YT_ASK_DEBRIEF_URL", "").strip() and env.get("YT_ASK_DEBRIEF_TOKEN", "").strip())
+
+
+def ask(video_id: str, question: str, model: str, fresh: bool, get=get_transcript, llm=chat,
+        debrief=None) -> str:
+    entry = load_cache(video_id) or {"video_id": video_id, "qa": []}
+    if debrief is not None:
+        try:
+            answer = debrief(video_id, question, entry, fresh)
+        except DebriefError as e:
+            log(f"debrief failed, answering locally: {e}")
+        else:
+            entry["qa"] = ([] if fresh else entry["qa"]) + [{"q": question, "a": answer}]
+            save_cache(entry)
+            return answer
+    if "transcript" not in entry:
         title, transcript = get(video_id)
-        entry = {"video_id": video_id, "title": title, "transcript": transcript, "qa": []}
+        entry.update(title=title, transcript=transcript)
         save_cache(entry)
     prior = [] if fresh else entry["qa"]
     answer = llm(build_messages(entry["transcript"], prior, question), model)
@@ -248,10 +366,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("question", help="what to ask; repeat on the same video for follow-ups")
     ap.add_argument("--model", default="cloud", help="LiteLLM alias (default: %(default)s)")
     ap.add_argument("--fresh", action="store_true", help="ignore earlier questions and answers")
+    ap.add_argument("--local", action="store_true", help="skip debrief; use captions or speech-to-text")
     args = ap.parse_args(argv)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     try:
-        print(ask(parse_video_id(args.video), args.question, args.model, args.fresh))
+        use_debrief = debrief_ask if debrief_configured() and not args.local else None
+        print(ask(parse_video_id(args.video), args.question, args.model, args.fresh, debrief=use_debrief))
     except (ValueError, RuntimeError) as e:
         print(f"yt-ask.py: {e}", file=sys.stderr)
         return 1

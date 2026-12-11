@@ -146,5 +146,136 @@ class TestGatewayKey(unittest.TestCase):
             yt.gateway_key()
 
 
+ENV = {"YT_ASK_DEBRIEF_URL": "https://d.example/", "YT_ASK_DEBRIEF_TOKEN": "t", "YT_ASK_DEBRIEF_EMAIL": "a@b.c"}
+
+
+class FakeHttp:
+    """Scripted responses per (method, path-prefix); records calls."""
+
+    def __init__(self, *responses):
+        self.responses = list(responses)
+        self.calls = []
+
+    def __call__(self, method, url, body, token, timeout):
+        self.calls.append((method, url, body, token))
+        r = self.responses.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+
+class TestDebrief(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        yt.CACHE_DIR = Path(self.tmp.name)
+        self.now = 0.0
+
+    def clock(self):
+        return self.now
+
+    def sleep(self, s):
+        self.now += s
+
+    def run_ask(self, http, fresh=False, local=None):
+        def debrief(v, q, entry, f):
+            return yt.debrief_ask(v, q, entry, f, env=ENV, http=http, sleep=self.sleep, clock=self.clock)
+
+        def get(v):
+            return "T", "local transcript"
+
+        return yt.ask("vid", "q?", "cloud", fresh, get=get, llm=local or (lambda m, model: "local answer"),
+                      debrief=debrief)
+
+    def test_success_creates_polls_and_caches_id(self):
+        http = FakeHttp((200, {"id": 7, "status": "pending"}), (200, {"status": "processing"}),
+                        (200, {"status": "done", "result": " the answer "}))
+        self.assertEqual(self.run_ask(http), "the answer")
+        method, url, body, token = http.calls[0]
+        self.assertEqual((method, url, token), ("POST", "https://d.example/api/v1/bot/analyses", "t"))
+        self.assertEqual(body, {"email": "a@b.c", "sourceUrl": "https://www.youtube.com/watch?v=vid",
+                                "userPrompt": "q?"})
+        self.assertIn("/analyses/7?email=a%40b.c", http.calls[1][1])
+        self.assertEqual(yt.load_cache("vid")["analysis_id"], 7)
+        self.assertNotIn("transcript", yt.load_cache("vid"))
+
+    def test_follow_up_uses_analysis_id(self):
+        yt.save_cache({"video_id": "vid", "qa": [], "analysis_id": 7})
+        http = FakeHttp((200, {"content": "more"}))
+        self.assertEqual(self.run_ask(http), "more")
+        method, url, body, _ = http.calls[0]
+        self.assertEqual((method, url), ("POST", "https://d.example/api/v1/bot/analyses/7/follow-up"))
+        self.assertEqual(body, {"email": "a@b.c", "content": "q?"})
+        self.assertEqual(len(http.calls), 1)
+
+    def test_fresh_creates_new_analysis(self):
+        yt.save_cache({"video_id": "vid", "qa": [], "analysis_id": 7})
+        http = FakeHttp((200, {"id": 9}), (200, {"status": "done", "result": "x"}))
+        self.run_ask(http, fresh=True)
+        self.assertEqual(yt.load_cache("vid")["analysis_id"], 9)
+
+    def test_transient_5xx_retries_then_succeeds(self):
+        http = FakeHttp((502, {}), (200, {"id": 1}), (200, {"status": "done", "result": "ok"}))
+        self.assertEqual(self.run_ask(http), "ok")
+
+    def test_server_failure_falls_back_to_local(self):
+        http = FakeHttp((500, {}), (500, {}), (500, {}))
+        self.assertEqual(self.run_ask(http), "local answer")
+        self.assertEqual(yt.load_cache("vid")["transcript"], "local transcript")
+
+    def test_network_failure_falls_back_to_local(self):
+        http = FakeHttp(*[OSError("down")] * 3)
+        self.assertEqual(self.run_ask(http), "local answer")
+
+    def test_4xx_is_not_retried_and_falls_back(self):
+        http = FakeHttp((403, {"error": "no_matching_user"}))
+        self.assertEqual(self.run_ask(http), "local answer")
+        self.assertEqual(len(http.calls), 1)
+
+    def test_analysis_error_falls_back(self):
+        http = FakeHttp((200, {"id": 1}), (200, {"status": "error", "errorMessage": "private video"}))
+        self.assertEqual(self.run_ask(http), "local answer")
+
+    def test_timeout_falls_back(self):
+        http = FakeHttp((200, {"id": 1}), *[(200, {"status": "processing"})] * 200)
+        self.assertEqual(self.run_ask(http), "local answer")
+        self.assertGreaterEqual(self.now, yt.DEBRIEF_DEADLINE)
+
+    def test_missing_email_falls_back(self):
+        env = {k: v for k, v in ENV.items() if k != "YT_ASK_DEBRIEF_EMAIL"}
+        with self.assertRaises(yt.DebriefError):
+            yt.debrief_ask("vid", "q", {}, False, env=env, http=FakeHttp())
+
+
+class TestMainLocalFlag(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        yt.CACHE_DIR = Path(self.tmp.name)
+        patcher = mock.patch.dict(os.environ, ENV)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def run_main(self, *extra):
+        seen = {}
+
+        def fake_ask(v, q, model, fresh, debrief=None):
+            seen["debrief"] = debrief
+            return "a"
+        with mock.patch.object(yt, "ask", fake_ask), mock.patch("builtins.print"):
+            yt.main([*extra, "aJn5xVMKpGc", "q"])
+        return seen["debrief"]
+
+    def test_debrief_used_when_configured(self):
+        self.assertIs(self.run_main(), yt.debrief_ask)
+
+    def test_local_flag_skips_debrief(self):
+        self.assertIsNone(self.run_main("--local"))
+
+    def test_unconfigured_skips_debrief(self):
+        os.environ.pop("YT_ASK_DEBRIEF_TOKEN")
+        self.assertIsNone(self.run_main())
+
+
 if __name__ == "__main__":
     unittest.main()
