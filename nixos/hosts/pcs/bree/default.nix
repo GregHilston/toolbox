@@ -8,6 +8,7 @@
 }: {
   imports = [
     inputs.disko.nixosModules.disko
+    ./audio.nix
     ./disko.nix
     ./hardware-configuration.nix
     ./hyprland.nix
@@ -253,94 +254,6 @@
 
     lact.enable = true;
     udev.packages = [pkgs.streamcontroller pkgs.headsetcontrol];
-
-    pipewire.wireplumber.extraConfig.bluetoothEnhancements."monitor.bluez.properties" = {
-      "bluez5.enable-msbc" = true;
-      "bluez5.enable-sbc-xq" = true;
-      "bluez5.codecs" = ["sbc" "sbc_xq" "aac"];
-    };
-
-    pipewire.wireplumber.extraConfig."51-bree-audio"."monitor.alsa.rules" = let
-      rule = name: update: {
-        matches = [{"node.name" = name;}];
-        actions.update-props = update;
-      };
-      card = name: {
-        matches = [{"device.name" = name;}];
-        actions.update-props."device.disabled" = true;
-      };
-      yeti = "alsa_card.usb-Blue_Microphones_Yeti_Stereo_Microphone_REV8-00";
-      desk = "usb-GeneralPlus_USB_Audio_Device-00";
-      arctis = "usb-SteelSeries_SteelSeries_Arctis_9_000000000000-00";
-    in [
-      (card "alsa_card.pci-0000_08_00.1") # GPU HDMI
-      (card "alsa_card.pci-0000_0a_00.4") # motherboard audio
-      (rule "alsa_output.${lib.removePrefix "alsa_card." yeti}.analog-stereo" {"node.disabled" = true;})
-      (rule "alsa_input.${lib.removePrefix "alsa_card." yeti}.analog-stereo" {
-        "node.description" = "Yeti";
-        "priority.session" = 3000;
-        "priority.driver" = 3000;
-      })
-      (rule "alsa_output.${desk}.analog-stereo" {
-        "node.description" = "Desk (Sennheiser / Speakers)";
-        "priority.session" = 1500;
-        "priority.driver" = 1500;
-      })
-      (rule "alsa_input.${desk}.mono-fallback" {
-        "node.description" = "Desk Mic";
-        "priority.session" = 500;
-        "priority.driver" = 500;
-      })
-      (rule "alsa_output.${arctis}.stereo-game" {
-        "node.description" = "Arctis 9 Game";
-        "priority.session" = 2000;
-        "priority.driver" = 2000;
-      })
-      (rule "alsa_output.${arctis}.stereo-chat" {
-        "node.description" = "Arctis 9 Chat";
-        "priority.session" = 100;
-        "priority.driver" = 100;
-      })
-      (rule "alsa_input.${arctis}.mono-chat" {
-        "node.description" = "Arctis 9 Mic";
-        "priority.session" = 1000;
-        "priority.driver" = 1000;
-      })
-    ];
-
-    # Krisp stand-in: pick this mic in Discord.
-    pipewire.extraConfig.pipewire."99-input-denoising"."context.modules" = [
-      {
-        name = "libpipewire-module-filter-chain";
-        args = {
-          "node.description" = "Noise Canceling source";
-          "media.name" = "Noise Canceling source";
-          "filter.graph".nodes = [
-            {
-              type = "ladspa";
-              name = "rnnoise";
-              plugin = "${pkgs.rnnoise-plugin}/lib/ladspa/librnnoise_ladspa.so";
-              label = "noise_suppressor_mono";
-              control = {
-                "VAD Threshold (%)" = 50.0;
-                "VAD Grace Period (ms)" = 200;
-                "Retroactive VAD Grace (ms)" = 0;
-              };
-            }
-          ];
-          "capture.props" = {
-            "node.name" = "capture.rnnoise_source";
-            "node.passive" = true;
-            "audio.rate" = 48000;
-          };
-          "playback.props" = {
-            "node.name" = "rnnoise_source";
-            "media.class" = "Audio/Source";
-            "audio.rate" = 48000;
-          };
-        };
-      }
-    ];
   };
 
   users.users.${vars.user.name}.extraGroups = ["uinput" "i2c"];
