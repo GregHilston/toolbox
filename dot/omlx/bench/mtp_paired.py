@@ -4,7 +4,7 @@ Lightning MTP on vs off for one checkpoint, sampled alternately so drift cancels
 
 Needs two model ids for the same weights, one with "mtp_enabled": true in
 model_settings.json and one without. Make the second a symlinked twin dir
-(e.g. <dir>-nomtp) with its own entry; docs/model-evaluation.md, step 5.
+(e.g. <dir>-nomtp) with its own entry; dot/omlx/docs/model-evaluation.md, step 5.
 
     mtp_paired.py <mtp-off-id> <mtp-on-id> [--rounds 6] [--max-tokens 400]
 

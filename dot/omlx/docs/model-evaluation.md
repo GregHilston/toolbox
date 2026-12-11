@@ -1,7 +1,7 @@
 # Evaluating a local model against the incumbents
 
 How we decide whether a new model (Qwen 4, a new Swift, a non-Qwen family) replaces one
-we run. Written after the 2026-10-02 evaluation. `docs/local-llm-benchmarks.md` holds
+we run. Written after the 2026-10-02 evaluation. `local-llm-benchmarks.md` holds
 the history and every finding; this page holds the method and the numbers a new
 candidate must beat.
 
@@ -64,7 +64,7 @@ The thinking budgets differ: 8192 tokens for the A3B, 16384 for the heavy model.
 
 Measured and turned down; weights deleted. Re-test one only after an oMLX upgrade that
 plausibly changes the verdict, or a new build of it. Each row's dated section in
-`docs/local-llm-benchmarks.md` has the full numbers.
+`local-llm-benchmarks.md` has the full numbers.
 
 | date | model | tried for | why not |
 |---|---|---|---|
@@ -205,7 +205,7 @@ dense 27B's 10 of 10 against the A3B's 2 of 5) as a result.
    new light model.
 4. home-lab's `hermes/` config and profiles, which name `<light>:lab`, a profile in this
    repo's `dot/omlx/.omlx/model_profiles.json`.
-5. This page's incumbents table, and a dated section in `docs/local-llm-benchmarks.md`.
+5. This page's incumbents table, and a dated section in `local-llm-benchmarks.md`.
 6. Verify pi and Hermes use it (below), then `just deploy` everywhere.
 
 Delete rejected weights (they are re-downloadable); a model on disk with no settings

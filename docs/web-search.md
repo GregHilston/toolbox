@@ -27,7 +27,7 @@ works.
 The spend cap is the prepaid balance. The account has no auto-reload, so a runaway
 loop stops when the money runs out. Check the balance with `deepseek-preflight.py`.
 
-DeepSeek's API trains on inputs by default (`docs/builder-subscriptions.md`). That is
+DeepSeek's API trains on inputs by default (`~/Git/notes/llm/builder-subscriptions.md`). That is
 acceptable for public queries only, which is what the next section enforces.
 
 ## Privacy rule

@@ -1,6 +1,6 @@
 # Cross-engine harness
 
-The scripts behind **`docs/mtplx-vs-omlx.md`** (MTPLX vs oMLX for Qwen3.8-27B).
+The scripts behind **`dot/omlx/docs/mtplx-vs-omlx.md`** (MTPLX vs oMLX for Qwen3.8-27B).
 
 The scripts one directory up are oMLX-only — they hardcode `127.0.0.1:8000`. These take
 the endpoint as a flag so **oMLX and MTPLX are measured by identical code**, which is the

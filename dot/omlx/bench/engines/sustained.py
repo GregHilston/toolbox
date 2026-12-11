@@ -5,7 +5,7 @@ Sustained decode -- one realistic coding task generated to thousands of tokens.
 THIS IS THE ARM THAT MATTERS, and the reason it exists: burst decode over 200 tokens
 said MTPLX and oMLX were within 4% of each other, while this said MTPLX was 1.5x
 faster. The gap is oMLX's MTP depth controller parking mid-request (see
-docs/mtplx-vs-omlx.md SS4). A 200-token benchmark is too short to ever see it.
+dot/omlx/docs/mtplx-vs-omlx.md SS4). A 200-token benchmark is too short to ever see it.
 
 Always run >=4 reps. Parking is intermittent -- it hit 2 of 4 runs -- so two reps can
 easily report either 31 t/s or 18 t/s as "the" number.

@@ -9,7 +9,7 @@ claims "speculation in MTPLX is exact"; oMLX makes the same implicit claim.
 ALWAYS capture the off-vs-off control across a server restart too. Without it a
 divergence is uninterpretable -- you cannot tell a real effect from ordinary
 nondeterminism. Measured 2026-08-24: control 3/3 identical on both engines, spec-on
-2/3 on both. See docs/mtplx-vs-omlx.md SS4.
+2/3 on both. See dot/omlx/docs/mtplx-vs-omlx.md SS4.
 
   ./lossless.py capture omlx_off  --model Qwen3.8-27B-oQ4e-mtp    # mtp_enabled false
   ./lossless.py capture omlx_off2 --model Qwen3.8-27B-oQ4e-mtp    # again, after restart

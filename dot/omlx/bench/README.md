@@ -1,6 +1,6 @@
 # oMLX benchmark harness
 
-The scripts behind `docs/local-llm-benchmarks.md`. Each is standalone and talks to a running
+The scripts behind `dot/omlx/docs/local-llm-benchmarks.md`. Each is standalone and talks to a running
 oMLX server on `127.0.0.1:8000`.
 
 ## Setup
@@ -31,7 +31,7 @@ export OMLX_API_KEY=$(python3 -c "import json,os;print(json.load(
 | `mtp_blocks.py` | the same, in restart-separated blocks, for a model too big to hold twice |
 | `crud/` | model writes a SQLite + React CRUD app; graded by running it, failures fed back as recorded hints |
 
-`crud/results/` is the record `docs/model-evaluation.md` quotes, kept so nobody re-measures it.
+`crud/results/` is the record `dot/omlx/docs/model-evaluation.md` quotes, kept so nobody re-measures it.
 `results/_discarded/` holds runs ruined by an overlapping run, kept as evidence and never
 summarised. Arms named `…-mtp` with model `…-lmtp` were served through a since-removed
 MTP-on twin of the same weights.
@@ -91,5 +91,5 @@ first model last to bound the drift.
 
 ## Interpreting results
 
-`docs/local-llm-benchmarks.md` has a section defining every metric — what it measures, how it
+`dot/omlx/docs/local-llm-benchmarks.md` has a section defining every metric — what it measures, how it
 is computed, and what a high or low score actually means. Read it before quoting a number.

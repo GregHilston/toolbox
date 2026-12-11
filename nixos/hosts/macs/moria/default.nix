@@ -147,7 +147,7 @@
   custom.services.comfyui.enable = true;
 
   # The heavy model, beside oMLX's light one. Installed once with
-  # `just strata-setup`. Why: docs/model-evaluation.md.
+  # `just strata-setup`. Why: dot/omlx/docs/model-evaluation.md.
   custom.services.strata.enable = true;
 
   # 128 GB box serving two models at once. macOS would cap the GPU at 96 GB

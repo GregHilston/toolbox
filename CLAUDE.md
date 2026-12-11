@@ -72,9 +72,8 @@ the repo root and silently creates junk symlinks. The rest: `dot/README.md`.
   Run `deepseek-preflight.py` before DeepSeek work.
 - oMLX: `dot/omlx/CLAUDE.md`. Its `settings.json` is generated: run `just secrets` in
   `nixos/` before the first activation on a new host.
-- PI WEB (`pi.grehg2.xyz`) and ComfyUI (`comfy.grehg2.xyz`) run on moria with **no
-  authentication**; the tailnet is all that keeps them private. `dot/pi-web/CLAUDE.md`,
-  `nixos/CLAUDE.md` → "ComfyUI on moria".
+- PI WEB and ComfyUI on moria are tailnet-only: never bind them to `0.0.0.0`.
+  `dot/pi-web/CLAUDE.md`, `nixos/CLAUDE.md` → "ComfyUI on moria".
 - Crit has sharing off and no auth, so it stays on loopback: `docs/crit.md`.
 - Voice input (Caps Lock dictation) and login apps: `nixos/CLAUDE.md`. Vorssaint seeds
   its `defaults` once, so a feature-list edit needs the steps in

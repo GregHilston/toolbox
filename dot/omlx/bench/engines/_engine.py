@@ -9,7 +9,7 @@ point of an engine comparison is that only the engine differs.
 So: reuse `bench.py`'s prompt families and `stream_once()` verbatim, and rebind its
 module-level BASE/KEY per run. That keeps one definition of "how we measure decode"
 instead of a second copy that can silently drift from the numbers in
-docs/local-llm-benchmarks.md.
+dot/omlx/docs/local-llm-benchmarks.md.
 """
 import os
 import sys
@@ -49,7 +49,7 @@ def load_omlx_key() -> str:
 # reasoning_effort is sent BOTH as a top-level field and inside chat_template_kwargs
 # because oMLX and MTPLX each accept both, and sending one only would silently leave
 # one engine at its template default (xhigh, which does not terminate -- see
-# docs/local-llm-benchmarks.md).
+# dot/omlx/docs/local-llm-benchmarks.md).
 QWEN38_EXTRA = {
     "top_p": 0.95,
     "top_k": 20,

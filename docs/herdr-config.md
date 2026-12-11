@@ -12,4 +12,4 @@ Read this before changing Herdr's config, keys or hooks, or testing a TUI under 
 - Before binding a key, check `dot/aerospace/.aerospace.toml` and `dot/zellij/` for it. AeroSpace owns `Alt` and `Alt+Shift`, zellij owns `Ctrl+B`, so Herdr's direct keys are `Ctrl+Alt`. `Ctrl+Alt+/` pops up `cheatsheet.txt`; update it with each binding.
 - Anything in `.zshrc` that takes the terminal belongs above p10k's instant prompt: a Herdr started below it never draws.
 - To test a TUI in zellij, open a real window (`open -na Ghostty --args -e /bin/zsh -lic '…'`) and read it with `zellij -s <s> action dump-screen --pane-id terminal_0`. A Python pty can't answer Herdr's terminal queries, and from inside Herdr, strip `HERDR_*` first, or Herdr refuses to nest.
-- The Herdr phone app sees only `hc` terminals, not TUI panes; TUI phone access is Termux + `ssh` + `zj`. Options weighed: `docs/phone-control.md`.
+- The Herdr phone app sees only `hc` terminals, not TUI panes; TUI phone access is Termux + `ssh` + `zj`. Options weighed: `~/Git/notes/llm/phone-control.md`.

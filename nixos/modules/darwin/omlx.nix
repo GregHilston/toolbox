@@ -60,7 +60,7 @@ in {
         name -> Hugging Face repo. Activation fetches missing ones in the
         background with bin/omlx-models.sh (log: ~/Library/Logs/omlx-models.log).
         Undeclared models are reported, never deleted. Which model goes where,
-        and why: docs/model-evaluation.md.
+        and why: dot/omlx/docs/model-evaluation.md.
       '';
     };
 
