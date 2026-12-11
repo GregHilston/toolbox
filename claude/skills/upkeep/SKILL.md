@@ -110,4 +110,3 @@ After Greg deploys, run `upkeep-check.py` again. Its `Hosts` section shows wheth
 | Capability | Claude Code | pi |
 | --- | --- | --- |
 | Review subagent | `Agent` tool, on Sonnet | `pi-subagents` if loaded; otherwise review inline |
-| Search this repo | `git grep`, because `rg` hides `dot/claude/.claude/` | same |

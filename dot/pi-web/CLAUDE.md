@@ -19,8 +19,8 @@ turns UI edits into ordinary git diffs to commit or discard. Same reasoning as
 ## Do not stow it
 
 `nixos/modules/darwin/pi-web.nix` creates that symlink directly during
-activation, with the same clobber guard as `link_repo` in
-`modules/programs/tui/claude.nix` — a real file at the target is left alone and
+activation, with the same clobber guard as
+`claude/link.sh` — a real file at the target is left alone and
 warned about rather than deleted.
 
 `dot/justfile` therefore lists `pi-web` among the packages the `*-all` recipes

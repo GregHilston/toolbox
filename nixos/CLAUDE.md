@@ -572,7 +572,7 @@ the shell route; it calls its native `image_generate` tool on a ComfyUI backend 
 
 - The symlinks are **writable** (they point into the repo, not `/nix/store`), so Claude's own
   writes to `settings.json` work and show up as git diffs to commit or discard.
-- **Clobber guard:** the `link_repo` helper refuses to overwrite a *real* file. A host with a
+- **Clobber guard:** `claude/link.sh` refuses to overwrite a *real* file. A host with a
   hand-written `~/.claude/settings.json` gets a `WARNING` and keeps it. To bring it under
   management, move it into `claude/`, delete the original, re-run home-manager.
 - **Non-Nix hosts:** run `just setup-claude` once after cloning. Everything is a symlink into

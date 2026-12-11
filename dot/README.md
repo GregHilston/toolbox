@@ -80,8 +80,8 @@ list here would.
 Two directories here are **not** stow packages, and the `*-all` recipes deliberately skip
 them (`just list-all` flags both):
 
-- **`claude/`** — deployed by direct symlink instead, by the `link_repo` helper in the root
-  `justfile` and by `nixos/modules/programs/tui/claude.nix`.
+- **`claude/`** — deployed by direct symlink instead, by `claude/link.sh`, which `just setup-claude`
+  and `nixos/modules/programs/tui/claude.nix` both run.
 - **`omlx/`** — deployed by direct `ln` in `nixos/modules/darwin/omlx.nix`. Stowing it
   creates a `toolbox/.omlx` symlink *inside the repo working tree*, because a bare `stow`
   from `dot/` targets the parent directory rather than `$HOME` (see "Dotfiles" in the
