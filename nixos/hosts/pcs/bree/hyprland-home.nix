@@ -87,11 +87,17 @@ in {
       weather.unit = "imperial";
       # Hide, never quit: dictation needs it.
       widget.tray.hidden = ["fluidvoice"];
+      widget.clock = {
+        format = "{:%a %b %-d  %-I:%M %p}";
+        tooltip_format = "{:%A, %B %-d, %Y}";
+      };
+      widget.weather.show_condition = false;
       # UPower drops it while the headset is off.
       widget.headset = {
         type = "battery";
         device = "Arctis 9";
       };
+      bar.default.center = ["clock" "weather"];
       bar.default.end = ["media" "tray" "notifications" "clipboard" "network" "bluetooth" "volume" "brightness" "headset" "control-center" "session"];
       nightlight = {
         enabled = true;
