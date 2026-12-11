@@ -31,6 +31,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from http.client import HTTPException
 from pathlib import Path
 
 BASE_URL = os.environ.get("YT_ASK_BASE_URL", "https://llm.grehg2.xyz/v1")
@@ -236,8 +237,10 @@ def chat(messages: list[dict], model: str) -> str:
         raise RuntimeError(f"gateway unreachable: {e}") from None
 
 
-DEBRIEF_DEADLINE = 240.0
-DEBRIEF_TRIES = 3
+# Hermes kills a terminal command at 300 s; debrief gets half, local keeps the rest.
+TERMINAL_LIMIT = 300.0
+DEBRIEF_DEADLINE = 150.0
+MIN_FALLBACK_BUDGET = 90.0
 DEBRIEF_POLL_ERRORS = 5
 DEBRIEF_NOTICE_EVERY = 30.0
 
@@ -246,8 +249,12 @@ class DebriefError(RuntimeError):
     pass
 
 
-def http_json(method: str, url: str, body: dict | None, token: str, timeout: float) -> tuple[int, dict]:
-    """(status, json body); transport failures raise OSError, HTTP errors are returned."""
+class DebriefRefused(DebriefError):
+    """A 4xx: a real answer about this request, never retried."""
+
+
+def http_json(method: str, url: str, body: dict | None, token: str, timeout: float) -> tuple[int, object]:
+    """(status, parsed json); transport and parse failures raise."""
     req = urllib.request.Request(
         url,
         method=method,
@@ -264,23 +271,25 @@ def http_json(method: str, url: str, body: dict | None, token: str, timeout: flo
             return e.code, {}
 
 
-def debrief_call(http, method: str, url: str, body: dict | None, token: str, timeout: float, sleep) -> dict:
-    """One request; transport errors and 5xx retry, a 4xx is a real answer."""
-    for attempt in range(1, DEBRIEF_TRIES + 1):
-        try:
-            status, data = http(method, url, body, token, timeout)
-        except (OSError, ValueError) as e:
-            failure = f"unreachable: {e}"
-        else:
-            if status < 400:
-                return data
-            if status < 500:
-                raise DebriefError(f"refused ({status}): {data.get('message') or data.get('error') or ''}".rstrip(": "))
-            failure = f"server error {status}"
-        if attempt == DEBRIEF_TRIES:
-            raise DebriefError(failure)
-        sleep(2.0 * attempt)
-    raise AssertionError("unreachable")
+def debrief_call(http, method: str, url: str, body: dict | None, token: str, cap: float, deadline: float,
+                 clock) -> dict:
+    """One attempt, bounded by the time left; any failure is a DebriefError."""
+    left = deadline - clock()
+    if left <= 0:
+        raise DebriefError(f"timed out after {DEBRIEF_DEADLINE:.0f}s")
+    try:
+        status, data = http(method, url, body, token, min(cap, left))
+    except (OSError, ValueError, HTTPException) as e:
+        raise DebriefError(f"unreachable or malformed reply: {e!r}") from None
+    if not isinstance(data, dict):
+        data = {}
+        if status < 400:
+            raise DebriefError("malformed reply: not a JSON object")
+    if status >= 500:
+        raise DebriefError(f"server error {status}")
+    if status >= 400:
+        raise DebriefRefused(f"refused ({status}): {data.get('message') or data.get('error') or ''}".rstrip(": "))
+    return data
 
 
 def debrief_ask(video_id: str, question: str, entry: dict, fresh: bool, env=os.environ, http=http_json,
@@ -295,36 +304,44 @@ def debrief_ask(video_id: str, question: str, entry: dict, fresh: bool, env=os.e
     api = f"{base}/api/v1/bot/analyses"
 
     def call(method, url, body, cap):
-        return debrief_call(http, method, url, body, token, max(1.0, min(cap, deadline - clock())), sleep)
+        return debrief_call(http, method, url, body, token, cap, deadline, clock)
 
     analysis_id = None if fresh else entry.get("analysis_id")
     if analysis_id:
-        data = call("POST", f"{api}/{analysis_id}/follow-up", {"email": email, "content": question}, 120.0)
-        return str(data.get("content", "")).strip() or _empty()
+        try:
+            data = call("POST", f"{api}/{analysis_id}/follow-up", {"email": email, "content": question}, 120.0)
+            return str(data.get("content", "")).strip() or _empty()
+        except DebriefRefused as e:
+            log(f"debrief follow-up refused, starting a new analysis: {e}")
+            entry.pop("analysis_id", None)
     url = f"https://www.youtube.com/watch?v={video_id}"
     created = call("POST", api, {"email": email, "sourceUrl": url, "userPrompt": question}, 30.0)
-    new_id = int(created["id"])
+    try:
+        new_id = int(created["id"])
+    except (KeyError, TypeError, ValueError):
+        raise DebriefError("malformed reply: no analysis id") from None
+    entry["analysis_id"] = new_id
+    save_cache(entry)
     interval, errors, noticed = 2.0, 0, clock()
     while clock() < deadline:
         try:
-            data = debrief_call(http, "GET", f"{api}/{new_id}?email={urllib.parse.quote(email)}", None, token, 30.0, sleep)
+            data = call("GET", f"{api}/{new_id}?email={urllib.parse.quote(email)}", None, 30.0)
+        except DebriefRefused:
+            raise
         except DebriefError as e:
-            if str(e).startswith("refused"):
-                raise
             errors += 1
             if errors >= DEBRIEF_POLL_ERRORS:
                 raise DebriefError(f"lost contact while polling: {e}") from None
         else:
             errors = 0
             if data.get("status") == "done":
-                entry["analysis_id"] = new_id
                 return str(data.get("result") or "").strip() or _empty()
             if data.get("status") == "error":
                 raise DebriefError(f"analysis failed: {data.get('errorMessage') or 'unknown error'}")
         if clock() - noticed >= DEBRIEF_NOTICE_EVERY:
             log("still working on debrief")
             noticed = clock()
-        sleep(interval)
+        sleep(max(0.0, min(interval, deadline - clock())))
         interval = min(interval * 1.5, 10.0)
     raise DebriefError(f"timed out after {DEBRIEF_DEADLINE:.0f}s")
 
@@ -338,17 +355,22 @@ def debrief_configured(env=os.environ) -> bool:
 
 
 def ask(video_id: str, question: str, model: str, fresh: bool, get=get_transcript, llm=chat,
-        debrief=None) -> str:
+        debrief=None, clock=time.monotonic) -> str:
+    started = clock()
     entry = load_cache(video_id) or {"video_id": video_id, "qa": []}
-    if debrief is not None:
+    # debrief has not seen answers the local path gave, so that video stays local.
+    if debrief is not None and (fresh or not entry["qa"] or entry.get("analysis_id")):
         try:
             answer = debrief(video_id, question, entry, fresh)
         except DebriefError as e:
             log(f"debrief failed, answering locally: {e}")
+            if TERMINAL_LIMIT - (clock() - started) < MIN_FALLBACK_BUDGET:
+                raise RuntimeError(f"debrief failed ({e}) and too little time is left for the local fallback") from None
         else:
             entry["qa"] = ([] if fresh else entry["qa"]) + [{"q": question, "a": answer}]
             save_cache(entry)
             return answer
+    entry.pop("analysis_id", None)
     if "transcript" not in entry:
         title, transcript = get(video_id)
         entry.update(title=title, transcript=transcript)

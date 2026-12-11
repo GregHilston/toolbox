@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import http.client
+import json
 import os
 import tempfile
 import unittest
@@ -150,14 +152,19 @@ ENV = {"YT_ASK_DEBRIEF_URL": "https://d.example/", "YT_ASK_DEBRIEF_TOKEN": "t", 
 
 
 class FakeHttp:
-    """Scripted responses per (method, path-prefix); records calls."""
+    """Scripted responses in call order; records calls and timeouts."""
 
-    def __init__(self, *responses):
+    def __init__(self, *responses, on_call=None):
         self.responses = list(responses)
         self.calls = []
+        self.timeouts = []
+        self.on_call = on_call
 
     def __call__(self, method, url, body, token, timeout):
         self.calls.append((method, url, body, token))
+        self.timeouts.append(timeout)
+        if self.on_call:
+            self.on_call(timeout)
         r = self.responses.pop(0)
         if isinstance(r, Exception):
             raise r
@@ -170,6 +177,7 @@ class TestDebrief(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         yt.CACHE_DIR = Path(self.tmp.name)
         self.now = 0.0
+        self.local_calls = 0
 
     def clock(self):
         return self.now
@@ -177,15 +185,16 @@ class TestDebrief(unittest.TestCase):
     def sleep(self, s):
         self.now += s
 
-    def run_ask(self, http, fresh=False, local=None):
+    def local(self, m, model):
+        self.local_calls += 1
+        return "local answer"
+
+    def run_ask(self, http, fresh=False):
         def debrief(v, q, entry, f):
             return yt.debrief_ask(v, q, entry, f, env=ENV, http=http, sleep=self.sleep, clock=self.clock)
 
-        def get(v):
-            return "T", "local transcript"
-
-        return yt.ask("vid", "q?", "cloud", fresh, get=get, llm=local or (lambda m, model: "local answer"),
-                      debrief=debrief)
+        return yt.ask("vid", "q?", "cloud", fresh, get=lambda v: ("T", "local transcript"), llm=self.local,
+                      debrief=debrief, clock=self.clock)
 
     def test_success_creates_polls_and_caches_id(self):
         http = FakeHttp((200, {"id": 7, "status": "pending"}), (200, {"status": "processing"}),
@@ -199,8 +208,14 @@ class TestDebrief(unittest.TestCase):
         self.assertEqual(yt.load_cache("vid")["analysis_id"], 7)
         self.assertNotIn("transcript", yt.load_cache("vid"))
 
+    def test_id_cached_at_create_even_if_polling_fails(self):
+        http = FakeHttp((200, {"id": 7}), *[(500, {})] * 5)
+        self.assertEqual(self.run_ask(http), "local answer")
+        # the local answer drops the id: debrief never saw it
+        self.assertNotIn("analysis_id", yt.load_cache("vid"))
+
     def test_follow_up_uses_analysis_id(self):
-        yt.save_cache({"video_id": "vid", "qa": [], "analysis_id": 7})
+        yt.save_cache({"video_id": "vid", "qa": [{"q": "a", "a": "b"}], "analysis_id": 7})
         http = FakeHttp((200, {"content": "more"}))
         self.assertEqual(self.run_ask(http), "more")
         method, url, body, _ = http.calls[0]
@@ -208,26 +223,42 @@ class TestDebrief(unittest.TestCase):
         self.assertEqual(body, {"email": "a@b.c", "content": "q?"})
         self.assertEqual(len(http.calls), 1)
 
+    def test_follow_up_4xx_starts_fresh_analysis(self):
+        yt.save_cache({"video_id": "vid", "qa": [{"q": "a", "a": "b"}], "analysis_id": 7})
+        http = FakeHttp((404, {"error": "not_found"}), (200, {"id": 9}), (200, {"status": "done", "result": "x"}))
+        self.assertEqual(self.run_ask(http), "x")
+        self.assertEqual(yt.load_cache("vid")["analysis_id"], 9)
+
     def test_fresh_creates_new_analysis(self):
         yt.save_cache({"video_id": "vid", "qa": [], "analysis_id": 7})
         http = FakeHttp((200, {"id": 9}), (200, {"status": "done", "result": "x"}))
         self.run_ask(http, fresh=True)
         self.assertEqual(yt.load_cache("vid")["analysis_id"], 9)
 
-    def test_transient_5xx_retries_then_succeeds(self):
-        http = FakeHttp((502, {}), (200, {"id": 1}), (200, {"status": "done", "result": "ok"}))
-        self.assertEqual(self.run_ask(http), "ok")
-
-    def test_server_failure_falls_back_to_local(self):
-        http = FakeHttp((500, {}), (500, {}), (500, {}))
+    def test_local_history_keeps_video_local(self):
+        yt.save_cache({"video_id": "vid", "qa": [{"q": "a", "a": "b"}], "transcript": "t", "title": "T"})
+        http = FakeHttp()
         self.assertEqual(self.run_ask(http), "local answer")
-        self.assertEqual(yt.load_cache("vid")["transcript"], "local transcript")
+        self.assertEqual(http.calls, [])
+
+    def test_posts_are_never_retried(self):
+        http = FakeHttp((502, {}))
+        self.assertEqual(self.run_ask(http), "local answer")
+        self.assertEqual(len(http.calls), 1)
+        http = FakeHttp((200, {"id": 1}), (502, {}), (200, {"status": "done", "result": "ok"}))
+        self.assertEqual(self.run_ask(http, fresh=True), "ok")
+
+    def test_follow_up_post_not_retried(self):
+        yt.save_cache({"video_id": "vid", "qa": [{"q": "a", "a": "b"}], "analysis_id": 7})
+        http = FakeHttp((503, {}))
+        self.assertEqual(self.run_ask(http), "local answer")
+        self.assertEqual(len(http.calls), 1)
 
     def test_network_failure_falls_back_to_local(self):
-        http = FakeHttp(*[OSError("down")] * 3)
-        self.assertEqual(self.run_ask(http), "local answer")
+        self.assertEqual(self.run_ask(FakeHttp(OSError("down"))), "local answer")
+        self.assertEqual(yt.load_cache("vid")["transcript"], "local transcript")
 
-    def test_4xx_is_not_retried_and_falls_back(self):
+    def test_4xx_falls_back(self):
         http = FakeHttp((403, {"error": "no_matching_user"}))
         self.assertEqual(self.run_ask(http), "local answer")
         self.assertEqual(len(http.calls), 1)
@@ -236,10 +267,42 @@ class TestDebrief(unittest.TestCase):
         http = FakeHttp((200, {"id": 1}), (200, {"status": "error", "errorMessage": "private video"}))
         self.assertEqual(self.run_ask(http), "local answer")
 
-    def test_timeout_falls_back(self):
-        http = FakeHttp((200, {"id": 1}), *[(200, {"status": "processing"})] * 200)
+    def test_malformed_replies_fall_back(self):
+        bad = [
+            FakeHttp((200, {"status": "pending"})),
+            FakeHttp((200, [1, 2])),
+            FakeHttp((200, {"id": "abc"})),
+            FakeHttp(http.client.IncompleteRead(b"x")),
+            FakeHttp(json.JSONDecodeError("bad", "", 0)),
+            FakeHttp((200, {"id": 1}), *[(200, "nope")] * 5),
+        ]
+        for h in bad:
+            self.assertEqual(self.run_ask(h, fresh=True), "local answer")
+
+    def test_hanging_server_respects_deadline_and_keeps_fallback_time(self):
+        def hang(timeout):
+            self.now += timeout
+        http = FakeHttp((200, {"id": 1}), *[(200, {"status": "processing"})] * 100, on_call=hang)
         self.assertEqual(self.run_ask(http), "local answer")
-        self.assertGreaterEqual(self.now, yt.DEBRIEF_DEADLINE)
+        self.assertLessEqual(self.now, yt.DEBRIEF_DEADLINE + 1)
+        self.assertTrue(all(t <= 30.0 for t in http.timeouts))
+
+    def test_per_attempt_timeout_shrinks_with_the_clock(self):
+        def slow(timeout):
+            self.now += 100.0
+        http = FakeHttp((200, {"id": 1}), (200, {"status": "processing"}), (200, {"status": "processing"}),
+                        on_call=slow)
+        self.assertEqual(self.run_ask(http), "local answer")
+        self.assertEqual(http.timeouts[1], 30.0)
+        self.assertEqual(len(http.timeouts), 2)
+
+    def test_no_local_fallback_when_little_time_left(self):
+        def eat(timeout):
+            self.now += 220.0
+        http = FakeHttp(OSError("late"), on_call=eat)
+        with self.assertRaisesRegex(RuntimeError, "too little time"):
+            self.run_ask(http)
+        self.assertEqual(self.local_calls, 0)
 
     def test_missing_email_falls_back(self):
         env = {k: v for k, v in ENV.items() if k != "YT_ASK_DEBRIEF_EMAIL"}

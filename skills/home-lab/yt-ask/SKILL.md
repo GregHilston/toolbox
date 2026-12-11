@@ -12,7 +12,9 @@ the answer comes from:
    `YT_ASK_DEBRIEF_TOKEN` and `YT_ASK_DEBRIEF_EMAIL` are set. It fetches the video
    itself, so there is no YouTube traffic from this network and no transcription.
 2. Otherwise, or when debrief fails (the reason goes to stderr), the local path:
-   captions, or speech-to-text on moria when there are none, then a model.
+   captions, or speech-to-text on moria when there are none, then a model. Debrief gets
+   150 s; if it fails with under 90 s of the 300 s terminal limit left, the command
+   errors instead of falling back.
 
 The transcript never enters your context.
 
