@@ -321,6 +321,7 @@ alias gdiff="git diff"
 alias gshow="git show --ext-diff"
 alias glog="git log --ext-diff -p"
 alias gitCommitUndo="git reset --soft HEAD~1"
+gitAllHistory() { git log --follow -p -- "$@"; }
 alias dhtml="git diff --no-ext-diff HEAD | diff2html -i stdin"
 alias dhtmls="git diff --no-ext-diff --cached | diff2html -i stdin"        # staged only
 alias dhtmlside="git diff --no-ext-diff HEAD | diff2html -s side -i stdin" # side-by-side
