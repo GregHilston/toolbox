@@ -46,6 +46,9 @@ so a hook or the global `CLAUDE.md` can look unreferenced.
 gitignored `.pre-commit-config.yaml` into new worktrees. Run it once per clone; a worktree
 made before that needs `ln -s <main checkout>/.pre-commit-config.yaml .`. Never commit
 with `PRE_COMMIT_ALLOW_NO_CONFIG=1`: it skips gitleaks and `nix flake check`.
+Don't run `nix develop ./nixos` from a worktree to run hooks: its shell hook reinstalled
+prek into the main checkout in migration mode, and every commit then failed with
+"installed in migration mode" (2026-12-11). `just hooks` from the main checkout repairs it.
 
 ## Dotfiles
 

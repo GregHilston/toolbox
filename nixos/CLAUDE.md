@@ -833,6 +833,9 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
   Super+letter sends Ctrl+letter to apps, so shell actions live on Super+Ctrl+letter. keyd
   can't tell sessions apart, so in the Plasma fallback Meta+F, Meta+L and Meta+Shift+F/L arrive
   as Ctrl; accepted. In Ghostty, Super+D and Super+Z are Ctrl+D (EOF) and Ctrl+Z.
+  A Super+letter Hyprland bind on a mapped letter never fires: put new shell keys on
+  Super+Ctrl and add the letter to the layer's `control+meta` section. Check a layer edit with
+  `keyd check <file>` on bree (the binary's path is in `systemctl cat keyd`).
 - **`Hyprland --verify-config` doesn't load plugins**, so plugin settings show as errors there.
   Test plugin settings in a running session: `hyprctl plugin load <so>`, then
   `hyprctl eval '<the generated hl.config/add_button calls>'` and `hyprctl configerrors`.
