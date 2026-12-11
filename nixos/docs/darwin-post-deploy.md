@@ -239,16 +239,18 @@ needs the network. See `nixos/CLAUDE.md` → "ComfyUI on moria".
 ## Hermes Desktop (moria, citadel)
 
 Hermes runs only on dungeon (home-lab `hermes/`). These Macs are Desktop clients of it,
-over Tailscale at `https://hermes.grehg2.xyz`. `just deploy` installs the cask and, through
+over Tailscale at `https://hermes.grehg2.xyz`. `just deploy` installs `Hermes Agent.app` from
+the official DMG (only if absent; the app then updates itself), removes the old
+`hermes-desktop` cask, and, through
 `modules/darwin/hermes-desktop.nix`, adds that URL once, as the primary gateway, to
-`~/Library/Application Support/Hermes/connections.json`, and writes `connection.json`
+`~/.hermes/gateway-connections.json` once that exists (1.0's live store), else to
+`~/Library/Application Support/Hermes/connections.json` (imported once), and writes `connection.json`
 (remote mode) if it is missing. Launch reads the latter: without it the app starts a local
 backend and shows "Hermes couldn't start"; Gateway settings → Remote gateway fixes it by hand.
 
-**The cask only stages an installer.** `Hermes.app` holds one `Hermes-Setup` binary, and
-there is no app data until it has run, so the registration waits for it:
+**There is no app data until the app has run**, so the registration waits for it:
 
-- [ ] `open -a Hermes` once, then `just deploy` again so the gateway entry lands
+- [ ] `open -a "Hermes Agent"` once, then `just deploy` again so the gateway entry lands
 - [ ] Desktop → Settings → Gateways → Remote gateway `dungeon` → **Sign in**: user `greg`,
       password `Infra/Hermes` → `dashboard_password`. Nix writes no credential; the session
       is the app's
