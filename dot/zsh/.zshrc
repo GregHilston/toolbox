@@ -125,6 +125,10 @@ plugins=(git
 
 source $ZSH/oh-my-zsh.sh
 
+# oh-my-zsh misses these on bree's terminfo.
+bindkey '^[[H' beginning-of-line '^[OH' beginning-of-line
+bindkey '^[[F' end-of-line '^[OF' end-of-line
+
 # VS Code shell integration (remote SSH and native terminal)
 if [[ -n "$VSCODE_IPC_HOOK_CLI" ]] || [[ "$TERM_PROGRAM" == "vscode" ]]; then
   if command -v code &>/dev/null; then

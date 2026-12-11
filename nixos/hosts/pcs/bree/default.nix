@@ -13,6 +13,7 @@
     ./hyprland.nix
     ./llm.nix
     ./login-theme.nix
+    ./mac-keys.nix
     ./rices.nix
     ./secure-boot.nix
     ./upkeep.nix
