@@ -6,7 +6,7 @@ My toolbox contains a series of configuration files, helper scripts, and automat
 
 ## What's In This Repo?
 
-Run `ls`: each top-level directory has one job. Start with `nixos/` for hosts, `dot/` for dotfiles, `bin/` for scripts on `$PATH`, and `skills/` for agent skills. `obsidian-clipper/` holds the Obsidian Web Clipper templates, `retired-skills/` holds skills no harness loads, and `windows/` holds the Windows install answer file and package lists. `CLAUDE.md` is the repo guide, and `just --list` shows the root recipes.
+Run `ls`: each top-level directory has one job. Start with `nixos/` for hosts, `dot/` for dotfiles, `bin/` for scripts on `$PATH`, and `skills/` for agent skills. `obsidian-clipper/` holds the Obsidian Web Clipper templates, and `windows/` holds the winget package list. `CLAUDE.md` is the repo guide, and `just --list` shows the root recipes.
 
 ## How Do I Use This Repo?
 

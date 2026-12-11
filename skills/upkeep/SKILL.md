@@ -86,7 +86,7 @@ A line in a CI log can be a mocked test's output, so confirm its source before u
 
 ## 6. Review and PR
 
-Have a subagent follow `claude-commands/pr.md` against the PR, and tell it to diff against `origin/main`, since local `main` can be stale. Enact what you agree with, and record what you reject and why. Run `pi-ask` for a second opinion on any script with logic.
+Have a Sonnet subagent review the PR for correctness bugs, and tell it to diff against `origin/main`, since local `main` can be stale. Enact what you agree with, and record what you reject and why. Run `pi-ask` for a second opinion on any script with logic.
 
 Write the description to a file, then pass it with `--body-file`. It holds:
 
@@ -109,5 +109,5 @@ After Greg deploys, run `upkeep-check.py` again. Its `Hosts` section shows wheth
 
 | Capability | Claude Code | pi |
 | --- | --- | --- |
-| Review subagent | `Agent` tool, on Sonnet | `pi-subagents` if loaded; otherwise follow `claude-commands/pr.md` inline |
+| Review subagent | `Agent` tool, on Sonnet | `pi-subagents` if loaded; otherwise review inline |
 | Search this repo | `git grep`, because `rg` hides `dot/claude/.claude/` | same |

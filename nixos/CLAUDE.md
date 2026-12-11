@@ -936,11 +936,6 @@ from a Mac) has to run it itself.
 - Deploy: `/deploy-config <host>`
 - Full verification: `/verify <host>`
 
-`/commit` is the **global** command from `claude-commands/commit.md`. This directory
-deliberately does not define its own — a project command of the same name shadows the
-global one, and the copy that used to live here was both weaker and hardcoded to a Linux
-path, so it broke on all three Macs.
-
 ## LLM Setup (oMLX)
 
 Local LLM inference is configured via **oMLX** (MLX GUI wrapper with prefix caching). The entire setup is reproducible and version-controlled.

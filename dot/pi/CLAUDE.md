@@ -963,7 +963,7 @@ standard Claude Code does, and documents this exact cross-harness mechanism
 
 Every discoverable skill's description is in the system prompt on every
 request, in both harnesses — the eight then in `skills/` measured 1,296
-tokens before the trim. Skills you invoke by name (grill-me,
+tokens before the trim. Skills you invoke by name (grilling,
 the review and planning ones) carry `disable-model-invocation: true`, which
 both pi (`docs/skills.md`) and Claude Code read the same way: not in the
 prompt, still reachable as `/skill:name` here and `/name` there. Keep the
