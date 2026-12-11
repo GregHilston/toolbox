@@ -16,9 +16,9 @@ mounted by dungeon; `skills/README.md` has the convention and who grants what.
 
 ## The clients: Hermes Desktop on moria and citadel
 
-Both Macs run the `hermes-desktop` cask as a **client** of dungeon's dashboard at
+Both Macs run Hermes Agent.app (official DMG, self-updating) as a **client** of dungeon's dashboard at
 `https://hermes.grehg2.xyz`, over Tailscale. `nixos/modules/darwin/hermes-desktop.nix`
-adds it once, as primary, to Desktop's `connections.json`; sign-in is one manual
+adds it once, as primary, to Desktop's connection store; sign-in is one manual
 step. Setup and the one-time cutover from moria's old server:
 `nixos/docs/darwin-post-deploy.md` → Hermes Desktop.
 
