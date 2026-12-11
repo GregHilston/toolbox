@@ -84,7 +84,8 @@ A topic uses, in order: `Executive summary`, `What it is`, `State of play`,
   minutes, and Greg merges it to approve. You cannot read `_vault-index.md`, so set
   `topics:` to `[[llm]]` only, and `model: cloud`. Write the full draft as soon as the Options table can
   be filled, then refine it in place if turns remain: a run that hits the turn limit
-  before writing loses the report. Quote the exact path, with its leading `/outbox/`
+  before writing loses the report. If that path already exists (a re-run), `read_file`
+  it first: the file tool refuses to overwrite a file you have not read. Quote the exact path, with its leading `/outbox/`
   and a hyphen after `research`, in your reply, and end it with
   `MEDIA:/outbox/research-<date>-<slug>.md` on its own line.
 - **Claude Code or pi**: write `~/Git/notes/llm/research/<YYYY-MM-DD>-<slug>.md`
