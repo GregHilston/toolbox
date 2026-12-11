@@ -282,7 +282,7 @@ Telegram.**
       ```
 - [ ] Remove what the old server used: `~/.hermes/profiles/`, `~/.hermes/.env*`, `~/.hermes/mode`,
       and the symlinks into toolbox (`config.yaml`, `SOUL.md`, `hooks`, and the `lab-tools`
-      links under `skills/`), which now dangle
+      links under `claude/skills/`), which now dangle
 - [ ] Deploy dungeon's Hermes (home-lab), which takes over Telegram
 - [ ] `just deploy`, then sign in as above. No warning at the end means no gateway is left
 

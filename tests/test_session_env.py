@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-HOOK = REPO / "dot" / "claude" / ".claude" / "hooks" / "session-env.sh"
+HOOK = REPO / "claude" / "hooks" / "session-env.sh"
 
 
 class TestSessionEnv(unittest.TestCase):

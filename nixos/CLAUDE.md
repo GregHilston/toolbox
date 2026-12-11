@@ -536,7 +536,7 @@ Caddy serves it as `comfy.grehg2.xyz`. Why this model and this layout, with the
 measurements: `docs/image-models.md`.
 
 Takes about 15 s per 1024² image. Claude Code and pi draw with it through
-`skills/home-lab/image-generate` (`bin/comfy-image.py`): the agent writes the prompt, and a follow-up
+`claude/skills/home-lab/image-generate` (`bin/comfy-image.py`): the agent writes the prompt, and a follow-up
 edits it and keeps the seed. Hermes does not use the skill, because its local model kept faking
 the shell route; it calls its native `image_generate` tool on a ComfyUI backend instead
 (home-lab `hermes/README.md` → Images).
@@ -567,26 +567,16 @@ the shell route; it calls its native `image_generate` tool on a ComfyUI backend 
 
 ## Claude Code on each host
 
-`modules/programs/tui/claude.nix` links six targets into this repo during home-manager
-activation (`just deploy`), on every host that imports
-`programs/tui`:
-
-- `~/.claude/commands` -> `claude-commands/`
-- `~/.claude/skills` -> `skills/`
-- `~/.claude/CLAUDE.md` -> `dot/claude/.claude/CLAUDE.md` (global, cross-repo memory)
-- `~/.claude/settings.json` -> `dot/claude/.claude/settings.json` (permissions, hooks, plugins)
-- `~/.claude/hooks` -> `dot/claude/.claude/hooks`
-- `~/.config/ccstatusline/settings.json` -> `dot/ccstatusline/…` (status line layout)
+`modules/programs/tui/claude.nix` runs `claude/link.sh` during home-manager activation
+(`just deploy`) on every host that imports `programs/tui`; it holds the link list.
 
 - The symlinks are **writable** (they point into the repo, not `/nix/store`), so Claude's own
   writes to `settings.json` work and show up as git diffs to commit or discard.
-- **Clobber guard:** the `link_repo` helper refuses to overwrite a *real* file. A host with a
+- **Clobber guard:** `claude/link.sh` refuses to overwrite a *real* file. A host with a
   hand-written `~/.claude/settings.json` gets a `WARNING` and keeps it. To bring it under
-  management, move it into `dot/claude/.claude/`, delete the original, re-run home-manager.
+  management, move it into `claude/`, delete the original, re-run home-manager.
 - **Non-Nix hosts:** run `just setup-claude` once after cloning. Everything is a symlink into
   the repo, so a pull picks up changes.
-- The global gitignore ignores `.claude/`, so a new file under `dot/claude/.claude/` (a hook
-  script) needs `git add -f`. Check `git show --stat` after committing one.
 - The RTK hook is the command `rtk hook claude` in `settings.json`, not a script. The script
   `rtk init` used to generate treated rtk's "rewrite, advisory" exit code as "no rewrite", so
   `git status`, `pytest`, `docker ps` and most other commands went through unfiltered while

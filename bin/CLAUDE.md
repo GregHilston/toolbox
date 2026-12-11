@@ -2,7 +2,7 @@
 
 Standalone utility scripts. All scripts are on `$PATH`: `.zshenv` adds `$TOOLBOX_HOME/bin`
 for every zsh, and Claude Code's Bash tool, whose snapshot resets `PATH`, gets it from the
-`SessionStart` hook `dot/claude/.claude/hooks/session-env.sh`.
+`SessionStart` hook `claude/hooks/session-env.sh`.
 
 ## Conventions
 
@@ -62,7 +62,7 @@ a new terminal.
 
 Scripts here are the tools dungeon's Hermes runs, so write agent tools here rather
 than in `home-lab/hermes/scripts/`. A bot uses one only if a skill it has been
-granted names it: `skills/README.md` → Who gets which skill.
+granted names it: `claude/skills/README.md` → Who gets which skill.
 
 A new script needs a `docker restart hermes` on dungeon. It mounts `bin/` at
 `/toolbox/bin`, and Hermes resets the tool `PATH` to `/usr/local/bin:/usr/bin:/bin`,

@@ -96,7 +96,7 @@ down. Work read-only by default: diagnose, then propose a fix and ask before act
 
 ### Writing a skill or an agent tool
 
-Follow `~/Git/toolbox/skills/README.md`: one skill set for Claude Code, pi and
+Follow `~/Git/toolbox/claude/skills/README.md`: one skill set for Claude Code, pi and
 Hermes, with the tool itself a script in `~/Git/toolbox/bin/`.
 
 ### Issue tracker

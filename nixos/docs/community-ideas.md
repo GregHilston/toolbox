@@ -38,7 +38,7 @@ flags stay the same; the top and comments sorts happen client side.
 scores can be stale.
 
 **How.** `bin/fetch_reddit.py`, `tests/test_fetch_reddit.py` (offline, mocked). Usage is
-in `skills/home-lab/reddit/SKILL.md`.
+in `claude/skills/home-lab/reddit/SKILL.md`.
 
 **Revert.** Revert #225.
 

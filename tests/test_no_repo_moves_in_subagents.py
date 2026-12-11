@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-HOOK = Path(__file__).resolve().parent.parent / "dot" / "claude" / ".claude" / "hooks" / "no-repo-moves-in-subagents.py"
+HOOK = Path(__file__).resolve().parent.parent / "claude" / "hooks" / "no-repo-moves-in-subagents.py"
 spec = importlib.util.spec_from_file_location("_no_repo_moves", HOOK)
 hook = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(hook)

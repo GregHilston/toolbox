@@ -6,7 +6,7 @@ import importlib.util
 import unittest
 from pathlib import Path
 
-HOOK = Path(__file__).resolve().parent.parent / "dot" / "claude" / ".claude" / "hooks" / "no-service-stop.py"
+HOOK = Path(__file__).resolve().parent.parent / "claude" / "hooks" / "no-service-stop.py"
 spec = importlib.util.spec_from_file_location("_no_service_stop", HOOK)
 hook = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(hook)

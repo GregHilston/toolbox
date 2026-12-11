@@ -68,7 +68,7 @@ in {
         PI_WEB_CONFIG="$PI_WEB_CONFIG_DIR/config.json"
         PI_WEB_REPO_CONFIG="${home}/${vars.paths.toolbox}/dot/pi-web/.config/pi-web/config.json"
 
-        # Same clobber guard as link_repo in modules/programs/tui/claude.nix.
+        # Same clobber guard as claude/link.sh.
         # It matters here specifically: if `just pi-web-setup` runs before this
         # module is deployed, `pi-web install` writes a REAL default config
         # (127.0.0.1:8504) at this path, and a bare `ln -sfn` would silently

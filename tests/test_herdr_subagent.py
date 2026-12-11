@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-HOOK = Path(__file__).resolve().parent.parent / "dot/claude/.claude/hooks/herdr-subagent.sh"
+HOOK = Path(__file__).resolve().parent.parent / "claude/hooks/herdr-subagent.sh"
 
 FAKE_HERDR = """#!/bin/sh
 echo "$*" >> "$HERDR_CALLS"

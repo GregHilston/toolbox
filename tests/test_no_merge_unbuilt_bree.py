@@ -11,7 +11,7 @@ from contextlib import redirect_stderr
 from pathlib import Path
 from unittest import mock
 
-HOOK = Path(__file__).resolve().parent.parent / "dot" / "claude" / ".claude" / "hooks" / "no-merge-unbuilt-bree.py"
+HOOK = Path(__file__).resolve().parent.parent / "claude" / "hooks" / "no-merge-unbuilt-bree.py"
 spec = importlib.util.spec_from_file_location("_no_merge_unbuilt_bree", HOOK)
 hook = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(hook)

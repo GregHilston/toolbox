@@ -11,8 +11,8 @@ What is here is what dungeon mounts from toolbox, plus the measurements behind i
   compose mounts them by path, so **do not move them**.
 - `bench/` is the builder-model race, `seed/` holds task cards, `tests/` tests the gate.
 
-Agent tools are scripts in `bin/` and shared skills are in `skills/`, both also
-mounted by dungeon; `skills/README.md` has the convention and who grants what.
+Agent tools are scripts in `bin/` and shared skills are in `claude/skills/`, both also
+mounted by dungeon; `claude/skills/README.md` has the convention and who grants what.
 
 ## The clients: Hermes Desktop on moria and citadel
 

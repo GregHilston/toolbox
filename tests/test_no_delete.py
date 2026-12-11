@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-HOOK = Path(__file__).resolve().parent.parent / "dot" / "claude" / ".claude" / "hooks" / "no-delete.py"
+HOOK = Path(__file__).resolve().parent.parent / "claude" / "hooks" / "no-delete.py"
 
 BLOCKED = [
     "rm -rf /dev/null",

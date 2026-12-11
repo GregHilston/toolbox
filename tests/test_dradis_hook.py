@@ -11,7 +11,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-HOOK = Path(__file__).resolve().parent.parent / "dot/claude/.claude/hooks/dradis-hook.sh"
+HOOK = Path(__file__).resolve().parent.parent / "claude/hooks/dradis-hook.sh"
 REPLY = b'{"decision":"block","reason":"hi"}'
 
 

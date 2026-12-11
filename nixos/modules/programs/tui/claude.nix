@@ -37,36 +37,7 @@ in {
   # state, /config toggles). Runtime edits therefore show up as git diffs in the
   # toolbox repo, which can be committed or discarded.
   home.activation.claudeCodeSetup = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    mkdir -p "${claudeDir}"
-
-    # link_repo SRC DST
-    #   - DST is already a symlink   -> refresh it (safe, idempotent)
-    #   - DST does not exist         -> create the symlink
-    #   - DST is a real file/dir     -> refuse to clobber; warn loudly and skip.
-    #     Migrate the real file into SRC, delete the original, then re-run.
-    link_repo() {
-      if [ -L "$2" ]; then
-        ln -sfn "$1" "$2"
-      elif [ ! -e "$2" ]; then
-        ln -s "$1" "$2"
-      else
-        echo "WARNING: $2 is a real file, not a symlink — leaving it untouched." >&2
-        echo "  To bring it under nix management, migrate it into:" >&2
-        echo "    $1" >&2
-        echo "  then delete the original and re-run home-manager." >&2
-      fi
-    }
-
-    link_repo "${toolboxDir}/claude-commands"             "${claudeDir}/commands"
-    link_repo "${toolboxDir}/skills"                      "${claudeDir}/skills"
-    link_repo "${toolboxDir}/dot/claude/.claude/CLAUDE.md"     "${claudeDir}/CLAUDE.md"
-    link_repo "${toolboxDir}/dot/claude/.claude/settings.json" "${claudeDir}/settings.json"
-    link_repo "${toolboxDir}/dot/claude/.claude/hooks"         "${claudeDir}/hooks"
-
-    # ccstatusline keeps its own config outside ~/.claude. Same writable-symlink
-    # deal: its TUI saves back to this file, so tweaks land as git diffs.
-    mkdir -p "${config.home.homeDirectory}/.config/ccstatusline"
-    link_repo "${toolboxDir}/dot/ccstatusline/.config/ccstatusline/settings.json" "${config.home.homeDirectory}/.config/ccstatusline/settings.json"
+    ${pkgs.bash}/bin/bash "${toolboxDir}/claude/link.sh"
   '';
 
   # Install the Claude Code CLI via Anthropic's official *native* installer —
