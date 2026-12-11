@@ -7,7 +7,7 @@
 # question for an agent run, because an agent's time does not go where a decode
 # benchmark looks: on a real Hermes run the builder carried a 31k-token prompt at
 # 86% cache hit and generated ~2k tokens a turn. The long-context prefill table
-# in docs/local-llm-benchmarks.md has a DWQ-shaped hole in it, and prefill is
+# in dot/omlx/docs/local-llm-benchmarks.md has a DWQ-shaped hole in it, and prefill is
 # where the two checkpoints differ structurally — DWQ runs the whole attention
 # stack at 8-bit where the plain build runs it at 4.
 #

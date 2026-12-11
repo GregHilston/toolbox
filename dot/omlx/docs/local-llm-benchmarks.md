@@ -153,7 +153,7 @@ dungeon's LiteLLM health check asked moria's oMLX for the A3B every ~15 s, and o
 evicted the candidate to load it about twenty times during the runs, which crashed one
 round and zeroed half the MTP samples. Separately, the MTP-off twin is a second 89 GB
 model to oMLX, so `mtp_paired.py` swapped the two in and out on every sample. Both gaps
-are now in `docs/model-evaluation.md`.
+are now in `model-evaluation.md`.
 
 ---
 
@@ -218,7 +218,7 @@ what worked in a 19.5k-token final attempt.
    4/5-bit imatrix quant and carries the MTP head.
 4. **Lightning MTP (`mtp_enabled`) is now worth it: 1.90× decode** (median paired ratio over
    12 alternating pairs, 18.6 → 37.3 tok/s, 77–94% acceptance; `bench/mtp_paired.py`). The
-   08-24 "parking" problem (`docs/mtplx-vs-omlx.md`) is gone in 0.7.0rc1: 5–7k-token
+   08-24 "parking" problem (`mtplx-vs-omlx.md`) is gone in 0.7.0rc1: 5–7k-token
    generations held 3.6–4.0 tokens per verify cycle to `finish=stop`. **Still not
    bit-identical** — 0/3 greedy prompts matched, forking at a near-tie (`Optional` vs
    `Union`) with both continuations sound. Taken anyway, because quality with it on was the

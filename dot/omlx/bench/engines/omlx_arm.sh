@@ -2,7 +2,7 @@
 # Configure ONE oMLX arm: patch model_settings.json, restart the server clean, wait
 # for health.
 #
-# Per docs/local-llm-benchmarks.md confound #2 (engine-pool residency), every measured
+# Per dot/omlx/docs/local-llm-benchmarks.md confound #2 (engine-pool residency), every measured
 # model gets a freshly restarted server -- a model measured alongside 69GB of other
 # resident models read ~30% slow and would have been written up as a real regression.
 #

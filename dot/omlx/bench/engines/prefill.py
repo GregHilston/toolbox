@@ -3,7 +3,7 @@
 Prefill cost vs prompt length, for any OpenAI-compatible engine.
 
 Port of ../longctx.py with the endpoint as a flag. It keeps that script's two
-defences, and they are NOT optional -- see docs/local-llm-benchmarks.md trap #3, where
+defences, and they are NOT optional -- see dot/omlx/docs/local-llm-benchmarks.md trap #3, where
 a 4x longer prompt returned FASTER in wall-clock because every prompt was a strict
 prefix-extension of the last and was served from the prefix cache:
 

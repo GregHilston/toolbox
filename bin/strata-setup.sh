@@ -5,7 +5,7 @@
 # downloads the Qwen3.8-Flash-Next pack its wizard picks (IQ3_S on 128 GB, ~86 GB
 # into ../Strata-data), adds our serving defaults to the config, then restarts
 # the agent. Safe to re-run: it is also the upgrade path. Why Strata, and how it
-# measured: docs/local-llm-benchmarks.md (2026-10-26).
+# measured: dot/omlx/docs/local-llm-benchmarks.md (2026-10-26).
 #
 #   strata-setup.sh     (or `just strata-setup` from nixos/)
 set -euo pipefail

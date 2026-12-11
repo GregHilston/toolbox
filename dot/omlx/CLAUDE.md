@@ -62,12 +62,12 @@ its decode (18.6 → 37.3 t/s) and kept quality (3 of 3). Reach for it on multi-
 where a wrong answer costs more than a few minutes. Its cost is prefill: ~150 t/s against
 the A3B's ~1,100, so a 64K context waits 8 minutes. Swift over base Qwen3.8 rests on
 ukisai's published coding scores; our eval could not tell them apart.
-`docs/local-llm-benchmarks.md` → "2026-10-02" has the data, including why oQ5e/oQ6e,
+`dot/omlx/docs/local-llm-benchmarks.md` → "2026-10-02" has the data, including why oQ5e/oQ6e,
 the A3B 6-bit and Qwen3.8-Flash-Next were rejected.
 
 **`pi -p --model omlx/<model>` picks the model.** It once seemed not to: a hand-written
 `timeout` wrapper dropped each flag with the argument after it. Nix now installs GNU
-`timeout`; `docs/local-llm-benchmarks.md` → "2026-10-02" has the details.
+`timeout`; `dot/omlx/docs/local-llm-benchmarks.md` → "2026-10-02" has the details.
 
 **`Qwen3.6-35B-A3B-4bit-DWQ` costs ~10%, not the 21% this repo said for a year.** Paired A/B
 sampling measures **-9.8% decode and -9.3% prefill** against the plain build. The old figure
@@ -88,7 +88,7 @@ assume MoE 8-bit is a freebie. The A3B 6-bit (lmstudio-community) was 16% slower
 through pi against oMLX, the 4-bit A3B made the same well-formed `bash`/`read`/`edit` calls
 as the 8-bit and produced the same correct fix, and no published card or thread reports a
 4-bit tool-calling regression for this model (the one documented failure is the OptiQ build,
-which we do not serve). Do not re-run this investigation; `docs/local-llm-benchmarks.md` →
+which we do not serve). Do not re-run this investigation; `dot/omlx/docs/local-llm-benchmarks.md` →
 "Results: tool calling at 4-bit" has the numbers. The opencode default lives in
 `nixos/modules/darwin/home.nix` and must name the same model as `is_default` here; pi
 names the LiteLLM gateway's `local-small` alias instead (`dot/pi/CLAUDE.md`).
@@ -129,7 +129,7 @@ was strictly worse. Qwen3.6 has no such knob, so its token budget is the only gu
 
 Full write-up (quant matrix, reasoning_effort study, speculative-decoding re-test, long-context
 prefill, and the seven measurement confounds that produced wrong numbers):
-**`docs/local-llm-benchmarks.md`**. Reproducible harness: **`bench/`**.
+**`dot/omlx/docs/local-llm-benchmarks.md`**. Reproducible harness: **`bench/`**.
 
 ## Speculative Decoding & QAT
 

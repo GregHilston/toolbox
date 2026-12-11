@@ -2,8 +2,8 @@
 
 [Strata](https://github.com/Niko1221/Strata) serves Qwen3.8-Flash-Next (125B mixture of
 experts, 6B active) on moria, behind the gateway's `local-big`. It is a llama.cpp/ggml fork
-with its own Metal engine, not MLX. Why this model and engine: `docs/model-evaluation.md`
-and the 2026-10-26 section of `docs/local-llm-benchmarks.md`.
+with its own Metal engine, not MLX. Why this model and engine: `dot/omlx/docs/model-evaluation.md`
+and the 2026-10-26 section of `dot/omlx/docs/local-llm-benchmarks.md`.
 
 **Role (2026-11-18):** interactive pi, home-lab jobs and Hermes only, never a gridkeep or loser-picks lane: too slow, one request at a time. Why: `~/Git/notes/llm/local-lane-strata-basalt.md`.
 
@@ -36,7 +36,7 @@ It listens on moria's tailnet address, port 8080, and takes oMLX's API key, read
 
 ## Mac caveats (live v0.2.6; v0.2.15 re-checked 2026-11-18)
 Checked against Strata's issues on 2026-10-27, and v0.2.15 measured on 2026-11-18
-(`docs/local-llm-benchmarks.md`); re-check each on an upgrade.
+(`dot/omlx/docs/local-llm-benchmarks.md`); re-check each on an upgrade.
 - **Sampling does nothing on a Mac at v0.2.6.** The Metal engine decodes greedily whatever
   a request sends (issue #3006). **Fixed by v0.2.15:** issue closed 2026-11-05, and two seeds at
   temp 1.0 gave different text. Strata's `repeat_stop_tokens` (256) still guards loops.
@@ -73,12 +73,12 @@ Strata's own `update.sh` or the app's updater.
    is still `qwen3.8-flash-next-iq3_s`. If it changed, change `local-big` in home-lab
    `litellm/config.yaml`, push, and on dungeon `git pull && docker restart litellm`. Then
    one request through the gateway for `local-big`.
-6. **Re-measure.** Run the 2026-10-26 set from `docs/local-llm-benchmarks.md` against port
+6. **Re-measure.** Run the 2026-10-26 set from `dot/omlx/docs/local-llm-benchmarks.md` against port
    8080: `longctx.py`, `bench.py`, and three CRUD runs with the same `--extra`. Keep the
    upgrade only if the CRUD runs are at least as correct (3 of 3 with no hints) with no
    swap growth; speed may move either way.
 7. **Record it.** Commit the new `REF` with a dated section in
-   `docs/local-llm-benchmarks.md`, and update the heavy row in `docs/model-evaluation.md`
+   `dot/omlx/docs/local-llm-benchmarks.md`, and update the heavy row in `dot/omlx/docs/model-evaluation.md`
    if the numbers moved.
 
 **Rolling an upgrade back:** set `REF` to the old commit (git history has it) and run
