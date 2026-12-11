@@ -1,30 +1,29 @@
 # Running builders and reviewers in parallel
 
-Read this before handing a multi-ticket plan to subagents while Greg is away. The global
-`CLAUDE.md` points here. It is how the 2026-12-10 "Hermes round two" run shipped about 30
-PRs in one evening.
+Read this before handing a multi-ticket plan to subagents while Greg is away.
 
 ## The loop
 
 1. One ticket per workstream, with the plan section pasted in, so a builder needs no chat.
-2. One builder per ticket (Sonnet, Haiku for small well-specified ones), run in parallel
-   where files don't overlap. Stack a PR on an unmerged base only when it saves real time:
-   after the base squash-merges, the builder runs `gh pr edit --base main` and
+2. One builder per ticket, run in parallel where files don't overlap. Models follow the
+   global `CLAUDE.md`; on 2026-12-10 Greg asked for Sonnet builders and Opus reviewers.
+   Stack a PR on an unmerged base only when it saves real time: after the base
+   squash-merges, the builder runs `gh pr edit --base main` and
    `git rebase --onto origin/main $(git merge-base HEAD origin/<old-base>)`.
-3. Every PR gets a review agent before merge (Opus when Greg asks for it). The lead decides
-   which findings to act on and sends them back to the same builder with `SendMessage`, so
-   its context stays warm.
+3. Every PR gets a review agent before merge. The lead decides which findings to act on and
+   sends them back to the same builder with `SendMessage`, so its context stays warm.
+   Re-check a security-sensitive rework once more.
 4. The lead merges and deploys, then checks the live result (a dry run, a real request),
    not only the tests.
 
-## Builder brief (pass as a file, point every builder at it)
+## Builder brief
 
-- Fresh worktree off `origin/main`; absolute paths; read the repo's `CLAUDE.md` first.
+Keep it in a file every builder reads. A Claude subagent already inherits the global
+`CLAUDE.md`; a pi builder needs those rules spelled out too. Beyond them:
+
+- Fresh worktree off `origin/main`, never the main checkout; absolute paths.
 - Never deploy, delete, or stop/start shared services; read-only `ssh` to dungeon is fine.
-- No AI attribution; never write a secret to a file; comments carry why, 7 words or fewer.
-- Tests for new logic; run the repo's checks; commit only your own paths.
-- PR body: `Closes #n`, an ordered **Deploy** section (each step names what comes first),
-  a **Test** section for Greg. Wait for CI; don't merge.
+- PR body: `Closes #n`, an ordered **Deploy** section and a **Test** section for Greg.
 - If the spec is wrong, pick the simplest sound option and say so.
 - Report in under 300 words: PR URL, tests, deploy steps, Greg's hands, doubts.
 
@@ -37,12 +36,9 @@ PRs in one evening.
 - Name the exact things to check for this PR in its prompt: a generic review finds less.
 - Report a verdict and ranked findings, each with file:line and a fix.
 
-## What the 2026-12-10 run taught
+## Lessons
 
-- Reviews earned their cost: they caught a secret-leak race, a stage that pushed unrelated
-  vault files, a lock that didn't cross OrbStack's file share, and a deploy step that
-  would have left a site down. Re-check a security-sensitive rework once more.
 - Give builders the audit's file:line findings, not just the goal.
 - A builder still running background probes sends stale "not merged" notices after merge;
   ignore them.
-- Keep briefs in the repo (this file), not `/tmp`: cleanup removes `/tmp`.
+- Keep briefs in the repo; scratch stays in `/tmp/<task>/`.
