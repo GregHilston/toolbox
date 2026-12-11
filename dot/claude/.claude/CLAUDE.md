@@ -44,6 +44,7 @@ Bash runs through rtk's hook; `rtk proxy <cmd>` runs one command unfiltered.
 - Each step in a list I run names what must be done first ("after `just deploy` on bree").
 - Dispatch a new or changed CI workflow once and read its output before merging what it produces: a green run can still ship bad output.
 - Before changing something I use, find the copy I actually use.
+- A hand-installed app or binary is never done: put it in nix (a pinned build or a flake input) so every host gets the same one.
 - I dictate, so names get swapped ("Hermes" for Herdr, "py ask" for `pi-ask`). Say which you took it to be, then carry on.
 - **Changes to `~/Git/toolbox` land only with my permission**, asked per change: build on a branch or worktree, then ask before merging or pushing. A project's own tooling goes in that project.
 - **On citadel, my Mozilla laptop, agents never write to tickets or PRs.** Until the lockdown in `~/Git/notes/llm/herdr-rollout-plan.md` is done, this line is the only guard; don't weaken it.
@@ -57,6 +58,7 @@ Read on demand, each when its trigger comes up:
 - `~/Git/toolbox/docs/claude-herdr-and-machines.md`: before opening a Herdr pane instead of a subagent, messaging another session, picking a build machine, phone chats.
 - `~/Git/toolbox/docs/claude-walkthroughs.md`: I'm stuck on a website, or want a site's download scripted.
 - `~/Git/toolbox/docs/claude-network-changes.md`: before any router, DHCP, DNS or Omada change.
+- `~/Git/toolbox/docs/claude-orchestrating.md`: before running builder and reviewer subagents in parallel on a plan.
 
 ## Picking a model for delegated work
 
