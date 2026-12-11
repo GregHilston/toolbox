@@ -1,5 +1,10 @@
 # Hermes Desktop as a client of dungeon.
 # Schema: Desktop's electron/connection-registry.ts.
+#
+# The app is installed once from the official notarized DMG into /Applications
+# and then updates itself. Not nix-built: upstream's flake `desktop` output does
+# not build on aarch64-darwin (its pnpm-deps hash is Linux-only), and a pinned
+# DMG would need hand bumps. Delete "Hermes Agent.app" to reinstall at deploy.
 {
   lib,
   config,
@@ -10,6 +15,22 @@
   cfg = config.services.hermesDesktop;
   user = lib.escapeShellArg vars.user.name;
   home = "/Users/${vars.user.name}";
+
+  install = pkgs.writeShellScript "hermes-desktop-install" ''
+    set -euo pipefail
+    app="/Applications/Hermes Agent.app"
+    [ -e "$app" ] && exit 0
+
+    tmp=$(/usr/bin/mktemp -d)
+    mnt="$tmp/mnt"
+    trap '/usr/bin/hdiutil detach "$mnt" -quiet 2>/dev/null || true' EXIT
+    /usr/bin/curl -fsSL --max-time 900 -o "$tmp/h.dmg" https://hermesagent.com/download/mac
+    /usr/bin/hdiutil attach -readonly -nobrowse -noverify -mountpoint "$mnt" "$tmp/h.dmg" >/dev/null
+    /usr/bin/ditto "$mnt/Hermes Agent.app" "$app"
+    /usr/sbin/chown -R ${user}:admin "$app" # the in-app updater needs write access
+    /usr/bin/codesign --verify --deep --strict "$app"
+    echo "✓ Hermes Desktop installed"
+  '';
 
   url = "https://hermes.grehg2.xyz";
   id = "dungeon";
@@ -78,11 +99,9 @@ in {
     lib.mkEnableOption "Hermes Desktop, pointed at dungeon's Hermes";
 
   config = lib.mkIf cfg.enable {
-    # Cask, not the best-effort nix flake.
-    homebrew.casks = ["hermes-desktop"];
-
     # Never fatal to `just deploy`.
     system.activationScripts.postActivation.text = lib.mkAfter ''
+      ${install} || echo "hermes-desktop: install failed; re-run deploy" >&2
       /usr/bin/sudo --user=${user} -- ${register} || true
     '';
   };
