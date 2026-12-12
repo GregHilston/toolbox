@@ -98,7 +98,7 @@ in {
         device = "Arctis 9";
       };
       bar.default.center = ["clock" "weather"];
-      bar.default.end = ["media" "tray" "notifications" "clipboard" "network" "bluetooth" "volume" "brightness" "nightlight" "headset" "control-center" "session"];
+      bar.default.end = ["cpu" "ram" "media" "tray" "network" "bluetooth" "privacy" "input_volume" "volume" "headset" "brightness" "nightlight" "caffeine" "clipboard" "control-center" "notifications" "session"];
       nightlight = {
         enabled = true;
         temperature_night = 4000;
