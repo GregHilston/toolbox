@@ -17,7 +17,20 @@
   };
 in {
   wayland.windowManager.hyprland = {
-    plugins = [pkgs.hyprlandPlugins.hyprbars];
+    plugins = [
+      (pkgs.hyprlandPlugins.hyprbars.overrideAttrs (old: {
+        # Bar flickers with rounding + blur; drop once nixpkgs ships it.
+        patches =
+          (old.patches or [])
+          ++ [
+            (pkgs.fetchpatch {
+              url = "https://github.com/hyprwm/hyprland-plugins/commit/2e03a09a92ba8b0adcd2840a69d84ffc2174b886.patch";
+              relative = "hyprbars";
+              hash = "sha256-0zj2U6rd70zrzLwigztQ/MuV4JWBDhuPGPKaPsGNB5g=";
+            })
+          ];
+      }))
+    ];
 
     settings = {
       config.plugin.hyprbars = {
