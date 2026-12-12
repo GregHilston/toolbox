@@ -37,6 +37,9 @@ Rules for both:
 `machine/t7`. In `hc run`, put flags such as `--json` before the command, or
 they go to the command.
 
+To find a session Greg names, read `hc ls` (live terminals, with tab names) first:
+`ListAgents` lists hundreds of offline sessions.
+
 Start a named peer. `--name` takes 1-32 of `a-z 0-9 - _` and must be unique
 among live terminals:
 
