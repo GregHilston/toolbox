@@ -6,10 +6,11 @@ _: let
         value = "C-${k}";
       })
       keys);
-  arrows = mods: builtins.listToAttrs (map (k: {
-    name = k;
-    value = "${mods}${k}";
-  }) ["left" "right" "up" "down"]);
+  arrows = mods:
+    builtins.listToAttrs (map (k: {
+      name = k;
+      value = "${mods}${k}";
+    }) ["left" "right" "up" "down"]);
 in {
   services.keyd.keyboards.default.settings = {
     # b, g, k are zellij and shell keys.
