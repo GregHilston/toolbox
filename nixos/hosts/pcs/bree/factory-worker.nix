@@ -5,6 +5,8 @@
   home.packages = with pkgs; [
     pi-coding-agent
     beads
+    # Serves the factory's ticket database.
+    dolt
     # pi runs sandboxed under it.
     bubblewrap
     netcat-openbsd
