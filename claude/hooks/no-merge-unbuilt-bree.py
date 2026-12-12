@@ -38,12 +38,16 @@ VALUE_FLAGS = {
 
 
 def merge_targets(command):
-    """(repo or '', PR argument or '', last `cd` dir or '') of each `gh pr merge`."""
+    """(repo or '', PR argument or '', `cd` dir or '') of each `gh pr merge`.
+
+    A `cd` inside a subshell is treated as applying to the whole command.
+    """
     simple, ok = commands(command, {"gh", "cd"})
     found, cd = [], ""
     for w in simple:
         if Path(w[0]).name == "cd":
-            cd = next((a for a in w[1:] if not a.startswith("-")), "")
+            arg = next((a for a in w[1:] if not a.startswith("-")), "")
+            cd = os.path.join(cd, os.path.expanduser(os.path.expandvars(arg)))
         elif [Path(w[0]).name, *w[1:3]] == ["gh", "pr", "merge"]:
             found.append((*_parse(w[3:]), cd))
     if not ok and not found and re.search(r"gh\s+pr\s+merge", command):
@@ -100,7 +104,7 @@ def main():
     command = (event.get("tool_input") or {}).get("command") or ""
     for repo, target, cd in merge_targets(command):
         # gh reads the repo from the cwd's remote
-        cwd = os.path.join(event.get("cwd") or ".", os.path.expanduser(cd)).rstrip("/") or None
+        cwd = os.path.join(event.get("cwd") or ".", cd)
         try:
             sha = unbuilt(repo, target, cwd)
         except (subprocess.SubprocessError, OSError, KeyError, ValueError) as err:

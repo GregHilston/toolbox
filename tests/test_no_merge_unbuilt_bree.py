@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import os
 import subprocess
 import unittest
 from contextlib import redirect_stderr
@@ -121,9 +122,11 @@ class Main(unittest.TestCase):
 
     def test_cwd_reaches_gh(self) -> None:
         cases = {
-            ("gh pr merge 9", "/w/toolbox"): "/w/toolbox",
+            ("gh pr merge 9", "/w/toolbox"): "/w/toolbox/",
             ("cd /w/other && gh pr merge 9", "/w/toolbox"): "/w/other",
             ("cd sub && gh pr merge 9", "/w/toolbox"): "/w/toolbox/sub",
+            ('cd "$HOME/x" && gh pr merge 9', "/w"): os.path.expanduser("~/x"),
+            ("cd /w && cd toolbox && gh pr merge 9", "/z"): "/w/toolbox",
         }
         for (command, cwd), want in cases.items():
             seen = []
@@ -136,10 +139,19 @@ class Main(unittest.TestCase):
                 self.run_main(command, spy, cwd)
                 self.assertEqual(seen[0], want)
 
-    def test_other_repo_cwd_passes(self) -> None:
-        gh_fn = fake_gh(["nixos/flake.nix"], [], "https://github.com/GregHilston/auto-factory/pull/9")
-        code, _ = self.run_main("cd ~/Git/auto-factory && gh pr merge 9", gh_fn, "/w/toolbox")
-        self.assertEqual(code, 0)
+    def test_cwd_picks_the_repo(self) -> None:
+        def by_cwd(*args, cwd=None):
+            url = URL if cwd == "/w/toolbox" else "https://github.com/GregHilston/auto-factory/pull/9"
+            return fake_gh(["nixos/flake.nix"], [], url)(*args)
+
+        cases = {
+            "cd /w/toolbox && gh pr merge 9": 2,
+            "cd /w && cd toolbox && gh pr merge 9": 2,
+            "cd /w/auto-factory && gh pr merge 9": 0,
+        }
+        for command, want in cases.items():
+            with self.subTest(command=command):
+                self.assertEqual(self.run_main(command, by_cwd, "/z")[0], want)
 
     def test_gh_error_fails_open_with_warning(self) -> None:
         def boom(*args, **kw):
