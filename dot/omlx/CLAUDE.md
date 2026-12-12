@@ -109,6 +109,11 @@ request. It only goes idle because nothing polls it anymore: the gateway's healt
 GETs `/health` (home-lab `docs/llm-gateway.md`), and the risk-classify hook is off. A client
 that sends a completion every few minutes would keep it loaded again.
 
+**`/health` says nothing about speed.** On moria, a hung ComfyUI render kept 65 GB of
+unified memory for 4 h; oMLX beside it took 1.5-2.5 h per reply while `/health` answered
+200 (2026-12-12). Check `Chat completion` times in `~/.omlx/logs/server.log`, then
+`POST /interrupt` and `/free` (`{"unload_models":true,"free_memory":true}`) on ComfyUI.
+
 **dungeon unloads idle models after 10 min** (`idleTimeoutSeconds = 600`), handing RAM back
 to Frigate and Docker. The next request pays the cold load (~8-13 s on moria's A3B).
 
