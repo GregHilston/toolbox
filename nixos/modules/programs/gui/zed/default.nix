@@ -21,5 +21,13 @@
         diagnostics = false;
       };
     };
+
+    # bree's Super+S arrives as Ctrl+S; vim insert shows signature help.
+    userKeymaps = lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+      {
+        context = "vim_mode == insert";
+        bindings.ctrl-s = "workspace::Save";
+      }
+    ];
   };
 }
