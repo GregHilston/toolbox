@@ -2,6 +2,7 @@
 {
   config,
   lib,
+  pkgs,
   vars,
   ...
 }: let
@@ -14,6 +15,8 @@ in {
     after = ["tailscaled.service" "network-online.target"];
     wants = ["network-online.target"];
     # No venv yet: skip, don't crash-loop.
+    # Triton builds its launcher stub at run time (torch native ops).
+    path = [pkgs.gcc];
     unitConfig.ConditionPathExists = "${dir}/.venv/bin/python";
     environment = {
       # Units get no session variables, which nix-ld needs.
