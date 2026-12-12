@@ -10,6 +10,8 @@
     # pi runs sandboxed under it.
     bubblewrap
     netcat-openbsd
+    # Bridges the egress proxy into the netless pi jail.
+    socat
   ];
 
   custom.programs.pi = {
