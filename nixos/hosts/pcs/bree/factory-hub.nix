@@ -8,8 +8,6 @@
 }: let
   home = "/home/${vars.user.name}";
 in {
-  options.custom.factoryHub.enableTimer = lib.mkEnableOption "the supervise timer at boot (bree is the hub)";
-
   config = {
     # Supervise must survive logout.
     users.users.${vars.user.name}.linger = true;
@@ -34,10 +32,10 @@ in {
       };
     };
 
-    # Enabled, it runs a second hub.
+    # Off the hub, supervise does nothing.
     systemd.user.timers.auto-factory-supervise = {
       description = "auto-factory supervise, every 60 s";
-      wantedBy = lib.optional config.custom.factoryHub.enableTimer "timers.target";
+      wantedBy = ["timers.target"];
       timerConfig = {
         OnBootSec = "1min";
         OnUnitActiveSec = "60s";
