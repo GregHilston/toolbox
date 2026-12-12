@@ -84,6 +84,9 @@
   # 3307: the factory's Dolt server.
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [5900 3307];
 
+  # The factory sends workers moria's /Users paths.
+  systemd.tmpfiles.rules = ["L /Users - - - - /home"];
+
   # Compressed RAM swap: headroom when a 35 GB model shares RAM with a game.
   zramSwap.enable = true;
 
