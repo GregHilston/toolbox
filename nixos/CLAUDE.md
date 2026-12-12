@@ -565,6 +565,12 @@ the shell route; it calls its native `image_generate` tool on a ComfyUI backend 
   after two minutes, so a 20+ step model takes minutes per image. Prefer few-step
   distilled models; see `docs/image-models.md` → "Re-evaluating".
 
+## Factory Dolt on dungeon
+
+dungeon hosts the auto-factory's Dolt ticket database (auto-factory#31). Its `dolt` and `bd`
+come from nixpkgs (`beads` 1.3.4, same as moria's Homebrew `bd`); Dolt is one patch behind
+moria's 2.7.7, same on-disk format. Nothing here starts the server: the factory's `just up` does.
+
 ## ComfyUI on bree
 
 `hosts/pcs/bree/comfyui.nix` runs `comfyui.service` on bree's tailnet address, port 8188

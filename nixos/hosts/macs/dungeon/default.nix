@@ -940,7 +940,8 @@ in {
   };
 
   home-manager.users.${vars.user.name} = {
-    home.packages = with pkgs; [nix-tree lazydocker duf gping trippy];
+    # dolt and beads host the auto-factory's ticket database (flake.lock pins both).
+    home.packages = with pkgs; [nix-tree lazydocker duf gping trippy dolt beads];
     custom.programs.pi = {
       # RAM is nearly full: the 64k oMLX profile is the fallback.
       wideFallback = false;
