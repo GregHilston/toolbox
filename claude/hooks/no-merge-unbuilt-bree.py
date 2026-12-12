@@ -10,6 +10,7 @@ See tests/test_no_merge_unbuilt_bree.py.
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -37,11 +38,16 @@ VALUE_FLAGS = {
 
 
 def merge_targets(command):
-    """(repo or '', PR argument or '') of each `gh pr merge` in `command`."""
-    simple, ok = commands(command, {"gh"})
-    found = [_parse(w[3:]) for w in simple if [Path(w[0]).name, *w[1:3]] == ["gh", "pr", "merge"]]
+    """(repo or '', PR argument or '', last `cd` dir or '') of each `gh pr merge`."""
+    simple, ok = commands(command, {"gh", "cd"})
+    found, cd = [], ""
+    for w in simple:
+        if Path(w[0]).name == "cd":
+            cd = next((a for a in w[1:] if not a.startswith("-")), "")
+        elif [Path(w[0]).name, *w[1:3]] == ["gh", "pr", "merge"]:
+            found.append((*_parse(w[3:]), cd))
     if not ok and not found and re.search(r"gh\s+pr\s+merge", command):
-        found.append(("", ""))
+        found.append(("", "", ""))
     return list(dict.fromkeys(found))
 
 
@@ -67,14 +73,17 @@ def touches_bree(paths):
     return any(p.startswith(BREE_READS) and not p.startswith(NOT_BREE) for p in paths)
 
 
-def gh(*args):
-    return subprocess.run(["gh", *args], capture_output=True, text=True, timeout=60, check=True).stdout
+def gh(*args, cwd=None):
+    return subprocess.run(
+        ["gh", *args], capture_output=True, text=True, timeout=60, check=True, cwd=cwd
+    ).stdout
 
 
-def unbuilt(repo, target):
+def unbuilt(repo, target, cwd=None):
     """The head SHA of a toolbox PR that touches bree without a green build, else None."""
     flags = ["-R", repo] if repo else []
-    pr = json.loads(gh("pr", "view", *([target] if target else []), *flags, "--json", "headRefOid,url,number"))
+    view = ["pr", "view", *([target] if target else []), *flags, "--json", "headRefOid,url,number"]
+    pr = json.loads(gh(*view, cwd=cwd))
     if f"/{REPO}/" not in pr["url"]:
         return None
     paths = gh("api", "--paginate", f"repos/{REPO}/pulls/{pr['number']}/files", "--jq", ".[].filename").split()
@@ -88,9 +97,12 @@ def unbuilt(repo, target):
 
 def main():
     event = json.load(sys.stdin)
-    for repo, target in merge_targets((event.get("tool_input") or {}).get("command") or ""):
+    command = (event.get("tool_input") or {}).get("command") or ""
+    for repo, target, cd in merge_targets(command):
+        # gh reads the repo from the cwd's remote
+        cwd = os.path.join(event.get("cwd") or ".", os.path.expanduser(cd)).rstrip("/") or None
         try:
-            sha = unbuilt(repo, target)
+            sha = unbuilt(repo, target, cwd)
         except (subprocess.SubprocessError, OSError, KeyError, ValueError) as err:
             print(f"no-merge-unbuilt-bree: could not check the PR ({err}); allowing", file=sys.stderr)
             continue
