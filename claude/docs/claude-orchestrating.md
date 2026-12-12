@@ -13,7 +13,9 @@ Read this before handing a multi-ticket plan to subagents while Greg is away.
 3. Every PR gets a review agent before merge. The lead decides which findings to act on and
    sends them back to the same builder with `SendMessage`, so its context stays warm.
    Re-check a security-sensitive rework once more.
-4. The lead merges and deploys, then checks the live result (a dry run, a real request),
+4. Before each merge, rebase the branch on `origin/main` and run the gate on that result:
+   two PRs green alone broke auto-factory's 900-line cap together, twice on 2026-12-11.
+5. The lead merges and deploys, then checks the live result (a dry run, a real request),
    not only the tests.
 
 ## Builder brief
@@ -35,6 +37,8 @@ Keep it in a file every builder reads. A Claude subagent already inherits the gl
   needless complexity, missing tests.
 - Name the exact things to check for this PR in its prompt: a generic review finds less.
 - Report a verdict and ranked findings, each with file:line and a fix.
+- Never `gh pr checkout` or switch a checkout's branch: use `git worktree add --detach`. A
+  reviewer switched toolbox's main checkout on 2026-12-12.
 
 ## Lessons
 
@@ -42,3 +46,9 @@ Keep it in a file every builder reads. A Claude subagent already inherits the gl
 - A builder still running background probes sends stale "not merged" notices after merge;
   ignore them.
 - Keep briefs in the repo; scratch stays in `/tmp/<task>/`.
+- Builders test a host script with stubs called by full path, never the built script: on
+  2026-12-11 a `writeShellApplication` test put its own `systemctl` first and restarted the
+  real llama-cpp.
+- An Opus security review of every sandbox or credential PR found real escapes each time
+  (2026-12-12: `.pth` hardlinks into `~/.cache`, Claude Edit ignoring `denyWrite`, a shared
+  ssh mux socket). Name the threat model in the prompt.
