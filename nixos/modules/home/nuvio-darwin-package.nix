@@ -1,5 +1,3 @@
-# Bump: change `version` and `hash` (the macOS arm64 digest from
-# `gh release view -R NuvioMedia/NuvioDesktop`). No Homebrew cask exists.
 {
   stdenvNoCC,
   fetchurl,
@@ -14,12 +12,12 @@ stdenvNoCC.mkDerivation rec {
   };
   nativeBuildInputs = [_7zz];
   sourceRoot = ".";
-  unpackPhase = "7zz x -y $src -o. >/dev/null || true";
+  unpackPhase = "7zz x -snld -y $src -o. >/dev/null";
   installPhase = ''
     mkdir -p $out/Applications
     cp -R Nuvio/Nuvio.app $out/Applications/
   '';
-  # Patching would break the app's code signature.
+  # Fixup would break the signature.
   dontFixup = true;
   meta.platforms = ["aarch64-darwin"];
 }

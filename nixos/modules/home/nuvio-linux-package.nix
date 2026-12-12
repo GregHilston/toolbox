@@ -1,5 +1,3 @@
-# Bump: change `version`, then run `nix-prefetch-url` on the AppImage URL (or copy the
-# digest from `gh release view -R NuvioMedia/NuvioDesktop`) and update `hash`.
 {
   appimageTools,
   fetchurl,

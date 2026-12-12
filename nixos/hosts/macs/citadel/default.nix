@@ -1,5 +1,6 @@
 {
   inputs,
+  config,
   vars,
   lib,
   pkgs,
@@ -16,6 +17,16 @@
   ];
 
   networking.hostName = "citadel";
+
+  assertions = let
+    isNuvio = p: (p.pname or "") == "nuvio";
+    homePkgs = lib.concatMap (u: u.home.packages) (lib.attrValues config.home-manager.users);
+  in [
+    {
+      assertion = !(lib.any isNuvio (homePkgs ++ config.environment.systemPackages));
+      message = "citadel must not install nuvio";
+    }
+  ];
 
   # Outbound only: nothing may SSH into citadel.
   services.openssh.enable = false;
