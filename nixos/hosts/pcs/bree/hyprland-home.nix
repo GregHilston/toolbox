@@ -172,6 +172,11 @@ in {
           size = "monitor_w*0.7 monitor_h*0.6";
           center = true;
         }
+        # Restores a saved size, floating off-screen.
+        {
+          match.class = "^herdr-app$";
+          tile = true;
+        }
         # Tears only while fullscreen and alone on the monitor.
         {
           name = "tear-games";
