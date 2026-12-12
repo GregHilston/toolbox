@@ -6,6 +6,10 @@ _: let
         value = "C-${k}";
       })
       keys);
+  arrows = mods: builtins.listToAttrs (map (k: {
+    name = k;
+    value = "${mods}${k}";
+  }) ["left" "right" "up" "down"]);
 in {
   services.keyd.keyboards.default.settings = {
     # b, g, k are zellij and shell keys.
@@ -23,6 +27,9 @@ in {
       };
     # Shift carries through; Hyprland needs these.
     "meta+shift".q = "M-S-q";
+    # Herdr's pane keys, as on the Macs.
+    "meta+alt" = arrows "M-A-";
+    "meta+alt+shift" = arrows "M-A-S-";
     "control+meta" = {
       q = "C-M-q";
       v = "C-M-v";
