@@ -9,6 +9,7 @@
   imports = [
     inputs.disko.nixosModules.disko
     ./audio.nix
+    ./comfyui.nix
     ./disko.nix
     ./hardware-configuration.nix
     ./hyprland.nix

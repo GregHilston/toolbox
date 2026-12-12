@@ -9,6 +9,7 @@ The curl stub serves each model as FAKE_SIZE bytes, FAKE_CHUNK at a time, so a
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -51,6 +52,12 @@ echo "launchctl $*" >> "$CALLS"
 [ "$1" = print ] && { [ -n "${FAKE_LOADED:-}" ] || exit 113; }
 exit 0
 ''',
+    "uname": 'echo "${FAKE_OS:-Darwin}"',
+    "systemctl": r'''
+echo "systemctl $*" >> "$CALLS"
+[ "$1" = cat ] && { [ -n "${FAKE_LOADED:-}" ] || exit 1; }
+exit 0
+''',
     "sleep": "exit 0",
 }
 
@@ -61,12 +68,12 @@ class TestComfyuiSetup(unittest.TestCase):
         stubs = self.tmp / "stubs"
         stubs.mkdir()
         for name, body in STUBS.items():
-            (stubs / name).write_text(f"#!/bin/bash\n{body}\n")
+            (stubs / name).write_text(f"#!/usr/bin/env bash\n{body}\n")
             (stubs / name).chmod(0o755)
         self.dir = self.tmp / "ComfyUI"
         self.calls = self.tmp / "calls"
         self.env = {
-            "PATH": f"{stubs}:/usr/bin:/bin",
+            "PATH": f"{stubs}:{os.environ['PATH']}",
             "HOME": str(self.tmp),
             "COMFYUI_DIR": str(self.dir),
             "COMFYUI_MODELS": MODELS,
@@ -81,7 +88,7 @@ class TestComfyuiSetup(unittest.TestCase):
 
     def run_setup(self, **env):
         self.calls.write_text("")
-        return subprocess.run(["/bin/bash", str(SCRIPT)], env={**self.env, **env},
+        return subprocess.run(["bash", str(SCRIPT)], env={**self.env, **env},
                               capture_output=True, text=True, timeout=30)
 
     def calls_matching(self, prefix):
@@ -117,6 +124,18 @@ class TestComfyuiSetup(unittest.TestCase):
         self.assertFalse(any("clone" in c for c in self.calls_matching("git")))
         self.assertIn("network_mode = public", ini.read_text())
         self.assertTrue(any("kickstart -k" in c for c in self.calls_matching("launchctl")))
+
+    def test_linux_restarts_the_systemd_unit_and_skips_the_base_model(self):
+        # No COMFYUI_MODELS: the script's own list, filtered for bree.
+        self.env.pop("COMFYUI_MODELS")
+        r = self.run_setup(FAKE_OS="Linux", FAKE_LOADED="1")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        downloaded = " ".join(self.calls_matching("download"))
+        self.assertIn("flux-2-klein-4b.safetensors", downloaded)
+        self.assertNotIn("flux-2-klein-base-4b", downloaded)
+        self.assertIn("qwen_3_4b.safetensors", downloaded)
+        self.assertIn("systemctl restart comfyui.service", self.calls_matching("systemctl"))
+        self.assertEqual(self.calls_matching("launchctl"), [])
 
     def test_a_stalled_download_resumes_until_complete(self):
         r = self.run_setup(FAKE_CHUNK="300")

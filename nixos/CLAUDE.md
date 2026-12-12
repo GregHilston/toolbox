@@ -565,6 +565,22 @@ the shell route; it calls its native `image_generate` tool on a ComfyUI backend 
   after two minutes, so a 20+ step model takes minutes per image. Prefer few-step
   distilled models; see `docs/image-models.md` → "Re-evaluating".
 
+## ComfyUI on bree
+
+`hosts/pcs/bree/comfyui.nix` runs `comfyui.service` on bree's tailnet address, port 8188
+(firewall open on `tailscale0` only). It serves the auto-factory's card and concept art
+(loser-picks `tools/concept_comfy.py`: klein 4B, stock nodes). Install is `just comfyui-setup`
+on bree: `~/ComfyUI`, a uv venv (CUDA torch via nix-ld), klein 4B, its text encoder and
+the VAE, no base model. About 16 GB of models plus 7 GB of venv on `/`.
+
+- **Order:** `just deploy` first (installs the unit, which skips until the venv exists),
+  then `just comfyui-setup` on bree (it restarts the unit). Check:
+  `systemctl status comfyui`, `curl http://100.116.111.77:8188/system_stats`.
+- **VRAM:** `--disable-smart-memory` returns models to RAM after each job, but klein
+  (7.8 GB) cannot load beside Qwen4 (8.9 GB): stop the LLM while a render runs
+  (`llm off`, or the `llm factory` hold once it lands). It does not stop itself for
+  gamemode; `llm.nix` owns the one `gamemode.custom.start` hook. Idle ComfyUI keeps only its CUDA context.
+
 ## Claude Code on each host
 
 `modules/programs/tui/claude.nix` runs `claude/link.sh` during home-manager activation
