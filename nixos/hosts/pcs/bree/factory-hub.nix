@@ -18,7 +18,7 @@ in {
       description = "auto-factory supervise";
       # The engine checkout is copied in at cutover.
       unitConfig.ConditionPathExists = "${home}/.auto-factory/engine/.venv/bin/factory";
-      path = with pkgs; [dolt beads just uv git openssh bubblewrap procps coreutils];
+      path = with pkgs; [dolt beads just uv git openssh bubblewrap procps coreutils socat];
       environment = {
         # hc is hand-installed, outside nix.
         PATH = lib.mkForce "${home}/.local/bin:/etc/profiles/per-user/${vars.user.name}/bin:${lib.makeBinPath config.systemd.user.services.auto-factory-supervise.path}:/run/current-system/sw/bin";
