@@ -572,6 +572,22 @@ Its `dolt` (nixpkgs 2.7.x) and `bd` (`beads` 1.3.4, same as moria's Homebrew `bd
 nixpkgs. v2.7.7 has no storage-format change from 2.7.6, so moria's data downgrades safely.
 Nothing here starts the server: the factory's `just up` does.
 
+## Factory hub on bree
+
+`hosts/pcs/bree/factory-hub.nix` declares the user units `auto-factory-supervise.service`
+(oneshot: `factory supervise --once` from `~/.auto-factory/engine`, `Nice=10`, log in
+`~/.auto-factory/supervise.log`) and `.timer` (1 min after boot, then every 60 s), plus
+`linger` and `tailscale0` TCP 3128 (egress proxy; 3307 is Dolt). The unit's `PATH` has
+`~/.local/bin` (`hc`), dolt, bd, just, uv, git, ssh, bwrap; `AF_DOLT_HOST` is bree's
+tailnet address. The service skips until the engine's `.venv` exists.
+
+- **The timer is off by default**: an enabled one starts a second hub beside moria's.
+  Cutover: `systemctl --user start auto-factory-supervise.timer`, then set
+  `custom.factoryHub.enableTimer = true` in bree's `default.nix` and deploy so it
+  survives reboot. Rollback: `systemctl --user stop auto-factory-supervise.timer`, then
+  unset the option. (A NixOS user unit has no `[Install]`, so `systemctl --user enable`
+  does nothing.)
+
 ## ComfyUI on bree
 
 `hosts/pcs/bree/comfyui.nix` runs `comfyui.service` on bree's tailnet address, port 8188

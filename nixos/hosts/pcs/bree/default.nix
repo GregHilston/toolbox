@@ -11,6 +11,7 @@
     ./audio.nix
     ./comfyui.nix
     ./disko.nix
+    ./factory-hub.nix
     ./hardware-configuration.nix
     ./hyprland.nix
     ./llm.nix
@@ -81,8 +82,8 @@
   ];
 
   # 5900: wayvnc for macOS Screen Sharing; LAN is trusted already.
-  # 3307: the factory's Dolt server.
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [5900 3307];
+  # 3307: the factory's Dolt server; 3128: its egress proxy.
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [5900 3307 3128];
 
   # The factory sends workers moria's /Users paths.
   systemd.tmpfiles.rules = ["L /Users - - - - /home"];
