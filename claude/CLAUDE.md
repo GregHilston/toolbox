@@ -95,7 +95,7 @@ in an error is a cwd problem first. Commit only your own paths: `git commit -- <
 - 1Password: moria and dungeon hold a read-only token for vault Infra. Read one secret per command, never export the token (everything an agent starts inherits it), send a secret to a file or the program that needs it, and check only its length. A subagent never writes one to a temp file: it can't delete it, so pass it as `-e VAR` from the environment. Limits and rotation: `~/Git/toolbox/nixos/docs/secrets.md`.
 
   ```bash
-  OP_SERVICE_ACCOUNT_TOKEN=$(cat ~/.config/op/service-account-token) op read 'op://Infra/<item>/<field>'
+  OP_CACHE=false OP_SERVICE_ACCOUNT_TOKEN=$(cat ~/.config/op/service-account-token) op read 'op://Infra/<item>/<field>'
   ```
 - `~/Git/toolbox` holds my dotfiles, scripts and host configs; its `bin/**` is on `$PATH`.
 - Notes an LLM writes for `~/Git/notes` go in its `llm/` folder, filed with `topics:`; the vault's `CLAUDE.md` has the rest.

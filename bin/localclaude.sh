@@ -9,7 +9,7 @@ IFS=$'\n\t'
 # clients. See the toolbox CLAUDE.md -> "oMLX" and modules/darwin/omlx.nix.
 #
 # oMLX verifies API keys (skip_api_key_verification is false in settings.json),
-# so $OMLX_API_KEY is required. It is auto-loaded into every shell from
+# so $OMLX_API_KEY is required. It is read from
 # nixos/secrets/.env; if it's missing, run `just secrets` in nixos/ and open a
 # new terminal.
 #
@@ -30,6 +30,9 @@ OMLX_MODEL="${OMLX_MODEL:-Qwen3.6-35B-A3B-8bit}"
 OMLX_TIMEOUT="${OMLX_TIMEOUT:-15}"
 
 if [[ -z "${OMLX_API_KEY:-}" ]]; then
+  OMLX_API_KEY=$(sed -nE "s/^(export )?OMLX_API_KEY=//p" "${TOOLBOX_HOME:-$HOME/Git/toolbox}/nixos/secrets/.env" 2>/dev/null | tr -d "'\"" || true)
+fi
+if [[ -z "$OMLX_API_KEY" ]]; then
   echo "localclaude: OMLX_API_KEY is not set." >&2
   echo "  Run \`just secrets\` in ~/Git/toolbox/nixos, then open a new terminal." >&2
   exit 1

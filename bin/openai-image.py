@@ -42,7 +42,7 @@ def api_key() -> str:
     token = Path.home() / ".config/op/service-account-token"
     if not token.is_file():
         fail(f"no OPENAI_API_KEY and no 1Password token at {token}")
-    env = {**os.environ, "OP_SERVICE_ACCOUNT_TOKEN": token.read_text().strip()}
+    env = {**os.environ, "OP_SERVICE_ACCOUNT_TOKEN": token.read_text().strip(), "OP_CACHE": "false"}
     r = subprocess.run(["op", "read", OP_REF], capture_output=True, text=True, env=env, timeout=30)
     if r.returncode != 0 or not r.stdout.strip():
         fail(f"could not read {OP_REF} from 1Password: {r.stderr.strip()[:200]}")

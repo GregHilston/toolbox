@@ -24,7 +24,8 @@ moria and dungeon use a service account token instead, so `op` works with nobody
 Mac. It reads vault Infra and can't write. It lives at `~/.config/op/service-account-token`,
 mode `600`, and `just secrets` in both repos picks it up. Keep it in that file, not the
 environment, because everything an agent starts inherits its environment. For a one-off read:
-`OP_SERVICE_ACCOUNT_TOKEN=$(cat ~/.config/op/service-account-token) op read ...`
+`OP_CACHE=false OP_SERVICE_ACCOUNT_TOKEN=$(cat ~/.config/op/service-account-token) op read ...`.
+Always set `OP_CACHE=false`: otherwise `op` starts `op daemon`, which keeps the token in its env for hours.
 
 Any process running as Greg can read that file, and so all of Infra. pi's file tools deny the
 path; pi's bash isn't path-checked.

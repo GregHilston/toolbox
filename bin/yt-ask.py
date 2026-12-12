@@ -34,6 +34,9 @@ import uuid
 from http.client import HTTPException
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from toolbox_secrets import secret  # noqa: E402
+
 BASE_URL = os.environ.get("YT_ASK_BASE_URL", "https://llm.grehg2.xyz/v1")
 CACHE_DIR = Path("~/.cache/yt-ask").expanduser()
 CHUNK_SECONDS = 300
@@ -130,7 +133,7 @@ def multipart(fields: dict[str, str], filename: str, payload: bytes) -> tuple[by
 
 
 def gateway_key() -> str:
-    key = os.environ.get("YT_ASK_API_KEY") or os.environ.get("LITELLM_API_KEY")
+    key = os.environ.get("YT_ASK_API_KEY") or secret("LITELLM_API_KEY")
     if not key:
         raise RuntimeError("YT_ASK_API_KEY or LITELLM_API_KEY is not set; run `just secrets` in ~/Git/toolbox/nixos and open a new shell")
     return key

@@ -55,7 +55,7 @@ def op_read(ref: str) -> str | None:
     """Resolve a 1Password ref; None on failure."""
     try:
         out = subprocess.run(["op", "read", ref], capture_output=True, text=True,
-                             check=True, timeout=120)
+                             check=True, timeout=120, env={**os.environ, "OP_CACHE": "false"})
     except (OSError, subprocess.SubprocessError) as e:
         print(f"op read failed for {ref}: {e}", file=sys.stderr)
         return None

@@ -32,6 +32,9 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from toolbox_secrets import secret  # noqa: E402
+
 TOOLBOX_BIN = Path(__file__).resolve().parent
 
 
@@ -295,6 +298,9 @@ def main() -> int:
     env |= {"PATH": f"{TOOLBOX_BIN}:{os.environ.get('PATH', '')}", "PI_SUBAGENT_DEPTH": "1"}
     # uv run's venv; the repo's own `uv run` warns on it.
     env.pop("VIRTUAL_ENV", None)
+    for k in ("LITELLM_API_KEY", "DEEPSEEK_API_KEY", "OPENCODE_API_KEY"):
+        if v := secret(k):
+            env[k] = v
     # "--": a prompt may start with - or ---.
     cmd = ["pi", "--mode", "json", "--approve", "--provider", "litellm", "--model", args.model,
            "--session-id", args.session, "--no-skills", "--append-system-prompt", WORKER_ROLE,

@@ -133,6 +133,7 @@ class TestGatewayKey(unittest.TestCase):
         self.addCleanup(self.env.stop)
         os.environ.pop("YT_ASK_API_KEY", None)
         os.environ.pop("LITELLM_API_KEY", None)
+        os.environ["TOOLBOX_HOME"] = "/nonexistent"
 
     def test_yt_ask_key_wins(self):
         os.environ["LITELLM_API_KEY"] = "b"
