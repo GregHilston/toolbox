@@ -5,6 +5,8 @@
   home.packages = with pkgs; [
     pi-coding-agent
     beads
+    # Hosts the factory's ticket database; flake.lock pins it.
+    dolt
     # pi runs sandboxed under it.
     bubblewrap
     netcat-openbsd
