@@ -91,6 +91,7 @@ in {
       discord
       slack
       spotify
+      (callPackage ./nuvio-linux-package.nix {})
     ]);
 
   # Launch Handy with the graphical session (Linux half of "hold Caps Lock to
