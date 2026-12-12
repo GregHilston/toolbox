@@ -522,13 +522,9 @@ show a trust prompt, and `defaultProjectTrust` is unset (so: `ask`), which in
 currently trusts only `~/Git/notes`. **Pass `--approve` on every worker
 invocation** or such a config is not read and nothing says so.
 
-**Claude Code's Bash gets `DEEPSEEK_API_KEY`** from the `SessionStart` hook
-`claude/hooks/session-env.sh`, not from `.zshrc`. Where that hook
-did not run, source it explicitly at spawn:
-
-```bash
-set -a; . ~/Git/toolbox/nixos/secrets/.env; set +a
-```
+**No shell exports the keys.** `pi-ask.py` reads them from `nixos/secrets/.env` for its worker;
+run pi by hand as `with-secrets LITELLM_API_KEY DEEPSEEK_API_KEY pi` (the `pi`, `pid`
+aliases do).
 
 Note the path is `$TOOLBOX_HOME/nixos/secrets/.env`, i.e.
 **`~/Git/toolbox/nixos/secrets/.env`** — not `~/Git/nixos/secrets/.env`, which

@@ -26,6 +26,9 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from toolbox_secrets import secret  # noqa: E402
+
 DEFAULT_BASE_URL = "https://llm.grehg2.xyz/v1"
 DEFAULT_MODEL = "local-small"
 END_USER = "notes-index"
@@ -436,7 +439,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--concurrency", type=int, default=2, help="summaries in flight (default: %(default)s)")
     args = ap.parse_args(argv)
 
-    api_key = os.environ.get("NOTES_INDEX_API_KEY") or os.environ.get("LITELLM_API_KEY")
+    api_key = os.environ.get("NOTES_INDEX_API_KEY") or secret("LITELLM_API_KEY")
     if not api_key:
         say("error: set NOTES_INDEX_API_KEY or LITELLM_API_KEY", file=sys.stderr)
         return 2

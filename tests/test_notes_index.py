@@ -195,7 +195,7 @@ class Overrides(Vault):
 
 class Credentials(unittest.TestCase):
     def test_missing_key_exits_2_without_request(self):
-        with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(ni, "chat") as chat:
+        with mock.patch.dict(os.environ, {"TOOLBOX_HOME": "/nonexistent"}, clear=True), mock.patch.object(ni, "chat") as chat:
             err = io.StringIO()
             with contextlib.redirect_stderr(err):
                 self.assertEqual(ni.main(["/nonexistent"]), 2)

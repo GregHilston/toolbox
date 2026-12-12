@@ -72,6 +72,7 @@ _spec.loader.exec_module(narrate)
 _pf = importlib.util.spec_from_file_location("_preflight", _NARRATE_PATH.with_name("deepseek-preflight.py"))
 preflight = importlib.util.module_from_spec(_pf)
 _pf.loader.exec_module(preflight)
+from toolbox_secrets import secret  # noqa: E402
 
 # How long a client waits for pi to answer a command. Generous, because the
 # reader thread may be busy draining a burst of streaming deltas first.
@@ -382,6 +383,14 @@ class Supervisor:
             return False
         return True
 
+    @staticmethod
+    def worker_env() -> dict[str, str]:
+        env = dict(os.environ)
+        for k in ("LITELLM_API_KEY", "DEEPSEEK_API_KEY"):
+            if v := secret(k):
+                env[k] = v
+        return env
+
     def start(self, prompt: str) -> int:
         # PI_RPC_BIN exists so the supervisor's own lifecycle can be tested
         # against a stand-in that speaks the protocol. It also lets a run pin a
@@ -389,6 +398,7 @@ class Supervisor:
         self.process = subprocess.Popen(
             [os.environ.get("PI_RPC_BIN", "pi"), "--mode", "rpc", *self.pi_args],
             cwd=str(self.directory),
+            env=self.worker_env(),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

@@ -44,6 +44,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from toolbox_secrets import secret  # noqa: E402
+
 BALANCE_URL = "https://api.deepseek.com/user/balance"
 # Undocumented; anomalyco/opencode#43983 names it.
 GO_USAGE_URL = "https://opencode.ai/zen/go/v1/usage"
@@ -288,11 +291,10 @@ def main() -> int:
     unreachable: str | None = None
 
     if not args.skip_balance:
-        key = os.environ.get("DEEPSEEK_API_KEY")
+        key = secret("DEEPSEEK_API_KEY")
         if not key:
-            unreachable = ("DEEPSEEK_API_KEY is not set. Claude Code's Bash tool does not "
-                           "inherit it; source it with "
-                           "`set -a; . ~/Git/toolbox/nixos/secrets/.env; set +a`")
+            unreachable = ("DEEPSEEK_API_KEY is not in the env or nixos/secrets/.env; "
+                           "run `just secrets` in ~/Git/toolbox/nixos")
         else:
             try:
                 balance, currency = fetch_balance(key)
@@ -303,7 +305,7 @@ def main() -> int:
 
     go: str | None = None
     if not args.skip_balance:
-        go_key = os.environ.get("OPENCODE_API_KEY")
+        go_key = secret("OPENCODE_API_KEY")
         if not go_key:
             go = "unknown - OPENCODE_API_KEY is not set"
         else:

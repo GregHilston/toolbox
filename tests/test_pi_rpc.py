@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import io
 import queue
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from _loader import load
 
@@ -23,6 +25,17 @@ rpc = load("pi-rpc.py")
 def make_supervisor(directory: Path, keep_alive: bool = False):
     narrator = rpc.narrate.Narrator(label="test", out=io.StringIO())
     return rpc.Supervisor(directory, [], narrator, None, keep_alive), narrator
+
+
+class WorkerEnv(unittest.TestCase):
+    def test_the_worker_gets_gateway_keys_from_the_secrets_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "nixos/secrets").mkdir(parents=True)
+            (Path(d) / "nixos/secrets/.env").write_text("DEEPSEEK_API_KEY=dk\nPUSHOVER_USER_KEY=p\n")
+            with mock.patch.dict(os.environ, {"TOOLBOX_HOME": d}, clear=True):
+                env = rpc.Supervisor.worker_env()
+        self.assertEqual(env["DEEPSEEK_API_KEY"], "dk")
+        self.assertNotIn("PUSHOVER_USER_KEY", env)
 
 
 class ControlPaths(unittest.TestCase):

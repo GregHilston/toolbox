@@ -1,4 +1,6 @@
 set shell := ["zsh", "-cu"]
+# No op daemon holding the token.
+export OP_CACHE := "false"
 flake_path := "~/Git/toolbox/nixos"
 
 # List available hosts

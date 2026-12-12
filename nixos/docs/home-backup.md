@@ -21,8 +21,8 @@ Failure shows as a KDE notification; details in `journalctl -u restic-backups-ho
 3. On bree, as the user:
    ```
    mkdir -p ~/.config/restic && cd ~/.config/restic && umask 077
-   op read 'op://Infra/restic-bree/password' > password
-   printf 'RESTIC_REST_USERNAME=bree\nRESTIC_REST_PASSWORD=%s\n' "$(op read 'op://Infra/restic-bree/rest_password')" > rest.env
+   OP_CACHE=false op read 'op://Infra/restic-bree/password' > password
+   printf 'RESTIC_REST_USERNAME=bree\nRESTIC_REST_PASSWORD=%s\n' "$(OP_CACHE=false op read 'op://Infra/restic-bree/rest_password')" > rest.env
    ```
 4. Switch (the first run creates the repo): `sudo nixos-rebuild switch ...#bree`,
    `sudo systemctl start restic-backups-home`.
