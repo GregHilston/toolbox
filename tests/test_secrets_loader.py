@@ -36,11 +36,12 @@ class TestSecrets(unittest.TestCase):
         env = {"PATH": os.environ["PATH"], "TOOLBOX_HOME": self.home}
         return subprocess.run([str(WITH_SECRETS), *args], env=env, capture_output=True, text=True, check=True).stdout
 
-    def test_with_secrets_exports_the_whole_file_by_default(self):
-        self.assertEqual(self.run_with("sh", "-c", 'echo "$A_KEY $B_KEY $C_KEY"').strip(), "aaa bbb ccc")
-
     def test_with_secrets_limits_to_named_keys(self):
         self.assertEqual(self.run_with("B_KEY", "--", "sh", "-c", 'echo "[$A_KEY][$B_KEY][$C_KEY]"').strip(), "[][bbb][]")
+
+    def test_with_secrets_needs_a_name(self):
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.run_with("sh", "-c", "true")
 
 
 if __name__ == "__main__":

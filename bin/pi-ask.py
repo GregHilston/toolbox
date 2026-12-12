@@ -298,7 +298,7 @@ def main() -> int:
     env |= {"PATH": f"{TOOLBOX_BIN}:{os.environ.get('PATH', '')}", "PI_SUBAGENT_DEPTH": "1"}
     # uv run's venv; the repo's own `uv run` warns on it.
     env.pop("VIRTUAL_ENV", None)
-    for k in ("LITELLM_API_KEY", "DEEPSEEK_API_KEY", "OPENCODE_API_KEY"):
+    for k in ("LITELLM_API_KEY", "DEEPSEEK_API_KEY"):
         if v := secret(k):
             env[k] = v
     # "--": a prompt may start with - or ---.

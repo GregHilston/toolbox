@@ -46,7 +46,7 @@ Without it, the shell interprets the Python code as shell commands.
 No shell exports `nixos/secrets/.env`: any same-user process can read another's env on
 macOS. A script reads its key at call time with `secret("NAME")` from `toolbox_secrets.py`
 (env first, then the file); a program that needs the env runs under
-`with-secrets [NAME...] cmd`, which grants only the named keys.
+`with-secrets NAME... cmd`, which grants only the named keys.
 
 If a secret is missing, the user needs to run `just secrets` in `nixos/` and open
 a new terminal.

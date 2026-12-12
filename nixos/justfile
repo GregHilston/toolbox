@@ -1,4 +1,6 @@
 set shell := ["zsh", "-cu"]
+# No op daemon holding the token.
+export OP_CACHE := "false"
 flake_path := "~/Git/toolbox/nixos"
 
 # List available hosts
@@ -296,8 +298,6 @@ secrets:
   #!/usr/bin/env bash
   set -euo pipefail
 
-  # The op daemon would keep the token in its env for hours.
-  export OP_CACHE=false
   TOKEN_FILE="$HOME/.config/op/service-account-token"
   if [ -z "${OP_SERVICE_ACCOUNT_TOKEN:-}" ] && [ -r "$TOKEN_FILE" ]; then
     OP_SERVICE_ACCOUNT_TOKEN="$(tr -d '[:space:]' < "$TOKEN_FILE")"

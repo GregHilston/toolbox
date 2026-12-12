@@ -161,8 +161,8 @@ HOSTNAME=$(hostname)
 # npm global prefix used by nix activation (ccstatusline lives here)
 path+=($HOME/.npm-global/bin(/N))
 
-# Secrets stay out of the shell env: any same-user process can read it on macOS.
-# Scripts read nixos/secrets/.env themselves; pi gets keys via with-secrets.
+# Secrets stay out of the env:
+# same-user processes can read it.
 
 # Editor
 export VISUAL=nvim

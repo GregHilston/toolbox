@@ -47,7 +47,7 @@ def send_pushover_notification(
         logger.error(
             "PUSHOVER_USER_KEY and/or PUSHOVER_WORK_API_KEY not set. "
             "Run `just secrets` in ~/Git/toolbox/nixos to generate secrets from 1Password, "
-            "then open a new terminal (secrets are auto-loaded via .zshrc)."
+            "then retry."
         )
         raise SystemExit(1)
 
