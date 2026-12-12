@@ -80,8 +80,9 @@
     }
   ];
 
-  # wayvnc for macOS Screen Sharing; LAN is trusted already.
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [5900];
+  # 5900: wayvnc for macOS Screen Sharing; LAN is trusted already.
+  # 3307: the factory's Dolt server.
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [5900 3307];
 
   # Compressed RAM swap: headroom when a 35 GB model shares RAM with a game.
   zramSwap.enable = true;

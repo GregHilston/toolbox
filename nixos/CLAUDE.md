@@ -567,9 +567,10 @@ the shell route; it calls its native `image_generate` tool on a ComfyUI backend 
 
 ## Factory Dolt on bree
 
-bree hosts the auto-factory's Dolt ticket database (auto-factory#31). Its `dolt` and `bd` come
-from nixpkgs (`beads` 1.3.4, same as moria's Homebrew `bd`); Dolt is one patch behind moria's
-2.7.7, same on-disk format. Nothing here starts the server: the factory's `just up` does.
+bree hosts the auto-factory's Dolt ticket database on port 3307, open on `tailscale0` only.
+Its `dolt` (nixpkgs 2.7.x) and `bd` (`beads` 1.3.4, same as moria's Homebrew `bd`) come from
+nixpkgs. v2.7.7 has no storage-format change from 2.7.6, so moria's data downgrades safely.
+Nothing here starts the server: the factory's `just up` does.
 
 ## ComfyUI on bree
 
