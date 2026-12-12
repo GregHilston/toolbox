@@ -118,6 +118,9 @@ declared in two places by platform, with truly-shared CLI tools hoisted into
   theming for free. GUI apps reach every `enableGui` NixOS host (isengard + bree, and mines' i3 entry), so add
   there rather than per-host unless you want just one.
 
+Nuvio (no cask, no nixpkgs) is two pinned packages, `modules/home/nuvio-{linux,darwin}-package.nix`
+(AppImage on the GUI x86_64 hosts, DMG on moria only); bump `version` and `hash` in both.
+
 **aarch64 caveat:** mines is aarch64-linux. Several proprietary GUI apps (slack, spotify,
 discord, bitwarden-desktop) are **x86_64-linux only** in nixpkgs — hence the
 `system != "aarch64-linux"` gate in `modules/home/default.nix`. Check

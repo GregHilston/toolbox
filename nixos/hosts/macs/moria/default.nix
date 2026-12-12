@@ -70,6 +70,7 @@
     # parakeet-mlx — that was for bin/audio-transcript.py, which now lives in
     # roger (roger/audio/transcribe.py) and brings its own environment.
     home.packages = with pkgs; [
+      (callPackage ../../../modules/home/nuvio-darwin-package.nix {})
       whisper-ctranslate2
       ffmpeg
       nix-tree
