@@ -584,20 +584,14 @@ Nothing here starts the server: the factory's `just up` does.
 `~/.local/bin` (`hc`), dolt, bd, just, uv, git, ssh, bwrap. The service skips until the
 engine's `.venv` exists: build it on bree (`uv sync`), never copy moria's.
 
-- **Dolt listens on 127.0.0.1**, as on moria; workers reach it through
-  `tailscale serve --tcp 3307 tcp://127.0.0.1:3307`, a manual cutover step (the toolbox
-  declares no `tailscale serve`). The `tailscale0` 3307 opening is probably unneeded
-  with it (serve intercepts in tailscaled), but is unverified, so it stays. 3128 binds
-  its own address and needs the opening.
-- **Before cutover:** `factory.toml`'s `egress_proxy` still points at moria's :3128;
-  Pushover needs `just secrets` on bree; supervise needs Herdr running, which bree's
+- **Dolt listens on 127.0.0.1**, as on moria; the engine's `start-dolt` adds
+  `tailscale serve --tcp 3307` (Greg is bree's tailscale operator) so workers reach it.
+  3128 (egress proxy) binds bree's tailnet address and needs the `tailscale0` opening.
+- **Pushover** needs `just secrets` on bree; supervise needs Herdr running, which bree's
   autologin provides.
-- **The timer is off by default**: an enabled one starts a second hub beside moria's.
-  Cutover: `systemctl --user start auto-factory-supervise.timer`, then set
-  `custom.factoryHub.enableTimer = true` in bree's `default.nix` and deploy so it
-  survives reboot. Rollback: `systemctl --user stop auto-factory-supervise.timer`, then
-  unset the option. (A NixOS user unit has no `[Install]`, so `systemctl --user enable`
-  does nothing.)
+- **The timer is always on**: `factory supervise --once` does nothing off the hub, so
+  bree and moria both supervise and `just hub-move` (auto-factory `docs/hosts.md`) swaps
+  the hub with no deploy. `just down` stops the timer until `just up` or the next boot.
 
 ## ComfyUI on bree
 
