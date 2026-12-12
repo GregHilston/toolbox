@@ -100,6 +100,7 @@ in {
       bree = {
         # NixOS on the gaming PC; Avahi publishes bree.local.
         lan = "bree.local";
+        tailscale = "100.116.111.77";
         user = "ghilston";
       };
       steamdeck = {

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Install or upgrade ComfyUI for the launchd agent in nixos/modules/darwin/comfyui.nix.
+# Install or upgrade ComfyUI for the launchd agent in nixos/modules/darwin/comfyui.nix
+# (moria) or the systemd unit in nixos/hosts/pcs/bree/comfyui.nix (bree).
 #
 # Clones ComfyUI at a pinned release into $COMFYUI_DIR, builds its uv venv with
 # a pinned PyTorch, enables ComfyUI-Manager, downloads the FLUX.2 klein 4B
@@ -16,6 +17,8 @@ REF="${COMFYUI_REF:-v0.39.2}" # a release tag
 TORCH=(torch==2.14.1 torchvision==0.29.1 torchaudio==2.11.0)
 TRIES="${COMFYUI_FETCH_TRIES:-20}"
 AGENT="gui/$(id -u)/org.nixos.comfyui"
+LINUX=false
+[ "$(uname -s)" = Linux ] && LINUX=true
 
 # Folder under models/, then URL, pinned to a commit so a resume never splices
 # two versions. Base too: the bundled klein template opens on it.
@@ -27,12 +30,16 @@ MODELS=(
   "text_encoders $KLEIN/text_encoders/qwen_3_4b.safetensors"
   "vae $FLUX2/vae/flux2-vae.safetensors"
 )
+# bree has 10 GB of VRAM and little disk: only the distilled model the factory uses.
+if $LINUX; then
+  MODELS=("${MODELS[0]}" "${MODELS[2]}" "${MODELS[3]}")
+fi
 if [ -n "${COMFYUI_MODELS:-}" ]; then
   read -r -d '' -a MODELS <<<"$COMFYUI_MODELS" || true
 fi
 
 case "${1:-}" in
-  -h | --help) sed -n '2,9p' "$0"; exit 0 ;;
+  -h | --help) sed -n '2,10p' "$0"; exit 0 ;;
 esac
 
 # A credential helper that prompts hangs a non-interactive run (seen over ssh).
@@ -91,7 +98,13 @@ for entry in "${MODELS[@]}"; do
   echo "✓ ${out##*/}"
 done
 
-if launchctl print "$AGENT" >/dev/null 2>&1; then
+if $LINUX; then
+  if systemctl cat comfyui.service >/dev/null 2>&1; then
+    systemctl restart comfyui.service && echo "✓ restarted comfyui.service"
+  else
+    echo "  comfyui.service is not installed; run 'just deploy' on bree."
+  fi
+elif launchctl print "$AGENT" >/dev/null 2>&1; then
   launchctl kickstart -k "$AGENT"
   echo "✓ restarted $AGENT"
 else
