@@ -112,7 +112,11 @@ if systemctl is-active --quiet llama-cpp; then
 elif systemctl is-failed --quiet llama-cpp; then
   add FAIL "llama-cpp" "failed" "journalctl -u llama-cpp -e; llm on"
 elif [ -e /var/lib/llm/hold ]; then
-  add N/A "llama-cpp" "held off (llm off) until the next 20:00"
+  if [ "$(cat /var/lib/llm/hold)" = factory ]; then
+    add N/A "llama-cpp" "held for factory until \`llm on\`"
+  else
+    add N/A "llama-cpp" "held off (llm off) until the next 20:00"
+  fi
 else
   add N/A "llama-cpp" "stopped; llm-auto starts it hourly outside 20:00-23:00 (journalctl -u llm-auto | grep llm:)"
 fi

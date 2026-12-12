@@ -841,15 +841,16 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
 - **After a switch on bree, run `bree-doctor.sh`** (`bin/`): read-only PASS/FAIL/N/A table of what
   the recent PRs changed. It is N/A, never FAIL, when a precondition is absent.
 - **bree's LLM is free-time only (`hosts/pcs/bree/llm.nix`).** It is off 20:00-23:00 so Sunshine's
-  NVENC gets VRAM, and never starts at boot. `llm on|off|factory|status|busy` on bree, or `ssh bree llm off`.
-  `off` stops it and sets a hold (`/var/lib/llm/hold`, survives reboot) that `llm auto` treats as
-  lapsed once its mtime precedes the latest 20:00; `on` clears it and starts regardless.
-  `factory` stops it too but writes `factory` into the same file: that hold never lapses, so Qwen
-  stays off for ComfyUI and renders while bree is a factory worker, until `llm on`; `status` shows it. Timer
-  `llm-auto` fires hourly 23:00-19:00 and starts it unless held, running, or busy (gamemode
-  clients, a Steam game, or any input in a 60 s sample; `llm busy`/`status` sample 5 s);
-  `llm-evening` stops it at 20:00. A gamemode start runs `llm stop` (no hold; the game counts as
-  busy); nothing restarts it after. See delays: `journalctl -u llm-auto | grep llm:`.
+  NVENC gets VRAM, and never starts at boot. `llm on|off|factory|status|busy` on bree, or
+  `ssh bree llm off`. `off` stops it and sets a hold (`/var/lib/llm/hold`, survives reboot) that
+  `llm auto` treats as lapsed once its mtime precedes the latest 20:00; `on` clears it and starts
+  regardless. `factory` stops it too but writes `factory` into the same file: that hold never
+  lapses, so Qwen stays off for ComfyUI and renders while bree is a factory worker, until
+  `llm on`; `status` shows it. Timer `llm-auto` fires hourly 23:00-19:00 and starts it unless
+  held, running, or busy (gamemode clients, a Steam game, or any input in a 60 s sample;
+  `llm busy`/`status` sample 5 s); `llm-evening` stops it at 20:00. A gamemode start runs
+  `llm stop` (no hold; the game counts as busy); nothing restarts it after. See delays:
+  `journalctl -u llm-auto | grep llm:`.
 - **After an NVIDIA driver bump on bree, `just deploy boot` and reboot; don't switch.** A switch
   loads the new userspace driver against the old kernel module until reboot, which breaks the
   GPU. Anecdotal: 26.11 reports (https://discourse.nixos.org/t/nixos-26-11-released/81616).

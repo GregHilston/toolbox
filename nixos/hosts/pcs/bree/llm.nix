@@ -30,8 +30,11 @@
       # Absent outside a login session; then gamemode can't be running.
       export DBUS_SESSION_BUS_ADDRESS=''${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$(id -u)/bus}
 
-      # The factory hold is the hold file holding "factory"; it never lapses.
-      factory_held() { [ "$(cat "$hold" 2>/dev/null || true)" = factory ]; }
+      # Never lapses; only `llm on` clears it.
+      hold_kind() {
+        [ -e "$hold" ] || return 0
+        if [ "$(cat "$hold")" = factory ]; then echo factory; else echo "manual off"; fi
+      }
 
       # Prints the first reason bree is in use; nothing when free.
       # $1: seconds to sample input.
@@ -66,14 +69,16 @@
           touch "$hold"
           systemctl stop llama-cpp ;;
         factory)
-          # ComfyUI and Linux renders need the VRAM while bree works for the factory.
+          # ComfyUI and renders need the VRAM.
           echo factory >"$hold"
           systemctl stop llama-cpp ;;
         status)
           echo "unit: $(systemctl is-active llama-cpp || true)"
-          if factory_held; then echo "hold: factory until \`llm on\`"
-          elif [ -e "$hold" ]; then echo "hold: manual off until the next 20:00"
-          else echo "hold: none"; fi
+          case "$(hold_kind)" in
+            factory) echo "hold: factory until \`llm on\`" ;;
+            "manual off") echo "hold: manual off until the next 20:00" ;;
+            *) echo "hold: none" ;;
+          esac
           echo "vram: $("$nvidia_smi" --query-gpu=memory.used,memory.total --format=csv,noheader 2>/dev/null || echo unknown)"
           echo "busy: $(busy | grep . || echo no)" ;;
         busy)
@@ -83,13 +88,13 @@
           # A hold from before the latest 20:00 has lapsed.
           cutoff=$(date -d "today 20:00" +%s)
           [ "$cutoff" -le "$(date +%s)" ] || cutoff=$(date -d "yesterday 20:00" +%s)
-          if [ -e "$hold" ] && ! factory_held && [ "$(stat -c %Y "$hold")" -lt "$cutoff" ]; then rm -f "$hold"; fi
-          if [ -e "$hold" ]; then echo "llm: held ($(factory_held && echo factory || echo manual off))"; exit 0; fi
+          if [ "$(hold_kind)" = "manual off" ] && [ "$(stat -c %Y "$hold")" -lt "$cutoff" ]; then rm -f "$hold"; fi
+          held=$(hold_kind); if [ -n "$held" ]; then echo "llm: held ($held)"; exit 0; fi
           if systemctl is-active --quiet llama-cpp; then exit 0; fi
           reason=$(busy 60)
           if [ -n "$reason" ]; then echo "llm: delaying: $reason"; exit 0; fi
           # The sample is long; Greg may have run `llm off` meanwhile.
-          if [ -e "$hold" ]; then echo "llm: held ($(factory_held && echo factory || echo manual off))"; exit 0; fi
+          held=$(hold_kind); if [ -n "$held" ]; then echo "llm: held ($held)"; exit 0; fi
           systemctl start --no-block llama-cpp ;;
         stop)
           systemctl stop llama-cpp ;;
