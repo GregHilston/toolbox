@@ -66,7 +66,15 @@
     "super-alt-shift-left": "pane.swap:left",
     "super-alt-shift-right": "pane.swap:right",
     "super-alt-shift-up": "pane.swap:up",
-    "super-alt-shift-down": "pane.swap:down"
+    "super-alt-shift-down": "pane.swap:down",
+    "super-alt-h": "pane.go:left",
+    "super-alt-j": "pane.go:down",
+    "super-alt-k": "pane.go:up",
+    "super-alt-l": "pane.go:right",
+    "super-alt-shift-h": "pane.swap:left",
+    "super-alt-shift-j": "pane.swap:down",
+    "super-alt-shift-k": "pane.swap:up",
+    "super-alt-shift-l": "pane.swap:right"
   },
   "terminal": {
     "ctrl-backspace": "send:\u0017",
