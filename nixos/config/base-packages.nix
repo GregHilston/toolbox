@@ -58,6 +58,7 @@ pkgs: {
     xh
     jless
     dprint # pi workers format with it
+    firefox-sync-client # ffsclient; notes-triage-fetch.py --tabs
     # Filters shell output before it reaches Claude Code (`rtk hook claude` in
     # claude/settings.json) and pi (dot/pi/.pi/agent/extensions/rtk.ts).
     # Both fail open when the binary is missing, which is how NixOS hosts ran
