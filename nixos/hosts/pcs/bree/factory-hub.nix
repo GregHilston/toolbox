@@ -8,7 +8,7 @@
 }: let
   home = "/home/${vars.user.name}";
 in {
-  options.custom.factoryHub.enableTimer = lib.mkEnableOption "the supervise timer at login (the hub runs here)";
+  options.custom.factoryHub.enableTimer = lib.mkEnableOption "the supervise timer at boot (bree is the hub)";
 
   config = {
     # Supervise must survive logout.
@@ -20,9 +20,8 @@ in {
       unitConfig.ConditionPathExists = "${home}/.auto-factory/engine/.venv/bin/factory";
       path = with pkgs; [dolt beads just uv git openssh bubblewrap procps coreutils];
       environment = {
-        # hc lives in ~/.local/bin, outside the nix profile.
+        # hc is hand-installed, outside nix.
         PATH = lib.mkForce "${home}/.local/bin:/etc/profiles/per-user/${vars.user.name}/bin:${lib.makeBinPath config.systemd.user.services.auto-factory-supervise.path}:/run/current-system/sw/bin";
-        AF_DOLT_HOST = vars.networking.hosts.bree.tailscale;
       };
       serviceConfig = {
         Type = "oneshot";
@@ -35,7 +34,7 @@ in {
       };
     };
 
-    # Off by default: a second hub would run beside moria's.
+    # Enabled, it runs a second hub.
     systemd.user.timers.auto-factory-supervise = {
       description = "auto-factory supervise, every 60 s";
       wantedBy = lib.optional config.custom.factoryHub.enableTimer "timers.target";
