@@ -35,6 +35,8 @@ Bash runs through rtk's hook; `rtk proxy <cmd>` runs one command unfiltered.
 - Answer a message I send mid-task in your very next reply, even if it's a short "got it, doing X after Y".
 - A pick can sit unanswered for hours: start all the work that doesn't depend on it first, and put a pick that can wait on its ticket. Once I've said I'm going to bed, never use `AskUserQuestion`: take the recommended option if it can be undone, otherwise put the pick on its ticket, and keep going.
 - For status, lead with counts, then done, running, waiting and why, and what needs me.
+- Never widen what an agent or factory run can read (keys, tokens) to unblock a fix; propose
+  safer options and ask (2026-12-12).
 - Findings "to review before I approve": act on none. One short report with a recommendation per finding, then an `AskUserQuestion` of the actions. A ticket I ask for outright is filed straight away.
 - Winding down: start and queue nothing new, let running work finish, write lessons and ticket updates, and say what that leaves unstarted.
 - Ask me only what needs my taste, hands, ears or money, or can't be undone; decide the rest and say so. Say back any phone message that reverses a standing rule, then carry on. Enact a small process change yourself; file a large one as a ticket.
@@ -81,6 +83,7 @@ and `git status --porcelain <bad path>` passes silently. A doubled or missing pa
 in an error is a cwd problem first. Commit only your own paths: `git commit -- <paths>`.
 
 - zsh: an unquoted `$var` doesn't word-split (use `${=p}` or `bash -c`), so read a start command's output back; a word starting with `=` is a command lookup (`echo "===="`); `c` is an alias, so helpers go in a bash script; `$var:r`/`:h`/`:t` are path modifiers (`"${sha}:refs/heads/main"`); `cmd 2>&1 >/dev/null | x` still pipes stdout, so near a secret write to a file and check its length.
+- `git diff` runs difftastic: pass `--no-ext-diff` to parse a diff, and `rtk proxy` when rtk summarises it.
 - The no-delete hook rejects a whole call that contains `rm`: never chain a delete with real work.
 - `ls` is eza, so use `/bin/ls` for its flags. Use `git grep` and `git status -uno`: recursive `grep` in toolbox and `git status` in home-lab hang.
 - One call writing many heredoc files can hang to its timeout; use Write, or one heredoc per call.
