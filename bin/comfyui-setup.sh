@@ -30,9 +30,13 @@ MODELS=(
   "text_encoders $KLEIN/text_encoders/qwen_3_4b.safetensors"
   "vae $FLUX2/vae/flux2-vae.safetensors"
 )
-# bree has 10 GB of VRAM and little disk: only the distilled model the factory uses.
+# bree's disk is tight; the factory needs no base model.
 if $LINUX; then
-  MODELS=("${MODELS[0]}" "${MODELS[2]}" "${MODELS[3]}")
+  kept=()
+  for m in "${MODELS[@]}"; do
+    case "$m" in *klein-base*) ;; *) kept+=("$m") ;; esac
+  done
+  MODELS=("${kept[@]}")
 fi
 if [ -n "${COMFYUI_MODELS:-}" ]; then
   read -r -d '' -a MODELS <<<"$COMFYUI_MODELS" || true
@@ -100,7 +104,8 @@ done
 
 if $LINUX; then
   if systemctl cat comfyui.service >/dev/null 2>&1; then
-    systemctl restart comfyui.service && echo "✓ restarted comfyui.service"
+    systemctl restart comfyui.service
+    echo "✓ restarted comfyui.service"
   else
     echo "  comfyui.service is not installed; run 'just deploy' on bree."
   fi

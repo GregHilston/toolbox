@@ -1,7 +1,6 @@
-# ComfyUI for the auto-factory's card and concept art. Nix owns the unit; the
-# install (clone, venv, models) is `just comfyui-setup`, as on moria.
-# Setup and checks: CLAUDE.md → "ComfyUI on bree".
+# Setup and checks: nixos/CLAUDE.md, "ComfyUI on bree".
 {
+  config,
   lib,
   vars,
   ...
@@ -14,21 +13,21 @@ in {
     wantedBy = ["multi-user.target"];
     after = ["tailscaled.service" "network-online.target"];
     wants = ["network-online.target"];
-    # Skip, don't crash-loop, until `just comfyui-setup` has run.
+    # No venv yet: skip, don't crash-loop.
     unitConfig.ConditionPathExists = "${dir}/.venv/bin/python";
     environment = {
-      # libcuda lives here; the venv's torch wheels bring the rest.
-      LD_LIBRARY_PATH = "/run/opengl-driver/lib";
-      # Triton shells out to ldconfig, which NixOS lacks.
+      # Units get no session variables, which nix-ld needs.
+      NIX_LD = config.environment.sessionVariables.NIX_LD;
+      # nix-ld replaces LD_LIBRARY_PATH; libcuda must ride here.
+      NIX_LD_LIBRARY_PATH = "${config.environment.sessionVariables.NIX_LD_LIBRARY_PATH}:/run/opengl-driver/lib";
+      # NixOS has no ldconfig for Triton.
       TRITON_LIBCUDA_PATH = "/run/opengl-driver/lib";
     };
     serviceConfig = {
       User = vars.user.name;
       WorkingDirectory = dir;
-      # Tailnet only: ComfyUI has no authentication. The bind fails until
-      # tailscale has the address, and Restart retries.
-      # --disable-smart-memory unloads models to RAM after each job, so an idle
-      # ComfyUI leaves VRAM to the LLM and to games.
+      # No auth: tailnet only. Restart retries the bind.
+      # --disable-smart-memory frees idle VRAM.
       ExecStart = lib.concatStringsSep " " [
         "${dir}/.venv/bin/python -u main.py"
         "--listen ${vars.networking.hosts.bree.tailscale}"
@@ -42,7 +41,7 @@ in {
 
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [port];
 
-  # Greg restarts it, as with llama-cpp, without sudo.
+  # Restart without sudo.
   security.polkit.extraConfig = ''
     polkit.addRule(function (action, subject) {
       if (action.id == "org.freedesktop.systemd1.manage-units" &&

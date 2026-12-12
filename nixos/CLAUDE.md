@@ -565,15 +565,13 @@ the shell route; it calls its native `image_generate` tool on a ComfyUI backend 
   after two minutes, so a 20+ step model takes minutes per image. Prefer few-step
   distilled models; see `docs/image-models.md` → "Re-evaluating".
 
-
 ## ComfyUI on bree
 
 `hosts/pcs/bree/comfyui.nix` runs `comfyui.service` on bree's tailnet address, port 8188
 (firewall open on `tailscale0` only). It serves the auto-factory's card and concept art
-(loser-picks `tools/concept_comfy.py`: FLUX.2 klein 4B, stock nodes only). The install is the
-same `just comfyui-setup` as moria, run on bree: it clones to `~/ComfyUI`, builds a uv venv
-(CUDA torch, run through nix-ld) and fetches klein 4B, its text encoder and the VAE, not
-the base model. About 17 GB of models plus 7 GB of venv, all on `/` (52 GB free).
+(loser-picks `tools/concept_comfy.py`: klein 4B, stock nodes). Install is `just comfyui-setup`
+on bree: `~/ComfyUI`, a uv venv (CUDA torch via nix-ld), klein 4B, its text encoder and
+the VAE, no base model. About 16 GB of models plus 7 GB of venv on `/`.
 
 - **Order:** `just deploy` first (installs the unit, which skips until the venv exists),
   then `just comfyui-setup` on bree (it restarts the unit). Check:
