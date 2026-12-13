@@ -8,17 +8,20 @@
   vars,
   ...
 }: let
-  flake = "github:GregHilston/toolbox?dir=nixos";
+  repo = "github:GregHilston/toolbox";
   host = config.networking.hostName;
   # A live NVIDIA driver swap breaks the session until reboot.
   guardKernel = lib.elem "nvidia" config.services.xserver.videoDrivers;
 
   deploy = pkgs.writeShellScript "toolbox-deploy" ''
     set -euo pipefail
-    export PATH=${lib.makeBinPath [config.nix.package pkgs.coreutils]}
+    export PATH=${lib.makeBinPath [config.nix.package pkgs.coreutils pkgs.jq]}
 
+    # --refresh: the ref is otherwise cached for an hour.
+    rev=$(nix flake metadata --refresh --json ${repo} | jq -r .revision)
+    echo "toolbox-deploy: rev $rev"
     out=$(nix build --no-link --print-out-paths \
-      "${flake}#nixosConfigurations.${host}.config.system.build.toplevel")
+      "${repo}/$rev?dir=nixos#nixosConfigurations.${host}.config.system.build.toplevel")
 
     mode=switch
     ${lib.optionalString guardKernel ''
@@ -31,7 +34,7 @@
 
     nix-env -p /nix/var/nix/profiles/system --set "$out"
     "$out/bin/switch-to-configuration" "$mode"
-    echo "toolbox-deploy: $mode of $out"
+    echo "toolbox-deploy: $mode of $rev ($out)"
   '';
 in {
   systemd.services.toolbox-deploy = {

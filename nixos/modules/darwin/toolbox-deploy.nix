@@ -6,12 +6,19 @@
   vars,
   ...
 }: let
-  flake = "github:GregHilston/toolbox?dir=nixos";
+  repo = "github:GregHilston/toolbox";
 
   deploy = pkgs.writeShellScript "toolbox-deploy-root" ''
     set -euo pipefail
-    export PATH=/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:/usr/bin:/bin
-    exec darwin-rebuild switch --flake "${flake}#moria"
+    export PATH=${pkgs.jq}/bin:/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:/usr/bin:/bin
+    # sudo keeps the caller's HOME on macOS.
+    export HOME=/var/root
+    unset XDG_CONFIG_HOME NIX_CONFIG NIX_USER_CONF_FILES
+
+    # --refresh: the ref is otherwise cached for an hour.
+    rev=$(nix flake metadata --refresh --json ${repo} | jq -r .revision)
+    echo "toolbox-deploy: rev $rev"
+    exec darwin-rebuild switch --flake "${repo}/$rev?dir=nixos#moria"
   '';
 in {
   environment.etc."toolbox-deploy-root".source = deploy;
