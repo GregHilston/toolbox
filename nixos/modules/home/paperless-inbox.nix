@@ -15,7 +15,7 @@ in {
     };
     guiPasswordFile = lib.mkOption {
       type = lib.types.str;
-      default = "${config.home.homeDirectory}/.config/syncthing-gui/password";
+      default = "${config.home.homeDirectory}/.config/syncthing/gui-password";
       description = "Written by `just secrets`; never in the store.";
     };
   };
