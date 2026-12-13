@@ -62,9 +62,14 @@ BLOCKED = [
     "tools/worktree_gc.sh --remove",
     "worktree_gc.sh",
     "rm 'unbalanced",
+    "git worktree remove /tmp/wt",
+    "git -C /repo worktree remove --force /tmp/wt",
+    "wt-done.sh /tmp/wt; rm -rf /tmp/wt",
 ]
 
 ALLOWED = [
+    "wt-done.sh /home/u/Git/toolbox-wt-x",
+    "~/Git/toolbox/bin/wt-done.sh /tmp/wt && git status",
     "ls -la",
     "cat > a.md <<'E'\nafter a stray `rm -rf /dev/null` here\nE\ngh issue list",
     "git commit -m 'never run `rm x` or $(rm y)'",
