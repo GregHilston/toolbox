@@ -55,6 +55,19 @@
   resize = keys: x: y:
     bindWith keys "hl.dsp.window.resize({ x = ${ws x}, y = ${ws y}, relative = true })" {repeating = true;};
 
+  # splitratio acts on the focused window's parent.
+  equalize = ''
+    function()
+      local orig = hl.get_active_window()
+      for _, w in ipairs(hl.get_workspace_windows(hl.get_active_workspace())) do
+        if not w.floating then
+          hl.dispatch(hl.dsp.focus({ window = w }))
+          hl.dispatch(hl.dsp.layout("splitratio 1 exact"))
+        end
+      end
+      if orig then hl.dispatch(hl.dsp.focus({ window = orig })) end
+    end'';
+
   # A class of its own keeps it apart from the single-instance Ghostty.
   dropdownClass = "com.mitchellh.ghostty.dropdown";
 
@@ -309,8 +322,7 @@ in {
           # Dwindle zeroes the axis a window fills.
           (resize "ALT + minus" (-50) (-50))
           (resize "ALT + equal" 50 50)
-          (resize "ALT + SHIFT + minus" 0 (-50))
-          (resize "ALT + SHIFT + equal" 0 50)
+          (bind "ALT + SHIFT + equal" equalize)
           (bindWith "ALT + mouse:272" "hl.dsp.window.drag()" {mouse = true;})
           (bindWith "ALT + mouse:273" "hl.dsp.window.resize()" {mouse = true;})
           # Cmd owns Super+letter (mac-keys.nix).
