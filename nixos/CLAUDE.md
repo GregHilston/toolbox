@@ -51,7 +51,7 @@ starts a root unit (`modules/common/toolbox-deploy.nix`) or sudoers-pinned scrip
 (`modules/darwin/toolbox-deploy.nix`) that builds `github:GregHilston/toolbox` main and nothing
 else. Never widen it with a flake path, ref, argument or env var: that is root for the agent.
 bree switches only when the kernel and modules match the booted ones, else it sets boot.
-dungeon has none. This is not the only root path: moria (brew sudoers) and mines (passwordless wheel) already give the user root. Branch test deploys (`just flake_path=<dir> deploy`) stay Greg's.
+dungeon has none. mines (passwordless wheel) still gives the user root by other means. Branch test deploys (`just flake_path=<dir> deploy`) stay Greg's.
 
 ## Home-manager profiles: three layers, pick the lowest one that fits
 
@@ -1071,17 +1071,13 @@ with no env opt-out, so **nothing ticket-based survives `brew bundle`** — not 
 were tried. A sudoers rule is the only lever, and it works because the prompt is a
 plain tty prompt, not a GUI Authorization dialog.
 
-**Fixed** in `modules/darwin/common.nix`: NOPASSWD for only the binaries brew
-escalates, plus `security.pam.services.sudo_local.reattach = true` so Touch ID works
-from tmux. Not a security boundary — a speed bump.
-
-A syntax error in `/etc/sudoers.d/` locks you out of sudo entirely, so verify before
-deploying, and check each granted path exists (sudoers matches the resolved path):
-
-```bash
-nix eval --raw '.#darwinConfigurations.<host>.config.environment.etc."sudoers.d/10-nix-darwin-extra-config".text' > /tmp/su
-visudo -c -f /tmp/su
-```
+**Accepted, not fixed.** A NOPASSWD rule for the binaries brew escalates (`cp`, `rm`,
+`launchctl`, `installer`, with SETENV for `.pkg` casks) stopped the prompts, but
+passwordless root `cp` is root for any agent, so it was removed (2026-12-13). A deploy
+that installs or upgrades a cask now prompts per cask, and fails with no tty, so
+`toolbox-deploy-main` can't do it: Greg runs `just deploy` with Touch ID
+(`security.pam.services.sudo_local.reattach` makes that work from tmux). Deploys whose
+casks are all installed need no sudo from brew.
 
 ## Darwin `postActivation` is ONE shared bash script — always use a subshell
 
