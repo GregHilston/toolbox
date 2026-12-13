@@ -8,6 +8,7 @@
   # Imports your common/default.nix to share settings
   imports = [
     ../../../modules/common
+    ../../../modules/common/toolbox-deploy.nix
     # run `sudo nixos-generate-config --show-hardware-config > hardware-configuration.nix` to generate
     ./hardware-configuration.nix
   ];

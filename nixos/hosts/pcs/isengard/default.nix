@@ -2,6 +2,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../../modules/common
+    ../../../modules/common/toolbox-deploy.nix
   ];
 
   networking.hostName = "isengard";

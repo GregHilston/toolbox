@@ -44,6 +44,15 @@ and `curl -s localhost:8000/health` for what oMLX thinks its ceiling is.
 headless Docker server, **citadel** M5 Pro work laptop) and the rest are NixOS; `just deploy` picks the right one for the machine it runs on. **bree** is the NVIDIA gaming PC (disko, plasma-manager). **mines** is a NixOS guest on moria — not
 a Darwin host. **rohan** is a console-only writerdeck that skips the workstation layer.
 
+## Agents deploy merged main with the wrapper only
+
+After a merge, an agent runs `toolbox-deploy-main` on bree, moria, isengard or mines. It
+starts a root unit (`modules/common/toolbox-deploy.nix`) or sudoers-pinned script
+(`modules/darwin/toolbox-deploy.nix`) that builds `github:GregHilston/toolbox` main and nothing
+else. Never widen it with a flake path, ref, argument or env var: that is root for the agent.
+bree switches only when the kernel and modules match the booted ones, else it sets boot.
+dungeon has none. Branch test deploys (`just flake_path=<dir> deploy`) stay Greg's.
+
 ## Home-manager profiles: three layers, pick the lowest one that fits
 
 `modules/home/` is a stack, not a grab bag. Add things to the **narrowest** layer

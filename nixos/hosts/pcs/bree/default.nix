@@ -22,6 +22,7 @@
     ./upkeep.nix
     ../../../modules/common
     ../../../modules/common/backup-home.nix
+    ../../../modules/common/toolbox-deploy.nix
     ../../../modules/finance.nix
   ];
 

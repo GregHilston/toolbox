@@ -6,6 +6,7 @@
 }: {
   imports = [
     ../../../modules/darwin/common.nix
+    ../../../modules/darwin/toolbox-deploy.nix
     ../../../modules/darwin/homebrew-server.nix
     ../../../modules/darwin/home.nix
     ../../../modules/darwin/omlx.nix
