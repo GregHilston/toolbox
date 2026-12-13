@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  vars,
   ...
 }: let
   host = config.networking.hostName;
@@ -24,6 +25,14 @@
         "$summary"
     '';
   };
+
+  notify-gc-failed = pkgs.writeShellScript "agent-docker-gc-failed" ''
+    export XDG_RUNTIME_DIR=/run/user/$(id -u)
+    export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
+    ${pkgs.libnotify}/bin/notify-send --app-name=docker --urgency=critical \
+      "${host}: agent stack cleanup failed" \
+      "journalctl -u agent-docker-gc"
+  '';
 in {
   programs.nh.clean = {
     dates = "Sun 03:30";
@@ -43,10 +52,18 @@ in {
   # Agents name test stacks agent-<task>; nothing else is touched.
   systemd.services.agent-docker-gc = {
     description = "Remove stopped agent-* compose stacks";
+    after = ["docker.service"];
+    requires = ["docker.service"];
+    unitConfig.OnFailure = "agent-docker-gc-failed.service";
     serviceConfig = {
       Type = "oneshot";
       ExecStart = "${agent-docker-gc}/bin/agent-docker-gc";
     };
+  };
+  systemd.services.agent-docker-gc-failed.serviceConfig = {
+    Type = "oneshot";
+    User = vars.user.name;
+    ExecStart = notify-gc-failed;
   };
   systemd.timers.agent-docker-gc = {
     wantedBy = ["timers.target"];
