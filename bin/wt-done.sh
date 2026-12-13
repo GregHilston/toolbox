@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Remove one linked git worktree whose work is safe on GitHub, then its local branch.
+#
+# Run by agents, so nothing the caller controls may vouch for "merged" or "clean":
+# env, PATH and repo config are scrubbed or pinned, and the worktree must hold nothing
+# git would not bring back (no untracked files, no ignored files except rebuildable dirs).
+# "Merged" comes from GitHub's API only: repo config can fake any local fetch.
+set -euo pipefail
+IFS=$'\n\t'
+
+TRUSTED_PATH="/run/current-system/sw/bin:/etc/profiles/per-user/${USER:-nobody}/bin:/opt/homebrew/bin:/usr/bin:/bin"
+ORIGIN_RE='^(https://github\.com/|git@github\.com:)GregHilston/[A-Za-z0-9._-]+$'
+RESULT_RE='^result(-[A-Za-z0-9_-]+)?$'
+
+PATH=$TRUSTED_PATH
+for name in $(compgen -e); do
+  case "$name" in GH_CONFIG_DIR) ;; GIT_* | GH_* | GITHUB_*) unset "$name" ;; esac
+done
+
+die() { echo "wt-done: $*" >&2; exit 1; }
+
+[ $# -eq 1 ] || die "usage: wt-done.sh <worktree>"
+wt=$(cd -P -- "$1" 2>/dev/null && pwd -P) || die "no such directory: $1"
+[ -f "$wt/.git" ] || die "not a linked worktree: $wt"
+[ "$(git -C "$wt" rev-parse --show-toplevel)" = "$wt" ] || die "not a worktree root: $wt"
+
+common=$(cd -P -- "$(git -C "$wt" rev-parse --git-common-dir)" && pwd -P)
+gitdir=$(cd -P -- "$(git -C "$wt" rev-parse --git-dir)" && pwd -P)
+[ "$gitdir" != "$common" ] || die "main checkout: $wt"
+# A forged admin entry must not point git at an arbitrary directory.
+[ "$(dirname "$gitdir")" = "$common/worktrees" ] || die "unexpected git dir: $gitdir"
+[ "$(cat "$gitdir/gitdir")" = "$wt/.git" ] || die "admin entry does not point back at $wt"
+
+list=$(git -C "$wt" worktree list --porcelain)
+main=$(awk '/^worktree /{sub(/^worktree /,""); print; exit}' <<<"$list")
+[ "$wt" != "$main" ] || die "main checkout: $wt"
+entry=$(awk -v p="$wt" '$0=="worktree " p{f=1;next} /^worktree /{f=0} f' <<<"$list")
+[ -n "$entry" ] || die "git does not list $wt as a worktree"
+
+# Explicit flags: repo config must not hide files or edits.
+git_status() { git -c status.showUntrackedFiles=all -c core.fsmonitor=false -c core.untrackedCache=false -c core.checkStat=default -c core.trustctime=true -C "$wt" "$@"; }
+# skip-worktree and assume-unchanged hide edits to tracked files.
+hidden=$(git -C "$wt" ls-files -v | grep -E '^([a-z]|S) ' || true)
+[ -z "$hidden" ] || die "hidden tracked edits:"$'\n'"$hidden"
+left=""
+while IFS= read -r line; do
+  path=${line#!! }
+  case "$line" in
+    "!! "*) ;;
+    *) left+="$line"$'\n'; continue ;;
+  esac
+  # Only a real top-level venv or a nix result link is rebuildable.
+  if [[ $path == .venv/* && -f "$wt/.venv/pyvenv.cfg" && ! -L "$wt/.venv" ]]; then continue; fi
+  if [[ $path =~ $RESULT_RE && -L "$wt/$path" && $(readlink "$wt/$path") == /nix/store/* ]]; then continue; fi
+  left+="$line"$'\n'
+done < <(git_status status --porcelain --untracked-files=all --ignored)
+[ -z "$left" ] || die "not clean, would lose:"$'\n'"$left"
+
+# Raw config value: ls-remote --get-url applies insteadOf rewrites.
+url=$(git -C "$wt" config --get remote.origin.url)
+[[ $url =~ $ORIGIN_RE ]] || die "origin is not a GregHilston GitHub repo: $url"
+repo=${url##*[/:]}
+repo=GregHilston/${repo%.git}
+
+tip=$(git -C "$wt" rev-parse HEAD)
+branch=$(git -C "$wt" symbolic-ref --quiet --short HEAD || true)
+
+merged=0
+case "$(gh api "repos/$repo/compare/main...$tip" --jq .status 2>/dev/null || true)" in
+  behind | identical) merged=1 ;;
+esac
+if [ "$merged" = 0 ] && [ -n "$branch" ] && gh pr list --repo "$repo" --head "$branch" --state merged \
+    --json headRefOid --jq '.[].headRefOid' | grep -qx "$tip"; then
+  merged=1
+fi
+[ "$merged" = 1 ] || die "not merged: ${branch:-detached HEAD} at ${tip:0:9}"
+
+locked=0
+if grep -q '^locked' <<<"$entry"; then
+  locked=1
+  git -C "$main" worktree unlock "$wt"
+fi
+if ! git -C "$main" worktree remove "$wt"; then
+  [ "$locked" = 0 ] || git -C "$main" worktree lock "$wt"
+  die "git refused to remove $wt"
+fi
+echo "removed $wt"
+
+case "$branch" in
+  "" | main | master) ;;
+  *) git -C "$main" branch -D "$branch" ;;
+esac

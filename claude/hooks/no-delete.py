@@ -8,7 +8,8 @@ Reads the command the way a shell splits it, so a quoted "rm -rf" in a grep or a
 commit message passes and `bash -c 'rm x'` doesn't. Code that deletes without a
 command (Python's os.remove) is the sandbox's job, not this hook's. A shell run on
 a script file is judged by the file's contents (script_scan.py). Exit 2 blocks
-the call and sends stderr to the model. See tests/test_no_delete.py.
+the call and sends stderr to the model. `wt-done.sh <worktree>` run by name passes: it
+removes only a merged, clean linked worktree. `bash wt-done.sh` is scanned and blocked. See tests/test_no_delete.py.
 """
 
 import json

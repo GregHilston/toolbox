@@ -1,0 +1,246 @@
+"""bin/wt-done.sh removes a merged, clean linked worktree and nothing else."""
+
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parent.parent / "bin" / "wt-done.sh"
+GIT_ENV = {
+    "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+    "GIT_COMMITTER_EMAIL": "t@t", "GIT_CONFIG_GLOBAL": "/dev/null",
+}  # fmt: skip
+
+
+def git(cwd, *args):
+    env = {**os.environ, **GIT_ENV}
+    return subprocess.run(["git", "-C", str(cwd), *args], check=True, capture_output=True, text=True, env=env).stdout
+
+
+class TestWtDone(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        root = Path(self._tmp.name).resolve()
+        self.root = root
+        bin_dir = root / "bin"
+        bin_dir.mkdir()
+        # Stub gh: compare status, else merged-PR heads one per line.
+        stub = bin_dir / "gh"
+        stub.write_text(
+            '#!/bin/sh\n[ "$1" = api ] && { echo "${STUB_STATUS:-ahead}"; exit 0; }\nprintf "%s" "${STUB_HEADS:-}"\n'
+        )
+        stub.chmod(0o755)
+        self.env = {**os.environ, **GIT_ENV, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
+        origin = root / "origin.git"
+        git(root, "init", "-q", "--bare", "-b", "main", str(origin))
+        self.main = root / "main"
+        git(root, "clone", "-q", str(origin), str(self.main))
+        (self.main / "f").write_text("a\n")
+        (self.main / ".gitignore").write_text(".env\n.venv/\nresult\nsub/\n")
+        git(self.main, "add", "f", ".gitignore")
+        git(self.main, "commit", "-qm", "init")
+        git(self.main, "push", "-q", "origin", "main")
+
+    def worktree(self, name, commit=False):
+        path = self.root / name
+        git(self.main, "worktree", "add", "-q", "-b", name, str(path))
+        if commit:
+            (path / name).write_text("x\n")
+            git(path, "add", name)
+            git(path, "commit", "-qm", name)
+        return path
+
+    def patched(self, trusted_path=True):
+        """A copy that accepts the local origin, and optionally the stub gh."""
+        text = SCRIPT.read_text()
+        text = re.sub(r"^ORIGIN_RE=.*$", "ORIGIN_RE='.'", text, flags=re.M)
+        if trusted_path:
+            text = re.sub(r"^TRUSTED_PATH=.*$", f'TRUSTED_PATH="{self.env["PATH"]}"', text, flags=re.M)
+        copy = self.root / ("patched-tp.sh" if trusted_path else "patched.sh")
+        copy.write_text(text)
+        copy.chmod(0o755)
+        return copy
+
+    def run_script(self, *args, heads="", status="behind", script=None, env=None):
+        env = {**self.env, "STUB_HEADS": heads, "STUB_STATUS": status, **(env or {})}
+        script = script or self.patched()
+        return subprocess.run([str(script), *map(str, args)], capture_output=True, text=True, env=env, cwd=self.root)
+
+    def branches(self):
+        return git(self.main, "branch", "--format=%(refname:short)").split()
+
+    def test_ancestor_branch_is_removed_with_its_branch(self):
+        wt = self.worktree("done")
+        result = self.run_script(wt)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(wt.exists())
+        self.assertNotIn("done", self.branches())
+
+    def test_locked_worktree_is_removed(self):
+        wt = self.worktree("locked")
+        git(self.main, "worktree", "lock", str(wt))
+        self.assertEqual(self.run_script(wt).returncode, 0)
+        self.assertFalse(wt.exists())
+
+    def test_squash_merged_pr_counts(self):
+        wt = self.worktree("squashed", commit=True)
+        tip = git(wt, "rev-parse", "HEAD").strip()
+        result = self.run_script(wt, heads=tip + "\n", status="ahead")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(wt.exists())
+        self.assertNotIn("squashed", self.branches())
+
+    def test_commit_after_merged_pr_head_is_refused(self):
+        wt = self.worktree("late", commit=True)
+        old = git(wt, "rev-parse", "HEAD").strip()
+        (wt / "more").write_text("y\n")
+        git(wt, "add", "more")
+        git(wt, "commit", "-qm", "more")
+        self.assertNotEqual(self.run_script(wt, heads=old + "\n", status="ahead").returncode, 0)
+        self.assertTrue(wt.exists())
+
+    def test_unmerged_is_refused(self):
+        wt = self.worktree("wip", commit=True)
+        self.assertNotEqual(self.run_script(wt, status="ahead").returncode, 0)
+        self.assertTrue(wt.exists())
+        self.assertIn("wip", self.branches())
+
+    def test_dirty_is_refused(self):
+        for name, dirty in (("untracked", "new"), ("modified", "f")):
+            with self.subTest(name):
+                wt = self.worktree(name)
+                (wt / dirty).write_text("changed\n")
+                self.assertNotEqual(self.run_script(wt).returncode, 0)
+                self.assertTrue(wt.exists())
+
+    def test_ignored_files_are_refused_but_rebuildable_dirs_pass(self):
+        wt = self.worktree("secret")
+        (wt / ".env").write_text("KEY=1\n")
+        result = self.run_script(wt)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue((wt / ".env").exists())
+        (wt / ".env").unlink()
+        (wt / ".venv").mkdir()
+        (wt / ".venv" / "pyvenv.cfg").write_text("x")
+        (wt / ".venv" / "x").write_text("x")
+        result = self.run_script(wt)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(wt.exists())
+
+    def test_config_cannot_hide_untracked_files(self):
+        wt = self.worktree("hidden")
+        git(self.main, "config", "status.showUntrackedFiles", "no")
+        (wt / "new").write_text("x")
+        self.assertNotEqual(self.run_script(wt).returncode, 0)
+        env = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "status.showUntrackedFiles", "GIT_CONFIG_VALUE_0": "no"}
+        self.assertNotEqual(self.run_script(wt, env=env).returncode, 0)
+        self.assertTrue((wt / "new").exists())
+
+    def test_fake_gh_on_path_is_ignored(self):
+        wt = self.worktree("faked", commit=True)
+        tip = git(wt, "rev-parse", "HEAD").strip()
+        fake = self.root / "fake"
+        fake.mkdir()
+        marker = self.root / "fake-ran"
+        (fake / "gh").write_text(f'#!/bin/sh\ntouch {marker}\necho {tip}\n')
+        (fake / "gh").chmod(0o755)
+        script = self.patched(trusted_path=False)
+        env = {"PATH": f"{fake}:{os.environ['PATH']}", "GH_REPO": "x/y"}
+        self.assertNotEqual(self.run_script(wt, script=script, env=env).returncode, 0)
+        self.assertFalse(marker.exists())
+        self.assertTrue(wt.exists())
+
+    def test_local_repo_cannot_vouch_for_unmerged_commits(self):
+        wt = self.worktree("forged", commit=True)
+        git(wt, "push", "-q", "origin", "forged:main")
+        git(self.main, "config", f"url.{self.root}/origin.git.insteadOf", "https://github.com/GregHilston/x")
+        result = self.run_script(wt, status="ahead")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue(wt.exists())
+
+    def test_hidden_tracked_edits_are_refused(self):
+        for flag in ("--skip-worktree", "--assume-unchanged"):
+            with self.subTest(flag):
+                wt = self.worktree("hide" + flag[2:6])
+                git(wt, "update-index", flag, "f")
+                (wt / "f").write_text("precious\n")
+                self.assertNotEqual(self.run_script(wt).returncode, 0)
+                self.assertTrue(wt.exists())
+
+    def test_allowlist_is_narrow(self):
+        plain = self.worktree("plain")
+        (plain / ".venv").mkdir()
+        (plain / ".venv" / "notes").write_text("precious")
+        self.assertNotEqual(self.run_script(plain).returncode, 0)
+        secret = self.worktree("secret-result")
+        (secret / "result").write_text("KEY")
+        self.assertNotEqual(self.run_script(secret).returncode, 0)
+        outside = self.worktree("outside-result")
+        (outside / "result").symlink_to("/etc")
+        self.assertNotEqual(self.run_script(outside).returncode, 0)
+        nested = self.worktree("nested")
+        (nested / "sub" / ".venv").mkdir(parents=True)
+        (nested / "sub" / ".venv" / "pyvenv.cfg").write_text("x")
+        self.assertNotEqual(self.run_script(nested).returncode, 0)
+        for wt in (plain, secret, outside, nested):
+            self.assertTrue(wt.exists())
+
+    def test_nix_result_link_is_removed(self):
+        wt = self.worktree("built")
+        (wt / "result").symlink_to("/nix/store/abc-x")
+        self.assertEqual(self.run_script(wt).returncode, 0)
+        self.assertFalse(wt.exists())
+
+    def test_non_github_origin_is_refused(self):
+        wt = self.worktree("elsewhere")
+        result = self.run_script(wt, script=SCRIPT)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("origin", result.stderr)
+        self.assertTrue(wt.exists())
+
+    def test_main_checkout_is_refused(self):
+        self.assertNotEqual(self.run_script(self.main).returncode, 0)
+        self.assertTrue((self.main / ".git").is_dir())
+
+    def test_other_directories_are_refused(self):
+        plain = self.root / "plain"
+        plain.mkdir()
+        (plain / "keep").write_text("x")
+        sub = self.main / "sub"
+        sub.mkdir()
+        for target in (plain, sub, self.root / "missing", self.root / "origin.git"):
+            with self.subTest(target=target.name):
+                self.assertNotEqual(self.run_script(target).returncode, 0)
+        self.assertTrue((plain / "keep").exists())
+        self.assertTrue(sub.exists())
+
+    def test_symlink_to_main_checkout_is_refused(self):
+        link = self.root / "link"
+        link.symlink_to(self.main)
+        self.assertNotEqual(self.run_script(link).returncode, 0)
+        self.assertTrue((self.main / "f").exists())
+
+    def test_forged_git_file_is_refused(self):
+        fake = self.root / "fake"
+        fake.mkdir()
+        (fake / ".git").write_text(f"gitdir: {self.main}/.git\n")
+        (fake / "keep").write_text("x")
+        self.assertNotEqual(self.run_script(fake).returncode, 0)
+        # A hand-written admin entry that points back is still not a real worktree.
+        admin = self.main / ".git" / "worktrees" / "fake"
+        admin.mkdir(parents=True)
+        (admin / "gitdir").write_text(f"{fake}/.git\n")
+        (admin / "HEAD").write_text(git(self.main, "rev-parse", "HEAD"))
+        (admin / "commondir").write_text("../..\n")
+        (fake / ".git").write_text(f"gitdir: {admin}\n")
+        self.assertNotEqual(self.run_script(fake).returncode, 0)
+        self.assertTrue((fake / "keep").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
