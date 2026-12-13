@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -28,9 +29,9 @@ class TestWtDone(unittest.TestCase):
         self.root = root
         bin_dir = root / "bin"
         bin_dir.mkdir()
-        # Stub gh: prints $GH_HEADS, one merged-PR head per line.
+        # Stub gh: prints $STUB_HEADS, one merged-PR head per line.
         stub = bin_dir / "gh"
-        stub.write_text('#!/bin/sh\nprintf "%s" "${GH_HEADS:-}"\n')
+        stub.write_text('#!/bin/sh\nprintf "%s" "${STUB_HEADS:-}"\n')
         stub.chmod(0o755)
         self.env = {**os.environ, **GIT_ENV, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
         origin = root / "origin.git"
@@ -38,7 +39,8 @@ class TestWtDone(unittest.TestCase):
         self.main = root / "main"
         git(root, "clone", "-q", str(origin), str(self.main))
         (self.main / "f").write_text("a\n")
-        git(self.main, "add", "f")
+        (self.main / ".gitignore").write_text(".env\n.venv/\n")
+        git(self.main, "add", "f", ".gitignore")
         git(self.main, "commit", "-qm", "init")
         git(self.main, "push", "-q", "origin", "main")
 
@@ -51,9 +53,21 @@ class TestWtDone(unittest.TestCase):
             git(path, "commit", "-qm", name)
         return path
 
-    def run_script(self, *args, heads=""):
-        env = {**self.env, "GH_HEADS": heads}
-        return subprocess.run([str(SCRIPT), *map(str, args)], capture_output=True, text=True, env=env, cwd=self.root)
+    def patched(self, trusted_path=True):
+        """A copy that accepts the local origin, and optionally the stub gh."""
+        text = SCRIPT.read_text()
+        text = re.sub(r"^ORIGIN_RE=.*$", "ORIGIN_RE='.'", text, flags=re.M)
+        if trusted_path:
+            text = re.sub(r"^TRUSTED_PATH=.*$", f'TRUSTED_PATH="{self.env["PATH"]}"', text, flags=re.M)
+        copy = self.root / ("patched-tp.sh" if trusted_path else "patched.sh")
+        copy.write_text(text)
+        copy.chmod(0o755)
+        return copy
+
+    def run_script(self, *args, heads="", script=None, env=None):
+        env = {**self.env, "STUB_HEADS": heads, **(env or {})}
+        script = script or self.patched()
+        return subprocess.run([str(script), *map(str, args)], capture_output=True, text=True, env=env, cwd=self.root)
 
     def branches(self):
         return git(self.main, "branch", "--format=%(refname:short)").split()
@@ -102,6 +116,55 @@ class TestWtDone(unittest.TestCase):
                 self.assertNotEqual(self.run_script(wt).returncode, 0)
                 self.assertTrue(wt.exists())
 
+    def test_ignored_files_are_refused_but_rebuildable_dirs_pass(self):
+        wt = self.worktree("secret")
+        (wt / ".env").write_text("KEY=1\n")
+        result = self.run_script(wt)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue((wt / ".env").exists())
+        (wt / ".env").unlink()
+        (wt / ".venv").mkdir()
+        (wt / ".venv" / "x").write_text("x")
+        result = self.run_script(wt)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(wt.exists())
+
+    def test_config_cannot_hide_untracked_files(self):
+        wt = self.worktree("hidden")
+        git(self.main, "config", "status.showUntrackedFiles", "no")
+        (wt / "new").write_text("x")
+        self.assertNotEqual(self.run_script(wt).returncode, 0)
+        env = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "status.showUntrackedFiles", "GIT_CONFIG_VALUE_0": "no"}
+        self.assertNotEqual(self.run_script(wt, env=env).returncode, 0)
+        self.assertTrue((wt / "new").exists())
+
+    def test_fake_gh_on_path_is_ignored(self):
+        wt = self.worktree("faked", commit=True)
+        tip = git(wt, "rev-parse", "HEAD").strip()
+        fake = self.root / "fake"
+        fake.mkdir()
+        marker = self.root / "fake-ran"
+        (fake / "gh").write_text(f'#!/bin/sh\ntouch {marker}\necho {tip}\n')
+        (fake / "gh").chmod(0o755)
+        script = self.patched(trusted_path=False)
+        env = {"PATH": f"{fake}:{os.environ['PATH']}", "GH_REPO": "x/y"}
+        self.assertNotEqual(self.run_script(wt, script=script, env=env).returncode, 0)
+        self.assertFalse(marker.exists())
+        self.assertTrue(wt.exists())
+
+    def test_failed_fetch_is_refused(self):
+        wt = self.worktree("nofetch")
+        git(self.main, "remote", "set-url", "origin", str(self.root / "gone.git"))
+        self.assertNotEqual(self.run_script(wt).returncode, 0)
+        self.assertTrue(wt.exists())
+
+    def test_non_github_origin_is_refused(self):
+        wt = self.worktree("elsewhere")
+        result = self.run_script(wt, script=SCRIPT)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("origin", result.stderr)
+        self.assertTrue(wt.exists())
+
     def test_main_checkout_is_refused(self):
         self.assertNotEqual(self.run_script(self.main).returncode, 0)
         self.assertTrue((self.main / ".git").is_dir())
@@ -129,6 +192,14 @@ class TestWtDone(unittest.TestCase):
         fake.mkdir()
         (fake / ".git").write_text(f"gitdir: {self.main}/.git\n")
         (fake / "keep").write_text("x")
+        self.assertNotEqual(self.run_script(fake).returncode, 0)
+        # A hand-written admin entry that points back is still not a real worktree.
+        admin = self.main / ".git" / "worktrees" / "fake"
+        admin.mkdir(parents=True)
+        (admin / "gitdir").write_text(f"{fake}/.git\n")
+        (admin / "HEAD").write_text(git(self.main, "rev-parse", "HEAD"))
+        (admin / "commondir").write_text("../..\n")
+        (fake / ".git").write_text(f"gitdir: {admin}\n")
         self.assertNotEqual(self.run_script(fake).returncode, 0)
         self.assertTrue((fake / "keep").exists())
 
