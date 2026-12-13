@@ -4,13 +4,13 @@
 # Run by agents, so nothing the caller controls may vouch for "merged" or "clean":
 # env, PATH and repo config are scrubbed or pinned, and the worktree must hold nothing
 # git would not bring back (no untracked files, no ignored files except rebuildable dirs).
-# The merged check is HEAD on origin/main, or the head of a merged PR (squash merges).
+# "Merged" comes from GitHub's API only: repo config can fake any local fetch.
 set -euo pipefail
 IFS=$'\n\t'
 
 TRUSTED_PATH="/run/current-system/sw/bin:/etc/profiles/per-user/${USER:-nobody}/bin:/opt/homebrew/bin:/usr/bin:/bin"
 ORIGIN_RE='^(https://github\.com/|git@github\.com:)GregHilston/[A-Za-z0-9._-]+$'
-REBUILDABLE='^!! (.*/)?(\.venv|node_modules|__pycache__|\.direnv)/|^!! result(-[A-Za-z0-9_-]+)?$'
+RESULT_RE='^result(-[A-Za-z0-9_-]+)?$'
 
 PATH=$TRUSTED_PATH
 for name in $(compgen -e); do
@@ -37,12 +37,27 @@ main=$(awk '/^worktree /{sub(/^worktree /,""); print; exit}' <<<"$list")
 entry=$(awk -v p="$wt" '$0=="worktree " p{f=1;next} /^worktree /{f=0} f' <<<"$list")
 [ -n "$entry" ] || die "git does not list $wt as a worktree"
 
-# Explicit flags: a status.showUntrackedFiles=no in config must not hide files.
-left=$(git -c status.showUntrackedFiles=all -C "$wt" status --porcelain --untracked-files=all --ignored \
-  | grep -Ev "$REBUILDABLE" || true)
+# Explicit flags: repo config must not hide files or edits.
+git_status() { git -c status.showUntrackedFiles=all -c core.fsmonitor=false -c core.untrackedCache=false -C "$wt" "$@"; }
+# skip-worktree and assume-unchanged hide edits to tracked files.
+hidden=$(git -C "$wt" ls-files -v | grep -E '^([a-z]|S) ' || true)
+[ -z "$hidden" ] || die "hidden tracked edits:"$'\n'"$hidden"
+left=""
+while IFS= read -r line; do
+  path=${line#!! }
+  case "$line" in
+    "!! "*) ;;
+    *) left+="$line"$'\n'; continue ;;
+  esac
+  # Only a real top-level venv or a nix result link is rebuildable.
+  if [[ $path == .venv/* && -f "$wt/.venv/pyvenv.cfg" && ! -L "$wt/.venv" ]]; then continue; fi
+  if [[ $path =~ $RESULT_RE && -L "$wt/$path" && $(readlink "$wt/$path") == /nix/store/* ]]; then continue; fi
+  left+="$line"$'\n'
+done < <(git_status status --porcelain --untracked-files=all --ignored)
 [ -z "$left" ] || die "not clean, would lose:"$'\n'"$left"
 
-url=$(git -C "$wt" ls-remote --get-url origin)
+# Raw config value: ls-remote --get-url applies insteadOf rewrites.
+url=$(git -C "$wt" config --get remote.origin.url)
 [[ $url =~ $ORIGIN_RE ]] || die "origin is not a GregHilston GitHub repo: $url"
 repo=${url##*[/:]}
 repo=GregHilston/${repo%.git}
@@ -50,11 +65,11 @@ repo=GregHilston/${repo%.git}
 tip=$(git -C "$wt" rev-parse HEAD)
 branch=$(git -C "$wt" symbolic-ref --quiet --short HEAD || true)
 
-git -C "$wt" fetch --quiet "$url" main || die "fetch failed"
 merged=0
-if git -C "$wt" merge-base --is-ancestor "$tip" FETCH_HEAD; then
-  merged=1
-elif [ -n "$branch" ] && gh pr list --repo "$repo" --head "$branch" --state merged \
+case "$(gh api "repos/$repo/compare/main...$tip" --jq .status 2>/dev/null || true)" in
+  behind | identical) merged=1 ;;
+esac
+if [ "$merged" = 0 ] && [ -n "$branch" ] && gh pr list --repo "$repo" --head "$branch" --state merged \
     --json headRefOid --jq '.[].headRefOid' | grep -qx "$tip"; then
   merged=1
 fi

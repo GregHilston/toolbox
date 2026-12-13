@@ -29,9 +29,11 @@ class TestWtDone(unittest.TestCase):
         self.root = root
         bin_dir = root / "bin"
         bin_dir.mkdir()
-        # Stub gh: prints $STUB_HEADS, one merged-PR head per line.
+        # Stub gh: compare status, else merged-PR heads one per line.
         stub = bin_dir / "gh"
-        stub.write_text('#!/bin/sh\nprintf "%s" "${STUB_HEADS:-}"\n')
+        stub.write_text(
+            '#!/bin/sh\n[ "$1" = api ] && { echo "${STUB_STATUS:-ahead}"; exit 0; }\nprintf "%s" "${STUB_HEADS:-}"\n'
+        )
         stub.chmod(0o755)
         self.env = {**os.environ, **GIT_ENV, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
         origin = root / "origin.git"
@@ -39,7 +41,7 @@ class TestWtDone(unittest.TestCase):
         self.main = root / "main"
         git(root, "clone", "-q", str(origin), str(self.main))
         (self.main / "f").write_text("a\n")
-        (self.main / ".gitignore").write_text(".env\n.venv/\n")
+        (self.main / ".gitignore").write_text(".env\n.venv/\nresult\nsub/\n")
         git(self.main, "add", "f", ".gitignore")
         git(self.main, "commit", "-qm", "init")
         git(self.main, "push", "-q", "origin", "main")
@@ -64,8 +66,8 @@ class TestWtDone(unittest.TestCase):
         copy.chmod(0o755)
         return copy
 
-    def run_script(self, *args, heads="", script=None, env=None):
-        env = {**self.env, "STUB_HEADS": heads, **(env or {})}
+    def run_script(self, *args, heads="", status="behind", script=None, env=None):
+        env = {**self.env, "STUB_HEADS": heads, "STUB_STATUS": status, **(env or {})}
         script = script or self.patched()
         return subprocess.run([str(script), *map(str, args)], capture_output=True, text=True, env=env, cwd=self.root)
 
@@ -88,7 +90,7 @@ class TestWtDone(unittest.TestCase):
     def test_squash_merged_pr_counts(self):
         wt = self.worktree("squashed", commit=True)
         tip = git(wt, "rev-parse", "HEAD").strip()
-        result = self.run_script(wt, heads=tip + "\n")
+        result = self.run_script(wt, heads=tip + "\n", status="ahead")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(wt.exists())
         self.assertNotIn("squashed", self.branches())
@@ -99,12 +101,12 @@ class TestWtDone(unittest.TestCase):
         (wt / "more").write_text("y\n")
         git(wt, "add", "more")
         git(wt, "commit", "-qm", "more")
-        self.assertNotEqual(self.run_script(wt, heads=old + "\n").returncode, 0)
+        self.assertNotEqual(self.run_script(wt, heads=old + "\n", status="ahead").returncode, 0)
         self.assertTrue(wt.exists())
 
     def test_unmerged_is_refused(self):
         wt = self.worktree("wip", commit=True)
-        self.assertNotEqual(self.run_script(wt).returncode, 0)
+        self.assertNotEqual(self.run_script(wt, status="ahead").returncode, 0)
         self.assertTrue(wt.exists())
         self.assertIn("wip", self.branches())
 
@@ -124,6 +126,7 @@ class TestWtDone(unittest.TestCase):
         self.assertTrue((wt / ".env").exists())
         (wt / ".env").unlink()
         (wt / ".venv").mkdir()
+        (wt / ".venv" / "pyvenv.cfg").write_text("x")
         (wt / ".venv" / "x").write_text("x")
         result = self.run_script(wt)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -152,11 +155,46 @@ class TestWtDone(unittest.TestCase):
         self.assertFalse(marker.exists())
         self.assertTrue(wt.exists())
 
-    def test_failed_fetch_is_refused(self):
-        wt = self.worktree("nofetch")
-        git(self.main, "remote", "set-url", "origin", str(self.root / "gone.git"))
-        self.assertNotEqual(self.run_script(wt).returncode, 0)
+    def test_local_repo_cannot_vouch_for_unmerged_commits(self):
+        wt = self.worktree("forged", commit=True)
+        git(wt, "push", "-q", "origin", "forged:main")
+        git(self.main, "config", f"url.{self.root}/origin.git.insteadOf", "https://github.com/GregHilston/x")
+        result = self.run_script(wt, status="ahead")
+        self.assertNotEqual(result.returncode, 0)
         self.assertTrue(wt.exists())
+
+    def test_hidden_tracked_edits_are_refused(self):
+        for flag in ("--skip-worktree", "--assume-unchanged"):
+            with self.subTest(flag):
+                wt = self.worktree("hide" + flag[2:6])
+                git(wt, "update-index", flag, "f")
+                (wt / "f").write_text("precious\n")
+                self.assertNotEqual(self.run_script(wt).returncode, 0)
+                self.assertTrue(wt.exists())
+
+    def test_allowlist_is_narrow(self):
+        plain = self.worktree("plain")
+        (plain / ".venv").mkdir()
+        (plain / ".venv" / "notes").write_text("precious")
+        self.assertNotEqual(self.run_script(plain).returncode, 0)
+        secret = self.worktree("secret-result")
+        (secret / "result").write_text("KEY")
+        self.assertNotEqual(self.run_script(secret).returncode, 0)
+        outside = self.worktree("outside-result")
+        (outside / "result").symlink_to("/etc")
+        self.assertNotEqual(self.run_script(outside).returncode, 0)
+        nested = self.worktree("nested")
+        (nested / "sub" / ".venv").mkdir(parents=True)
+        (nested / "sub" / ".venv" / "pyvenv.cfg").write_text("x")
+        self.assertNotEqual(self.run_script(nested).returncode, 0)
+        for wt in (plain, secret, outside, nested):
+            self.assertTrue(wt.exists())
+
+    def test_nix_result_link_is_removed(self):
+        wt = self.worktree("built")
+        (wt / "result").symlink_to("/nix/store/abc-x")
+        self.assertEqual(self.run_script(wt).returncode, 0)
+        self.assertFalse(wt.exists())
 
     def test_non_github_origin_is_refused(self):
         wt = self.worktree("elsewhere")
