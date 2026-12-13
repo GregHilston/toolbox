@@ -45,7 +45,7 @@ Keep it in a file every builder reads. A Claude subagent already inherits the gl
 - Give builders the audit's file:line findings, not just the goal.
 - A builder still running background probes sends stale "not merged" notices after merge;
   ignore them.
-- Keep briefs in the repo; scratch stays in `/tmp/<task>/`.
+- Keep briefs in the repo; scratch stays in `/tmp/agent/<task>/`.
 - Builders test a host script with stubs called by full path, never the built script: on
   2026-12-11 a `writeShellApplication` test put its own `systemctl` first and restarted the
   real llama-cpp.

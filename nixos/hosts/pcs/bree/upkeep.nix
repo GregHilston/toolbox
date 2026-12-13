@@ -6,6 +6,12 @@
 }: let
   host = config.networking.hostName;
 
+  agent-docker-gc = pkgs.writeShellApplication {
+    name = "agent-docker-gc";
+    runtimeInputs = with pkgs; [docker coreutils findutils];
+    text = builtins.readFile ./agent-docker-gc.sh;
+  };
+
   check-update = pkgs.writeShellApplication {
     name = "check-update";
     runtimeInputs = with pkgs; [nvd libnotify gnugrep coreutils];
@@ -33,6 +39,22 @@ in {
   # No catch-up run right after a switch.
   systemd.timers.nh-clean.timerConfig.Persistent = lib.mkForce false;
   systemd.timers.docker-prune.timerConfig.Persistent = lib.mkForce false;
+
+  # Agents name test stacks agent-<task>; nothing else is touched.
+  systemd.services.agent-docker-gc = {
+    description = "Remove stopped agent-* compose stacks";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${agent-docker-gc}/bin/agent-docker-gc";
+    };
+  };
+  systemd.timers.agent-docker-gc = {
+    wantedBy = ["timers.target"];
+    timerConfig = {
+      OnCalendar = "daily";
+      Persistent = false;
+    };
+  };
 
   services.fwupd.enable = true;
 

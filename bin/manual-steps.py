@@ -35,7 +35,8 @@ ASK = (
     "step write one imperative line with the host it runs on, what must be done first, "
     "and the exact command if there is one. Write them as Markdown bullets to {path} "
     "(just the bullets, no heading), or write the single word None there if nothing is "
-    "left. Then reply: written."
+    "left. Leave out /tmp/agent scratch and agent-* Docker stacks: they clean "
+    "themselves. Then reply: written."
 )
 
 
