@@ -31,7 +31,12 @@
   };
   # Dead links drop in 90s instead of hanging a session.
   # 1Password's approval-gated key stalls headless ssh.
-  mesh = lib.mapAttrs (_: h: h // {ServerAliveInterval = 30; IdentitiesOnly = true;}) (lib.mergeAttrsList (map meshHost ["moria" "dungeon" "citadel" "foundation" "bree" "steamdeck"]));
+  mesh = lib.mapAttrs (_: h:
+    h
+    // {
+      ServerAliveInterval = 30;
+      IdentitiesOnly = true;
+    }) (lib.mergeAttrsList (map meshHost ["moria" "dungeon" "citadel" "foundation" "bree" "steamdeck"]));
   # Reused sockets ride out Wi-Fi blips; bree only, since parallel agent
   # sessions to the Macs would hit sshd's MaxSessions.
   keepAlive = {
