@@ -10,7 +10,8 @@ IFS=$'\n\t'
 
 TRUSTED_PATH="/run/current-system/sw/bin:/etc/profiles/per-user/${USER:-nobody}/bin:/opt/homebrew/bin:/usr/bin:/bin"
 ORIGIN_RE='^(https://github\.com/|git@github\.com:)GregHilston/[A-Za-z0-9._-]+$'
-RESULT_RE='^result(-[A-Za-z0-9_-]+)?$'
+PYC_RE='(^|/)__pycache__/[^/]+\.pyc$'
+CACHE_RE='^(.*/)?(\.pytest_cache|\.ruff_cache)/'
 
 PATH=$TRUSTED_PATH
 for name in $(compgen -e); do
@@ -49,9 +50,11 @@ while IFS= read -r line; do
     "!! "*) ;;
     *) left+="$line"$'\n'; continue ;;
   esac
-  # Only a real top-level venv or a nix result link is rebuildable.
+  # Removing a link never touches its target; caches and the venv rebuild.
+  [[ -L "$wt/$path" ]] && continue
   if [[ $path == .venv/* && -f "$wt/.venv/pyvenv.cfg" && ! -L "$wt/.venv" ]]; then continue; fi
-  if [[ $path =~ $RESULT_RE && -L "$wt/$path" && $(readlink "$wt/$path") == /nix/store/* ]]; then continue; fi
+  [[ $path =~ $PYC_RE ]] && continue
+  if [[ $path =~ $CACHE_RE && -f "$wt/${BASH_REMATCH[0]}CACHEDIR.TAG" ]]; then continue; fi
   left+="$line"$'\n'
 done < <(git_status status --porcelain --untracked-files=all --ignored)
 [ -z "$left" ] || die "not clean, would lose:"$'\n'"$left"
