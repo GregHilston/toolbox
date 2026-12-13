@@ -34,6 +34,8 @@
       "journalctl -u agent-docker-gc"
   '';
 in {
+  imports = [../../../modules/common/notify-failure.nix];
+
   programs.nh.clean = {
     dates = "Sun 03:30";
     extraArgs = lib.mkForce "--keep-since 14d --keep 5";
@@ -44,6 +46,11 @@ in {
     min-free = 20 * 1024 * 1024 * 1024;
     max-free = 50 * 1024 * 1024 * 1024;
   };
+
+  # Unattended: a failure is otherwise invisible.
+  systemd.services = lib.genAttrs ["nixos-upgrade" "nh-clean" "docker-prune"] (_: {
+    unitConfig.OnFailure = "notify-failure@%n.service";
+  });
 
   # No catch-up run right after a switch.
   systemd.timers.nh-clean.timerConfig.Persistent = lib.mkForce false;
@@ -89,5 +96,21 @@ in {
       OnCalendar = "*-*-* 09:00";
       Persistent = false;
     };
+  };
+
+  # A full / has stalled builds and upgrades here.
+  systemd.user.services.disk-warn = {
+    description = "Warn when / passes 90% used";
+    path = [pkgs.libnotify pkgs.coreutils pkgs.gawk];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      used=$(df --output=pcent / | awk 'NR==2 {print $1+0}')
+      [ "$used" -lt 90 ] || notify-send --app-name=disk --urgency=critical \
+        "${host}: / is $used% full" "nh clean all --keep 3; docker system prune"
+    '';
+  };
+  systemd.user.timers.disk-warn = {
+    wantedBy = ["timers.target"];
+    timerConfig.OnCalendar = "hourly";
   };
 }
