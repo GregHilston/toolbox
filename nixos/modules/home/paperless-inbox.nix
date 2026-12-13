@@ -13,6 +13,11 @@ in {
       type = lib.types.str;
       default = "${config.home.homeDirectory}/PaperlessInbox";
     };
+    guiPasswordFile = lib.mkOption {
+      type = lib.types.str;
+      default = "${config.home.homeDirectory}/.config/syncthing/gui-password";
+      description = "Written by `just secrets`; never in the store.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -20,6 +25,10 @@ in {
       enable = true;
       overrideDevices = true;
       overrideFolders = true;
+      guiCredentials = {
+        username = config.home.username;
+        passwordFile = cfg.guiPasswordFile;
+      };
       settings = {
         options = {
           globalAnnounceEnabled = false;

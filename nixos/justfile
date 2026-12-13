@@ -346,6 +346,20 @@ secrets:
     op inject -f -i secrets/wayvnc.conf.tpl -o secrets/wayvnc.conf
     chmod 600 secrets/wayvnc.conf
   fi
+  # Syncthing GUI/REST login (modules/home/paperless-inbox.nix).
+  # Prefix match: moria's hostname may be its Bonjour name.
+  case "$(hostname -s)" in
+    bree*|moria*)
+      # Read first: a failed read must not leave an empty file (auth off).
+      if pw="$(op read 'op://Infra/Syncthing GUI/password')" && [ -n "$pw" ]; then
+        mkdir -p "$HOME/.config/syncthing"
+        (umask 077; printf '%s' "$pw" > "$HOME/.config/syncthing/gui-password")
+      else
+        echo "WARN: op://Infra/Syncthing GUI/password unreadable; Syncthing GUI login not written" >&2
+      fi
+      unset pw
+      ;;
+  esac
   just work-secrets
   echo "Secrets generated. Run 'just deploy' to deploy."
 
