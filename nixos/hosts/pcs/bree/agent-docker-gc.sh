@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # Removes agent-* compose stacks whose containers all stopped over 3 days ago.
 docker=${DOCKER:-docker}
 cutoff=$(date -u -d '3 days ago' +%Y-%m-%dT%H:%M:%S)
