@@ -38,7 +38,7 @@ entry=$(awk -v p="$wt" '$0=="worktree " p{f=1;next} /^worktree /{f=0} f' <<<"$li
 [ -n "$entry" ] || die "git does not list $wt as a worktree"
 
 # Explicit flags: repo config must not hide files or edits.
-git_status() { git -c status.showUntrackedFiles=all -c core.fsmonitor=false -c core.untrackedCache=false -C "$wt" "$@"; }
+git_status() { git -c status.showUntrackedFiles=all -c core.fsmonitor=false -c core.untrackedCache=false -c core.checkStat=default -c core.trustctime=true -C "$wt" "$@"; }
 # skip-worktree and assume-unchanged hide edits to tracked files.
 hidden=$(git -C "$wt" ls-files -v | grep -E '^([a-z]|S) ' || true)
 [ -z "$hidden" ] || die "hidden tracked edits:"$'\n'"$hidden"
