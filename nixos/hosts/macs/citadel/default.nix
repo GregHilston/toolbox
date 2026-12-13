@@ -19,12 +19,13 @@
   networking.hostName = "citadel";
 
   assertions = let
-    isNuvio = p: (p.pname or "") == "nuvio";
+    personalOnly = ["nuvio"];
     homePkgs = lib.concatMap (u: u.home.packages) (lib.attrValues config.home-manager.users);
+    found = lib.filter (p: lib.elem (p.pname or "") personalOnly) (homePkgs ++ config.environment.systemPackages);
   in [
     {
-      assertion = !(lib.any isNuvio (homePkgs ++ config.environment.systemPackages));
-      message = "citadel must not install nuvio";
+      assertion = found == [];
+      message = "citadel installs no personal-only apps: ${lib.concatMapStringsSep ", " (p: p.pname) found}";
     }
   ];
 
