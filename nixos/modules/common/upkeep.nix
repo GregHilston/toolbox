@@ -12,6 +12,9 @@
     flags = lib.mkDefault ["--all" "--filter" "until=168h"];
   };
 
+  # Agent scratch ages out; the rest of /tmp is live.
+  systemd.tmpfiles.rules = ["d /tmp/agent 1777 root root 7d"];
+
   # A build must not die on a full disk; bree sets larger.
   nix.settings = {
     min-free = lib.mkDefault (2 * 1024 * 1024 * 1024);
