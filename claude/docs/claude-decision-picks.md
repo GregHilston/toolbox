@@ -17,6 +17,7 @@ Read this before you put a design, visual or tooling pick to Greg. The global `C
 - **API:** call it before offering the pick. On 2026-10-30 he chose a collector for "true hourly numbers" that AdGuard's API doesn't have on a 30-day window; the build found it only after he'd answered.
 - **Game rule:** read the code before describing it (2026-10-31, a lock). Cite a source for another game's rule, not memory (2026-11-12, he asked "Is that true?" about ROUNDS).
 - **Link:** load it and check it shows what he is meant to see (2026-11-12, two Fava links showed empty journals).
+- **Config:** read it, and its comments, before offering a fix to it. On 2026-12-13 Claude offered to narrow moria's brew sudoers rule to the `brew` binary; the file already said brew itself sudoes `cp`, `rm` and `launchctl`, so that fix would have broken every cask.
 - **Echoed value:** when a response echoes a value other than the one you sent, find out why before building on it. On 2026-11-12 an image call answered quality `low` to a `high` request, and a tool and a retry loop were built before research showed quality can't be set on that route.
 - **His free-text answers** often change the design: read them before filing, and put them on the ticket as soon as the round ends.
 
