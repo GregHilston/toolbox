@@ -41,7 +41,7 @@ class TestWtDone(unittest.TestCase):
         self.main = root / "main"
         git(root, "clone", "-q", str(origin), str(self.main))
         (self.main / "f").write_text("a\n")
-        (self.main / ".gitignore").write_text(".env\n.venv/\nresult\nsub/\n")
+        (self.main / ".gitignore").write_text(".env\n.venv/\nresult\nsub/\n.pre-commit-config.yaml\n__pycache__/\n.pytest_cache/\n.ruff_cache/\n")
         git(self.main, "add", "f", ".gitignore")
         git(self.main, "commit", "-qm", "init")
         git(self.main, "push", "-q", "origin", "main")
@@ -180,21 +180,45 @@ class TestWtDone(unittest.TestCase):
         secret = self.worktree("secret-result")
         (secret / "result").write_text("KEY")
         self.assertNotEqual(self.run_script(secret).returncode, 0)
-        outside = self.worktree("outside-result")
-        (outside / "result").symlink_to("/etc")
-        self.assertNotEqual(self.run_script(outside).returncode, 0)
         nested = self.worktree("nested")
         (nested / "sub" / ".venv").mkdir(parents=True)
         (nested / "sub" / ".venv" / "pyvenv.cfg").write_text("x")
         self.assertNotEqual(self.run_script(nested).returncode, 0)
-        for wt in (plain, secret, outside, nested):
+        for wt in (plain, secret, nested):
             self.assertTrue(wt.exists())
 
-    def test_nix_result_link_is_removed(self):
-        wt = self.worktree("built")
-        (wt / "result").symlink_to("/nix/store/abc-x")
-        self.assertEqual(self.run_script(wt).returncode, 0)
+    def test_rebuildable_ignored_entries_pass(self):
+        wt = self.worktree("caches")
+        (wt / "result").symlink_to("/etc")
+        (wt / ".pre-commit-config.yaml").symlink_to("/nonexistent")
+        deep = wt / "a" / "b" / "__pycache__"
+        deep.mkdir(parents=True)
+        (deep / "m.cpython-312.pyc").write_text("x")
+        for cache in (".pytest_cache", "a/.ruff_cache"):
+            (wt / cache / "v").mkdir(parents=True)
+            (wt / cache / "CACHEDIR.TAG").write_text("x")
+            (wt / cache / "v" / "lastfailed").write_text("{}")
+        result = self.run_script(wt)
+        self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(wt.exists())
+
+    def test_look_alike_ignored_entries_are_refused(self):
+        cases = {
+            "pycache-txt": ("__pycache__/notes.txt", None),
+            "real-config": (".pre-commit-config.yaml", None),
+            "untagged-cache": (".pytest_cache/v/x", None),
+            "tag-elsewhere": ("a/.ruff_cache/x", "CACHEDIR.TAG"),
+        }
+        for name, (path, tag) in cases.items():
+            with self.subTest(name):
+                wt = self.worktree(name)
+                file = wt / path
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text("precious")
+                if tag:
+                    (wt / tag).write_text("x")
+                self.assertNotEqual(self.run_script(wt).returncode, 0)
+                self.assertTrue(file.exists())
 
     def test_non_github_origin_is_refused(self):
         wt = self.worktree("elsewhere")
