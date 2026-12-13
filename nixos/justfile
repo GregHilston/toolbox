@@ -346,6 +346,14 @@ secrets:
     op inject -f -i secrets/wayvnc.conf.tpl -o secrets/wayvnc.conf
     chmod 600 secrets/wayvnc.conf
   fi
+  # Syncthing GUI/REST login (modules/home/paperless-inbox.nix).
+  case "$(hostname -s)" in
+    bree|moria)
+      umask 077
+      mkdir -p "$HOME/.config/syncthing-gui"
+      op read 'op://Infra/Syncthing GUI/password' > "$HOME/.config/syncthing-gui/password"
+      ;;
+  esac
   just work-secrets
   echo "Secrets generated. Run 'just deploy' to deploy."
 
