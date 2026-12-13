@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Deploy GitHub main to this host, with no sudo password. Agents run this after a merge.
+# Takes no arguments on purpose: the root side (nixos/modules/*/toolbox-deploy.nix)
+# deploys origin/main only, so a branch test deploy stays `just deploy` by hand.
+set -euo pipefail
+IFS=$'\n\t'
+
+[ $# -eq 0 ] || { echo "toolbox-deploy-main takes no arguments." >&2; exit 2; }
+
+case "$(uname -s)" in
+  Linux)
+    since=$(date '+%Y-%m-%d %H:%M:%S')
+    status=0
+    systemctl start toolbox-deploy.service || status=$?
+    log=$(journalctl -u toolbox-deploy.service --since "$since" --no-pager -o cat || true)
+    printf '%s\n' "$log"
+    echo "deployed rev: $(printf '%s\n' "$log" | sed -n 's/^toolbox-deploy: rev //p' | tail -1)"
+    exit "$status"
+    ;;
+  Darwin)
+    root_script=$(readlink -f /etc/toolbox-deploy-root)
+    # The user-side AeroSpace restore that `just deploy` does around the rebuild.
+    "$HOME/Git/toolbox/bin/aerospace-save-state.sh" || true
+    status=0
+    log=$(mktemp)
+    sudo -n "$root_script" 2>&1 | tee "$log" || status=${PIPESTATUS[0]}
+    echo "deployed rev: $(sed -n 's/^toolbox-deploy: rev //p' "$log" | tail -1)"
+    rm -f "$log"
+    "$HOME/Git/toolbox/bin/aerospace-restore-state.sh" || true
+    exit "$status"
+    ;;
+  *)
+    echo "unsupported OS" >&2
+    exit 1
+    ;;
+esac
