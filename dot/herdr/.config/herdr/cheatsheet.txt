@@ -39,4 +39,8 @@ AEROSPACE
   Alt /              tiles layout        Alt ,              accordion layout
   Alt+Shift ;        service mode
 
+ZED
+  zed <folder>       add to this window's sidebar   zed -n <folder>  new window
+  Ctrl+click a project in the left sidebar to switch to it
+
 Inside Herdr, Ctrl+D closes the pane's shell, not Herdr.
