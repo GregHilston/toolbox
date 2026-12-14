@@ -79,7 +79,7 @@ class TestOtariAsk(unittest.TestCase):
         (self.repo / ".claude" / "CLAUDE.md").write_text("Use vitest.\n")
         self.calls = root / "calls.jsonl"
         self.cache = root / "cache"
-        self.env = {"PATH": f"{self.bin}:/usr/bin:/bin", "HOME": str(root),
+        self.env = {"PATH": f"{self.bin}:{os.environ['PATH']}", "HOME": str(root),
                     "OTARI_ASK_CACHE": str(self.cache), "TOOLBOX_HOME": str(root / "toolbox"),
                     "OTARI_API_KEY": "otk_test", "FAKE_CLAUDE_LOG": str(self.calls), "FAKE_CLAUDE_OUT": OK}
 

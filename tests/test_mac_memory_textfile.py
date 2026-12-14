@@ -6,6 +6,7 @@ must not take them down with it.
 
 from __future__ import annotations
 
+import os
 import subprocess
 import tempfile
 import unittest
@@ -50,8 +51,8 @@ def run(memory_pressure: str, top: str = f"cat <<'X'\n{TOP}X") -> tuple[int, str
             (stubs / name).write_text(f"#!/bin/sh\n{body}\n")
             (stubs / name).chmod(0o755)
         out = Path(tmp, "out")
-        env = {"PATH": f"{stubs}:/usr/bin:/bin", "HOME": tmp, "NODE_EXPORTER_TEXTFILE_DIR": str(out)}
-        rc = subprocess.run(["/bin/bash", str(SCRIPT)], env=env, capture_output=True).returncode
+        env = {"PATH": f"{stubs}:{os.environ['PATH']}", "HOME": tmp, "NODE_EXPORTER_TEXTFILE_DIR": str(out)}
+        rc = subprocess.run(["bash", str(SCRIPT)], env=env, capture_output=True).returncode
         prom = out / "memory.prom"
         leftovers = [p.name for p in out.iterdir() if p.name != "memory.prom"]
         return rc, (prom.read_text() if prom.exists() else "") + "".join(leftovers)
