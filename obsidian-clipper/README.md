@@ -25,6 +25,9 @@ delete it after the import.
 
 ## Import the templates
 
+After editing a template, import it in Firefox before pushing: the template parser
+rejects things the Interpreter accepts, such as a double quote inside a prompt.
+
 Open the extension, click the cog, select any template, then **Import** (top right) and
 pick a file from `templates/`. Repeat for each file. Re-importing a template whose name
 already exists adds a copy named `recipe (1)` and so on; delete the old one.
