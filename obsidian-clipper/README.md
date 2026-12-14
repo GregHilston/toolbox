@@ -35,7 +35,8 @@ top after every import, or unmatched pages get whichever template you imported l
 
 A property that already exists in **Properties** keeps the type it has there, not the one
 in the file. If `dinner` or `leftovers` imports as text instead of a checkbox, fix its type
-in that list.
+in that list. `author` must be Text: the stock Default template makes it multitext, and
+clips then write it as a list.
 
 ## Saying why
 
@@ -74,6 +75,13 @@ after clipping recipes, and re-clip any it flags.
 Wait for the run to finish before **Add to Obsidian**. A clip saved before it answers
 gets the prompt's own text as `protein`, and `dinner` and `leftovers` silently become
 `false`.
+
+## Empty files on bree
+
+On bree (Hyprland) every clip arrives as an empty file. Firefox puts the note on the
+clipboard, but Obsidian creates the file before it can read the clipboard, under both
+Wayland and XWayland. Paste the clip into the empty note by hand. **Legacy mode** sends
+the note in the link instead and works there, but very long pages then fail silently.
 
 ## What a live clip captures
 
