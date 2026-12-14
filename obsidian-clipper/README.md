@@ -36,9 +36,10 @@ in that list.
 
 Every clip template has an empty `note` property at the top of the popup. Type why you
 are saving the page there. The vault's `/triage unfiled` turns it into the clip's why
-line, picks `topics` and drops `note`. On Reddit, wait for the page to finish loading
-before opening the clipper: a late URL change refreshes the popup and can wipe what you
-typed ([obsidian-clipper#1008](https://github.com/obsidianmd/obsidian-clipper/issues/1008)).
+line, picks `topics` and drops `note`. On Firefox for Android, wait for the page to
+finish loading before opening the clipper: a late refresh of the popup can wipe what
+you typed, most often on Reddit
+([obsidian-clipper#1008](https://github.com/obsidianmd/obsidian-clipper/issues/1008)).
 
 ## Vault
 
