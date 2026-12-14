@@ -306,8 +306,9 @@ in {
           (bind "ALT + Tab" "hl.dsp.focus({ workspace = \"previous\" })")
           (bind "ALT + SHIFT + Tab" "hl.dsp.workspace.move({ monitor = \"+1\" })")
           (bind "ALT + SHIFT + semicolon" "hl.dsp.submap(\"service\")")
-          (resize "ALT + minus" (-50) 0)
-          (resize "ALT + equal" 50 0)
+          # Dwindle zeroes the axis a window fills.
+          (resize "ALT + minus" (-50) (-50))
+          (resize "ALT + equal" 50 50)
           (resize "ALT + SHIFT + minus" 0 (-50))
           (resize "ALT + SHIFT + equal" 0 50)
           (bindWith "ALT + mouse:272" "hl.dsp.window.drag()" {mouse = true;})

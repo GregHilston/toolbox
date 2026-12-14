@@ -46,6 +46,7 @@ Bash runs through rtk's hook; `rtk proxy <cmd>` runs one command unfiltered.
 - A check or report I read speaks only when it's sure: a false alarm costs more than a late one. Measure it on real data before shipping it, and rerun a cause once before writing it into a doc.
 - Say plainly who ran a mistake, what it would have done on a worse target, and what stops it next time.
 - Each step in a list I run names what must be done first ("after `just deploy` on bree").
+- Run the tests and checks CI would run locally, and have me try a change on the host, before asking to merge; CI is the second check, never the first.
 - Dispatch a new or changed CI workflow once and read its output before merging what it produces: a green run can still ship bad output.
 - Before changing something I use, find the copy I actually use.
 - A hand-installed app or binary is never done: put it in nix (a pinned build or a flake input) so every host gets the same one.
@@ -72,7 +73,7 @@ Read on demand, each when its trigger comes up:
 - **Opus** only when I ask.
 - **DeepSeek** (`pi-ask`) for second-opinion reviews of logic, bulk reading, and by default implementation and research. Run `deepseek-preflight.py` first.
 - **Headless Claude** (`claude -p`, Agent SDK) drains the 5-hour window 2-3x faster; prefer pi or an interactive session.
-- **Subagents stop at green CI; you merge and clean up.** Auto mode refuses their merges; they keep scratch in one `/tmp/agent/<task>/` and leave session tools to you. After the merge, run `wt-done.sh <worktree>`: it removes a merged, clean worktree and its branch, locked or not, and refuses the rest.
+- **Subagents stop at green CI; you merge and clean up.** Auto mode refuses their merges; they keep scratch in one `/tmp/agent/<task>/` and leave session tools to you. After the merge, run `wt-done.sh <worktree>`: it removes a merged, clean worktree and its branch, locked or not, and refuses the rest. Any session, in any repo, does this for its own worktree once its PR merges; a repo rule to leave removal to Greg means `rm` and raw `git worktree remove`, not this.
 - **Scratch cleans itself.** Keep short-lived scratch in `/tmp/agent/<task>/` (NixOS hosts delete idle files after 7 days; macOS clears `/tmp` on its own), never worktrees or anything long-lived. Name test compose stacks `agent-<task>` (`docker compose -p`); bree removes them 3 days after they stop. Neither is a leftover to report.
 - **Point a delegated task at the repo's own rules** (command, skill, `CLAUDE.md` section) rather than restating them.
 - Before routing work to `pi`, a local model or bulk generation, read `~/Git/toolbox/claude/docs/claude-model-picking.md`.
