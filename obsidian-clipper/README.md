@@ -16,7 +16,12 @@ The extension keeps its settings in `browser.storage.sync` and its source never 
 `storage.managed`, so a Firefox enterprise policy can install it but cannot configure it.
 Settings that live anywhere else are an open upstream request
 ([obsidian-clipper#174](https://github.com/obsidianmd/obsidian-clipper/issues/174)).
-With Firefox Sync on, they follow you to your other Firefoxes.
+With Firefox Sync's **Add-ons** on, they follow you to your other desktop Firefoxes,
+sometimes an hour later. Firefox for Android never syncs extension data
+([bug 1625257](https://bugzilla.mozilla.org/show_bug.cgi?id=1625257)), so set up on a
+desktop, then under **General** use **Export all settings** and on the phone **Import
+all settings**, which replaces everything there. The file holds API keys in plain text:
+delete it after the import.
 
 ## Import the templates
 
