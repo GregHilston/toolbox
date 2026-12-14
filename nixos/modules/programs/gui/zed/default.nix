@@ -30,4 +30,9 @@
       }
     ];
   };
+
+  # nixpkgs names the CLI zeditor; brew already ships zed.
+  home.packages = lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+    (pkgs.writeShellScriptBin "zed" ''exec zeditor "$@"'')
+  ];
 }
