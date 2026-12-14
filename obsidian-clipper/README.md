@@ -53,16 +53,23 @@ whichever vault Obsidian opened last.
 
 ## Interpreter (the recipe template only)
 
-The recipe template asks a model for `protein`, `dinner` and `leftovers`. Under
+The recipe template asks a model for `protein`, `dinner`, `leftovers` and the
+`## At a Glance` table (the vault's `docs/recipe-notes.md`), with weights in grams. Under
 **Interpreter**, turn it on, turn on **Automatically run**, and add:
 
-- a provider: custom, Base URL `https://llm.grehg2.xyz/v1/chat/completions`, API key the
-  LiteLLM master key from 1Password (`Infra`). The key lives only in the browser's
-  storage; never commit it.
-- a model: that provider, model ID `local-small`.
+- a provider: Custom, named `Flash`, Base URL
+  `https://api.deepseek.com/v1/chat/completions`, your DeepSeek API key. The key lives
+  only in the browser's storage; never commit it.
+- a model: that provider, model ID `deepseek-v4-flash`, set as the default.
 
-The template's context is only the recipe's name, description, category, yield and
-ingredients, so the request stays small. The gateway is reachable only over Tailscale.
+The name must not contain "deepseek": the clipper turns DeepSeek's thinking off for any
+provider so named, and without thinking Flash got the table's spans right on 2 of 14
+pages, against 13 of 13 with it. Thinking makes a recipe clip take 30-40 seconds. Keep the
+popup open until it finishes; on Android, closing it loses the run.
+
+The template's context is the recipe's name, description, category, yield, ingredients
+and instructions. A table can still come out ragged: run `notes-audit-recipe-tables.py`
+after clipping recipes, and re-clip any it flags.
 
 Wait for the run to finish before **Add to Obsidian**. A clip saved before it answers
 gets the prompt's own text as `protein`, and `dinner` and `leftovers` silently become
