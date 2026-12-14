@@ -46,6 +46,7 @@ Bash runs through rtk's hook; `rtk proxy <cmd>` runs one command unfiltered.
 - A check or report I read speaks only when it's sure: a false alarm costs more than a late one. Measure it on real data before shipping it, and rerun a cause once before writing it into a doc.
 - Say plainly who ran a mistake, what it would have done on a worse target, and what stops it next time.
 - Each step in a list I run names what must be done first ("after `just deploy` on bree").
+- Run the tests and checks CI would run locally, and have me try a change on the host, before asking to merge; CI is the second check, never the first.
 - Dispatch a new or changed CI workflow once and read its output before merging what it produces: a green run can still ship bad output.
 - Before changing something I use, find the copy I actually use.
 - A hand-installed app or binary is never done: put it in nix (a pinned build or a flake input) so every host gets the same one.
