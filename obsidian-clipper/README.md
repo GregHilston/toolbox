@@ -25,12 +25,20 @@ pick a file from `templates/`. Repeat for each file. Re-importing a template who
 already exists adds a copy named `recipe (1)` and so on; delete the old one.
 
 An import lands at the top of the list, and the top template is the fallback for any page
-no trigger matches. Drag your general-purpose template back to the top afterwards, or
-unmatched pages get whichever template you imported last.
+no trigger matches. `article` has no triggers and is that fallback: drag it back to the
+top after every import, or unmatched pages get whichever template you imported last.
 
 A property that already exists in **Properties** keeps the type it has there, not the one
 in the file. If `dinner` or `leftovers` imports as text instead of a checkbox, fix its type
 in that list.
+
+## Saying why
+
+Every clip template has an empty `note` property at the top of the popup. Type why you
+are saving the page there. The vault's `/triage unfiled` turns it into the clip's why
+line, picks `topics` and drops `note`. On Reddit, wait for the page to finish loading
+before opening the clipper: a late URL change refreshes the popup and can wipe what you
+typed ([obsidian-clipper#1008](https://github.com/obsidianmd/obsidian-clipper/issues/1008)).
 
 ## Vault
 

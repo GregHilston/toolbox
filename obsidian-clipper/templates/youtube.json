@@ -7,6 +7,11 @@
   "noteContentFormat": "\n\n## Content\n\n![]({{url}})\n{% if transcript %}\n{{transcript|callout:(\"quote\", \"Transcript\", true)}}\n{% endif %}",
   "properties": [
     {
+      "name": "note",
+      "value": "",
+      "type": "text"
+    },
+    {
       "name": "type",
       "value": "youtube",
       "type": "text"

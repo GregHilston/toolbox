@@ -7,6 +7,11 @@
   "noteContentFormat": "\n\n## Content\n\n{{content}}\n",
   "properties": [
     {
+      "name": "note",
+      "value": "",
+      "type": "text"
+    },
+    {
       "name": "type",
       "value": "hn",
       "type": "text"
