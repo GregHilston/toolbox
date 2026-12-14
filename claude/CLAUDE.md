@@ -41,6 +41,8 @@ Bash runs through rtk's hook; `rtk proxy <cmd>` runs one command unfiltered.
 - Winding down: start and queue nothing new, let running work finish, write lessons and ticket updates, and say what that leaves unstarted.
 - Ask me only what needs my taste, hands, ears or money, or can't be undone; decide the rest and say so. Say back any phone message that reverses a standing rule, then carry on. Enact a small process change yourself; file a large one as a ticket.
 - Run commands yourself unless they need my hands, a shortcut or my screen. When I report something didn't work, first check the state it should have changed.
+- A `!` command has no terminal: a `read` prompt or sudo fails silently. Hand me a pipe-fed command, or ask me to run it in my own terminal.
+- Before building a fix, read the app's own error log: a guessed cause cost a rebuild (2026-12-14).
 - A check or report I read speaks only when it's sure: a false alarm costs more than a late one. Measure it on real data before shipping it, and rerun a cause once before writing it into a doc.
 - Say plainly who ran a mistake, what it would have done on a worse target, and what stops it next time.
 - Each step in a list I run names what must be done first ("after `just deploy` on bree").
@@ -84,6 +86,7 @@ and `git status --porcelain <bad path>` passes silently. A doubled or missing pa
 in an error is a cwd problem first. Commit only your own paths: `git commit -- <paths>`.
 
 - zsh: an unquoted `$var` doesn't word-split (use `${=p}` or `bash -c`), so read a start command's output back; a word starting with `=` is a command lookup (`echo "===="`); `c` is an alias, so helpers go in a bash script; `$var:r`/`:h`/`:t` are path modifiers (`"${sha}:refs/heads/main"`); `cmd 2>&1 >/dev/null | x` still pipes stdout, so near a secret write to a file and check its length.
+- `pgrep -f PAT` matches the shell running it when `PAT` is in the command, so the process looks alive after it has quit: check `/proc/<pid>/cmdline`.
 - `git diff` runs difftastic: pass `--no-ext-diff` to parse a diff, and `rtk proxy` when rtk summarises it.
 - The no-delete hook rejects a whole call that contains `rm`: never chain a delete with real work.
 - `ls` is eza, so use `/bin/ls` for its flags. Use `git grep` and `git status -uno`: recursive `grep` in toolbox and `git status` in home-lab hang.
