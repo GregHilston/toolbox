@@ -30,7 +30,7 @@ class TestGodotShim(unittest.TestCase):
         real.chmod(0o755)
         self.real = real
         # shim dir first, as .zshenv puts it; the shim must skip itself.
-        self.env = {"PATH": f"{SHIM.parent}:{real.parent}:/usr/bin:/bin", "HOME": self.tmp.name}
+        self.env = {"PATH": f"{SHIM.parent}:{real.parent}:{os.environ['PATH']}", "HOME": self.tmp.name}
 
     def tearDown(self) -> None:
         self.tmp.cleanup()
@@ -75,7 +75,7 @@ class TestGodotShim(unittest.TestCase):
         farm = Path(self.tmp.name) / "farm"
         farm.mkdir()
         (farm / "godot").symlink_to(SHIM)
-        out, _ = self.run_godot("--headless", "x", PATH=f"{farm}:{self.real.parent}:/usr/bin:/bin")
+        out, _ = self.run_godot("--headless", "x", PATH=f"{farm}:{self.real.parent}:{os.environ['PATH']}")
         self.assertEqual(out.stdout.strip(), "args: --headless x")
 
 
