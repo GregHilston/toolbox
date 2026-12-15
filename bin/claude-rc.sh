@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # Serve one ~/Git repo to the Claude app over Remote Control.
 #
-# dungeon runs one per repo as a launchd agent; moria runs them in zellij
-# (`rc` in .zshrc). Each session the app spawns gets its own git worktree,
-# except in the notes vault: its edits belong on main, not on a branch nobody
-# merges. Permission mode defaults to auto because dungeon's sessions have the
-# Docker socket of the whole lab; moria's layout asks for bypass.
+# nixos/modules/claude-rc.nix runs one per repo on each host, and
+# bin/claude-rc-watchdog.py restarts any whose login dies. Each session
+# the app spawns gets its own git worktree, except in the notes vault: its
+# edits belong on main, not on a branch nobody merges.
 set -euo pipefail
 IFS=$'\n\t'
 

@@ -80,24 +80,6 @@
       StandardErrorPath = "/Users/${vars.user.name}/Library/Logs/${name}-run.log";
     };
   };
-
-  # A Claude Remote Control server for one ~/Git repo, so the Claude app can
-  # start sessions in it (toolbox bin/claude-rc.sh). KeepAlive because the
-  # server exits when it has been offline for a while.
-  mkClaudeRcAgent = repo: {
-    serviceConfig = {
-      ProgramArguments = [
-        "/bin/bash"
-        "/Users/${vars.user.name}/${vars.paths.toolbox}/bin/claude-rc.sh"
-        repo
-      ];
-      RunAtLoad = true;
-      KeepAlive = true;
-      ThrottleInterval = 30;
-      StandardOutPath = "/Users/${vars.user.name}/Library/Logs/claude-rc-${repo}.log";
-      StandardErrorPath = "/Users/${vars.user.name}/Library/Logs/claude-rc-${repo}.log";
-    };
-  };
 in {
   imports = [
     ../../../modules/darwin/common.nix
@@ -107,6 +89,7 @@ in {
     ../../../modules/darwin/t3code-server.nix
     # Never citadel: personal finance stays off the work laptop.
     ../../../modules/finance.nix
+    ../../../modules/darwin/claude-rc.nix
   ];
 
   networking.hostName = "dungeon";
@@ -836,12 +819,8 @@ in {
     };
   };
 
-  # One-time setup before these can serve: nixos/docs/darwin-post-deploy.md.
-  launchd.user.agents.claude-rc-toolbox = mkClaudeRcAgent "toolbox";
-  launchd.user.agents.claude-rc-home-lab = mkClaudeRcAgent "home-lab";
-  launchd.user.agents.claude-rc-ccs = mkClaudeRcAgent "ccs";
-  launchd.user.agents.claude-rc-notes = mkClaudeRcAgent "notes";
-  launchd.user.agents.claude-rc-blurts-server = mkClaudeRcAgent "blurts-server";
+  # The lab's Docker socket: no bypass here.
+  custom.claudeRc.permissionMode = "auto";
 
   # ---------------------------------------------------------------------------
   # Monitoring exporters for the home-lab Prometheus/Grafana stack.

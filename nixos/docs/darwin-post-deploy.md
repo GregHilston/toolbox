@@ -140,22 +140,33 @@ snapshot yet): `bash scripts/backup-restore-drill.sh >> ~/Library/Logs/backup-re
 Full checklist, including the one-time fob mountpoint step: home-lab
 `docs/runbooks/backup-offsite.md` → Deploy checklist.
 
-## Claude Remote Control (dungeon; moria on demand)
-The `claude-rc-<repo>` launchd agents (hosts/macs/dungeon/default.nix) serve toolbox,
-home-lab, ccs, notes and blurts-server to the Claude app through `bin/claude-rc.sh`. On moria, `rc` starts
-the same five in a background zellij session, and `zjk claude-rc` stops them. A server with
-no TTY cannot answer a prompt, so do these once per host in a GUI session (VNC on dungeon):
+## Claude Remote Control (dungeon, moria and bree)
+`modules/{darwin,common}/claude-rc.nix` run `bin/claude-rc-all.sh`, which serves each repo
+listed in `~/Git/home-lab/claude-rc-repos` (private, so this public repo names none),
+one `bin/claude-rc.sh` server per line, restarting any that exits. Logs: one per repo in
+`~/Library/Logs/claude-rc/` on the Macs, `~/.local/state/claude-rc/logs/` on bree. After
+editing the list, restart the supervisor: `launchctl kickstart -k gui/$(id -u)/org.nixos.claude-rc`
+on a Mac, `systemctl --user restart claude-rc` on bree.
+
+`bin/claude-rc-watchdog.py` runs every 5 minutes. A server whose log last says
+`must be logged in` or `(code 401)` is killed for the supervisor to restart; on a Mac the
+keychain's Claude token is deleted first when `~/.claude/.credentials.json` is newer.
+Claude over SSH refreshes that file while launchd refreshes the keychain, and each
+refresh kills the other copy (anthropics/claude-code#99314; dungeon, 2026-12-14). Still
+failing 5 minutes later, it sends one Pushover alert.
+
+A server with no TTY cannot answer a prompt, so do these once per host in a GUI session
+(VNC on dungeon), and again for each repo added to the list:
 - [ ] `claude` then `/login` with the Claude account. A `claude setup-token` token cannot
       serve Remote Control.
-- [ ] In each of `~/Git/{toolbox,home-lab,ccs,notes,blurts-server}`, run `claude` once and accept the
-      workspace trust dialog.
+- [ ] In each repo on the list, run `claude` once and accept the workspace trust dialog.
 - [ ] Run `claude remote-control` once in any repo, answer `Enable Remote Control?` with `y`,
       then quit it.
 - [ ] dungeon only: run `claude --permission-mode auto` once and accept the auto mode opt-in.
-      moria's bypass mode needs no prompt: `skipDangerousModePermissionPrompt` is in the
-      stowed settings.json.
-- [ ] Verify: `tail ~/Library/Logs/claude-rc-home-lab.log` shows `Connected`, and the repos
-      appear under the Code tab in the Claude app.
+      moria and bree run bypass, which needs no prompt: `skipDangerousModePermissionPrompt`
+      is in the stowed settings.json.
+- [ ] Verify: the repos appear under the Code tab in the Claude app, and each log ends in
+      `Ready` or `Connected`.
 
 ## Voice Input (Karabiner + FluidVoice)
 Hold Caps Lock to dictate, or tap it to toggle hands-free; add Shift for a voice command,

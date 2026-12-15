@@ -26,7 +26,10 @@
     ../../../modules/common/backup-home.nix
     ../../../modules/common/toolbox-deploy.nix
     ../../../modules/finance.nix
+    ../../../modules/common/claude-rc.nix
   ];
+
+  custom.claudeRc.permissionMode = "bypassPermissions";
 
   networking.hostName = "bree";
 
