@@ -18,7 +18,7 @@
     export PATH=${lib.makeBinPath [config.nix.package pkgs.coreutils pkgs.jq]}
 
     # --refresh: the ref is otherwise cached for an hour.
-    rev=$(nix flake metadata --refresh --json ${repo} | jq -r .revision)
+    rev=$(nix flake metadata --refresh --json "${repo}?dir=nixos" | jq -r .revision)
     echo "toolbox-deploy: rev $rev"
     out=$(nix build --no-link --print-out-paths \
       "${repo}/$rev?dir=nixos#nixosConfigurations.${host}.config.system.build.toplevel")

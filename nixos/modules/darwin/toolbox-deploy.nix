@@ -16,7 +16,7 @@
     unset XDG_CONFIG_HOME NIX_CONFIG NIX_USER_CONF_FILES
 
     # --refresh: the ref is otherwise cached for an hour.
-    rev=$(nix flake metadata --refresh --json ${repo} | jq -r .revision)
+    rev=$(nix flake metadata --refresh --json "${repo}?dir=nixos" | jq -r .revision)
     echo "toolbox-deploy: rev $rev"
     exec darwin-rebuild switch --flake "${repo}/$rev?dir=nixos#moria"
   '';
