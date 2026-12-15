@@ -13,6 +13,12 @@
   # Reuse would resume the live Plasma session instead of starting Hyprland.
   services.displayManager.sddm.settings.Users.ReuseSession = false;
 
+  # Screen share times out on a stale PipeWire.
+  systemd.user.services.xdg-desktop-portal-hyprland = {
+    partOf = ["pipewire.service"];
+    after = ["pipewire.service"];
+  };
+
   environment.systemPackages = [
     # The module would replace Plasma's SSH_ASKPASS.
     pkgs.seahorse
