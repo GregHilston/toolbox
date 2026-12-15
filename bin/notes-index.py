@@ -152,6 +152,12 @@ def count_tags(root: Path, paths: list[str]) -> dict[str, list[str]]:
     return tag_map
 
 
+def tags_naming_notes(tag_map: dict[str, list[str]], paths: list[str]) -> dict[str, list[str]]:
+    """Tags that should be `topics` links: the vault rule is link it if a note exists."""
+    stems = {PurePosixPath(p).stem.lower() for p in paths}
+    return {t: f for t, f in sorted(tag_map.items()) if t.lower() in stems}
+
+
 def load_cache(root: Path) -> dict:
     try:
         return json.loads((root / CACHE_FILE).read_text(encoding="utf-8"))
@@ -401,6 +407,9 @@ def run(root: Path, llm, *, force=False, run_files=True, run_tags=True, concurre
     overrides = load_overrides(root)
     if run_tags:
         tag_map = count_tags(root, paths)
+        for tag, files in tags_naming_notes(tag_map, paths).items():
+            say(f"warning: tag #{tag} names a note, use [[{tag}]] in topics: {', '.join(files[:3])}",
+                file=sys.stderr)
         pending = {t: f for t, f in stale_tags(tag_map, {"tag_descriptions": tag_cache}).items()
                    if t not in overrides}
         if pending:

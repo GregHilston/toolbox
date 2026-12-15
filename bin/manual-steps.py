@@ -117,7 +117,7 @@ def ask(term: dict, run: str) -> dict:
 def render(chats: list[dict], host_of: dict[str | None, str], now: datetime) -> str:
     lines = [
         "---",
-        "topics: [manual-steps, herdr]",
+        "topics: [\"[[herdr]]\"]",
         "---",
         "",
         "# Manual steps",

@@ -69,6 +69,12 @@ class IsIndexable(unittest.TestCase):
             self.assertEqual(ni.indexable_paths(root), ["a.md"])
 
 
+class TagsNamingNotes(unittest.TestCase):
+    def test_flags_only_tags_with_a_note(self):
+        tag_map = {"LLM": ["a.md"], "networking": ["a.md"]}
+        self.assertEqual(ni.tags_naming_notes(tag_map, ["a.md", "llm.md"]), {"LLM": ["a.md"]})
+
+
 class ExtractTags(unittest.TestCase):
     def test_sources_and_dedupe(self):
         self.assertEqual(ni.extract_tags("---\ntags: [a, \"b\"]\n---\nbody #c #a"), ["a", "b", "c"])
