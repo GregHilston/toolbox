@@ -23,10 +23,14 @@
     };
 
     # bree's Super+S arrives as Ctrl+S; vim insert shows signature help.
+    # FluidVoice pastes with Ctrl+V; vim swallows it.
     userKeymaps = lib.optionals pkgs.stdenv.hostPlatform.isLinux [
       {
         context = "vim_mode == insert";
-        bindings.ctrl-s = "workspace::Save";
+        bindings = {
+          ctrl-s = "workspace::Save";
+          ctrl-v = "editor::Paste";
+        };
       }
     ];
   };
