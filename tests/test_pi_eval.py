@@ -53,6 +53,21 @@ class TestParse(unittest.TestCase):
         t = pe.parse_transcript([json.dumps({"type": "agent_end", "messages": m})])
         self.assertTrue(pe.evaluate(t, 1, {}))
 
+    def test_auto_retry_keeps_the_first_run(self):
+        first = [
+            assistant(tc("read", path="/h/home-lab/.claude/skills/post-reboot/SKILL.md")),
+            assistant(stop="error"),
+        ]
+        retry = [assistant({"type": "text", "text": "All healthy."}, stop="stop")]
+        t = pe.parse_transcript([
+            json.dumps({"type": "agent_end", "messages": first}),
+            json.dumps({"type": "auto_retry_start"}),
+            json.dumps({"type": "agent_end", "messages": retry}),
+        ])
+        self.assertEqual(t["turns"], 3)
+        self.assertEqual(t["answer"], "All healthy.")
+        self.assertEqual(pe.evaluate(t, 1, {"reads_skill": ["post-reboot"]}), [])
+
 
 class TestChecks(unittest.TestCase):
     def test_passes(self):
