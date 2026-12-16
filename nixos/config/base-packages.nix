@@ -25,6 +25,8 @@ pkgs: {
     zip
     tree
     ncdu
+    dust # disk usage as a bar-chart tree
+    gdu # fast interactive ncdu-style browser
     gcc
     lazygit
     ripgrep
