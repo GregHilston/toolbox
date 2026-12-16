@@ -83,6 +83,8 @@
     }
   ];
 
+  networking.firewall.interfaces.tailscale0.allowedUDPPorts = [28741];
+
   # 5900: wayvnc for macOS Screen Sharing; LAN is trusted already.
   # 3307: the factory's Dolt server; 3128: its egress proxy.
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [5900 3307 3128];
