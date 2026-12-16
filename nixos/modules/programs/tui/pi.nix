@@ -296,14 +296,8 @@ in {
             "otari/deepseek/deepseek-v4.1-flash-1017".reserveTokens = 200000;
           };
 
-        # synced/ is claude.ai's; pi can't use it.
-        # Absolute: pi's globs skip dot-directories like .claude.
-        skills = [
-          "${config.home.homeDirectory}/.claude/skills"
-          "!${config.home.homeDirectory}/.claude/skills/synced/**"
-          # Absolute path: oncall, triage, post-reboot from any cwd.
-          "${config.home.homeDirectory}/${vars.paths.homeLab}/.claude/skills"
-        ];
+        # Absolute path: oncall, triage, post-reboot from any cwd.
+        skills = ["${config.home.homeDirectory}/${vars.paths.homeLab}/.claude/skills"];
 
         # pi-powerline-footer. This file is a read-only /nix/store symlink, so
         # its `/powerline` and `/vibe` slash commands cannot persist a change —

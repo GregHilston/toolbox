@@ -1,6 +1,6 @@
 """Every skill follows the shared convention (claude/skills/README.md).
 
-One skill set serves Claude Code, pi and Hermes, so a skill that one of them
+One skill set serves Claude Code, Codex, pi and Hermes, so a skill that one of them
 cannot load is broken for all three: Hermes drops a skill with invalid YAML
 without a word, and a renamed script leaves a skill advertising a command that
 answers "not found".
@@ -85,6 +85,14 @@ class TestSkills(unittest.TestCase):
             with self.subTest(skill=str(skill.relative_to(REPO))):
                 want = SHARED if skill.is_relative_to(SHARED) else HERMES_ONLY
                 self.assertEqual(skill.parent.parent, want)
+
+    def test_manual_skills_stay_manual_in_codex(self):
+        # Codex ignores disable-model-invocation.
+        for skill in tracked_skills():
+            manual = frontmatter(skill.read_text()).get("disable-model-invocation") == "true"
+            policy = skill.parent / "agents" / "openai.yaml"
+            with self.subTest(skill=skill.parent.name):
+                self.assertEqual(policy.exists() and "allow_implicit_invocation: false" in policy.read_text(), manual)
 
     def test_every_command_is_a_bin_script(self):
         for skill in tracked_skills():
