@@ -79,6 +79,15 @@ else
   add PASS "disk / min-free" "$used_pct used, ${avail_gb} GB free, min-free $((min_free / 1073741824)) GB"
 fi
 
+pct=${used_pct%\%}
+if [ "$pct" -ge 95 ]; then
+  add FAIL "disk usage /" "$used_pct used" "nh clean --keep 3 --keep-since 3d; docker system prune -a"
+elif [ "$pct" -ge 85 ]; then
+  add N/A "disk usage /" "$used_pct used, warning from 85%"
+else
+  add PASS "disk usage /" "$used_pct used"
+fi
+
 res=$(systemctl show nh-clean.service -p Result --value 2>/dev/null || true)
 ran=$(systemctl show nh-clean.service -p ExecMainExitTimestamp --value 2>/dev/null || true)
 if [ -z "$ran" ]; then
@@ -87,6 +96,31 @@ elif [ "$res" = success ]; then
   add PASS "nh clean" "last run $ran"
 else
   add FAIL "nh clean" "last run $ran: $res" "journalctl -u nh-clean -e"
+fi
+
+# --- comfyui, factory supervise ---------------------------------------------
+if [ ! -x "$HOME/ComfyUI/.venv/bin/python" ]; then
+  add N/A "comfyui" "not installed yet (just comfyui-setup)"
+elif systemctl is-active --quiet comfyui; then
+  add PASS "comfyui" "active"
+else
+  add FAIL "comfyui" "$(systemctl is-active comfyui || true)" "journalctl -u comfyui -e"
+fi
+
+if ! systemctl --user show-environment >/dev/null 2>&1; then
+  add N/A "factory supervise" "no user manager reachable"
+elif [ ! -x "$HOME/.auto-factory/engine/.venv/bin/factory" ]; then
+  add N/A "factory supervise" "engine not installed yet"
+elif ! active auto-factory-supervise.timer; then
+  add N/A "factory supervise" "timer inactive (just down?)"
+else
+  res=$(systemctl --user show auto-factory-supervise.service -p Result --value)
+  ran=$(systemctl --user show auto-factory-supervise.service -p ExecMainExitTimestamp --value)
+  if [ "$res" = success ] || [ -z "$ran" ]; then
+    add PASS "factory supervise" "timer active, last run ${ran:-pending}"
+  else
+    add FAIL "factory supervise" "last run $ran: $res" "tail ~/.auto-factory/supervise.log"
+  fi
 fi
 
 # --- llama-cpp --------------------------------------------------------------
@@ -381,7 +415,7 @@ else
 fi
 
 # --- restic -----------------------------------------------------------------
-unit=$(systemctl list-unit-files 'restic-backups-*.service' --no-legend --plain 2>/dev/null | awk 'NR==1 {print $1}' || true)
+unit=$(systemctl list-unit-files restic-backups-home.service --no-legend --plain 2>/dev/null | awk 'NR==1 {print $1}' || true)
 if [ -z "$unit" ]; then
   add N/A "restic backup" "no restic unit yet (#200)"
 else
@@ -390,7 +424,12 @@ else
   if [ -z "$ran" ]; then
     add N/A "restic backup" "$unit has not run since boot"
   elif [ "$res" = success ]; then
-    add PASS "restic backup" "last run $ran"
+    age_h=$((($(date +%s) - $(date -d "$ran" +%s)) / 3600))
+    if [ "$age_h" -lt 36 ]; then
+      add PASS "restic backup" "last success $ran"
+    else
+      add FAIL "restic backup" "last success $ran, ${age_h}h ago" "systemctl start $unit; journalctl -u $unit -e"
+    fi
   else
     add FAIL "restic backup" "last run $ran: $res" "journalctl -u $unit -e"
   fi
