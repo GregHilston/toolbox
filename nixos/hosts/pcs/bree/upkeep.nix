@@ -48,9 +48,9 @@ in {
   };
 
   # Unattended: a failure is otherwise invisible.
-  systemd.services = lib.genAttrs ["nixos-upgrade" "nh-clean" "docker-prune"] (_: {
-    unitConfig.OnFailure = "notify-failure@%n.service";
-  });
+  systemd.services.nixos-upgrade.unitConfig.OnFailure = "notify-failure@%n.service";
+  systemd.services.nh-clean.unitConfig.OnFailure = "notify-failure@%n.service";
+  systemd.services.docker-prune.unitConfig.OnFailure = "notify-failure@%n.service";
 
   # No catch-up run right after a switch.
   systemd.timers.nh-clean.timerConfig.Persistent = lib.mkForce false;
