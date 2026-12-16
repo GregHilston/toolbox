@@ -54,8 +54,9 @@ def parse_transcript(lines) -> dict:
             event = json.loads(line)
         except ValueError:
             continue
+        # An auto-retry ends each attempt separately.
         if event.get("type") == "agent_end":
-            messages = event.get("messages", [])
+            messages += event.get("messages", [])
     calls, answer, turns, error = [], "", 0, ""
     for m in messages:
         if m.get("role") != "assistant":
@@ -69,8 +70,8 @@ def parse_transcript(lines) -> dict:
                 text += c.get("text", "")
         if text.strip():
             answer = text.strip()
-        if m.get("stopReason") not in ("stop", "toolUse"):
-            error = f"{m.get('stopReason')} {m.get('errorMessage', '')}".strip()
+        ok = m.get("stopReason") in ("stop", "toolUse")
+        error = "" if ok else f"{m.get('stopReason')} {m.get('errorMessage', '')}".strip()
     return {"ended": bool(messages), "calls": calls, "answer": answer, "turns": turns, "error": error}
 
 
