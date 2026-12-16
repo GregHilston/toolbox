@@ -109,10 +109,10 @@
               "${mod}+Tab" = "workspace back_and_forth";
               "${mod}+Shift+Tab" = "move workspace to output next";
               "${mod}+Shift+semicolon" = ''mode "service"'';
-              "${mod}+minus" = "resize shrink width 50 px";
-              "${mod}+equal" = "resize grow width 50 px";
-              "${mod}+Shift+minus" = "resize shrink height 50 px";
-              "${mod}+Shift+equal" = "resize grow height 50 px";
+              # i3 skips the axis with no split.
+              "${mod}+minus" = "resize shrink width 50 px; resize shrink height 50 px";
+              "${mod}+equal" = "resize grow width 50 px; resize grow height 50 px";
+              "${mod}+Shift+equal" = "exec --no-startup-id ${lib.getExe pkgs.i3-balance-workspace}";
               "${mod}+Shift+c" = "reload";
               "${mod}+Shift+r" = "restart";
               "${mod}+Shift+e" = "exec i3-nagbar -t warning -m 'Exit i3?' -B 'Yes' 'i3-msg exit'";
