@@ -14,10 +14,10 @@ failed=0
 # the check that fails in practice and runs on darwin too.
 nix_files=$(git ls-files -- '*.nix')
 # shellcheck disable=SC2086
-if ! nix run nixpkgs#alejandra -- --check --quiet $nix_files >/dev/null 2>&1; then
+if ! nix run --inputs-from . nixpkgs#alejandra -- --check --quiet $nix_files >/dev/null 2>&1; then
   echo "FAIL format: run 'nix fmt .' in nixos/ and commit the result"
   # shellcheck disable=SC2086
-  nix run nixpkgs#alejandra -- --check $nix_files 2>&1 | grep -E '^Failed' | head
+  nix run --inputs-from . nixpkgs#alejandra -- --check $nix_files 2>&1 | grep -E '^(Failed|Requires formatting)' | head
   failed=1
 else
   echo "ok   format"
