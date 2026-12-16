@@ -138,8 +138,9 @@
 
   nixpkgs.overlays = [
     # Electron 43 on NVIDIA Wayland draws stale frames.
+    # x11: Wayland Obsidian reads no clipper clipboard.
     (_: prev: {
-      obsidian = prev.obsidian.override {commandLineArgs = "--disable-gpu-compositing";};
+      obsidian = prev.obsidian.override {commandLineArgs = "--disable-gpu-compositing --ozone-platform=x11";};
     })
     # TEMPORARY: KDE 528824; delete at kwin 6.8.4.
     (_: prev: {
