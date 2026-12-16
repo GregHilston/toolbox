@@ -1,12 +1,13 @@
-# Skills: one set for Claude Code, pi and Hermes
+# Skills: one set for Claude Code, Codex, pi and Hermes
 
-Every skill here reaches all three harnesses. Write a new one here, not in a
+Every skill here reaches all four harnesses. Write a new one here, not in a
 harness's own directory, unless only one harness could ever use it.
 
 ## The shape
 
 - **A skill is `claude/skills/<name>/SKILL.md`, one level deep.** Claude Code loads only
-  `~/.claude/skills/<name>/SKILL.md`, and pi and Hermes read the same file.
+  `~/.claude/skills/<name>/SKILL.md`; Codex and pi read the same file through
+  `~/.agents/skills/<name>`, and Hermes reads it too. `claude/link.sh` makes both sets of links.
   The format is the [Agent Skills](https://agentskills.io/specification) open
   standard.
 - **Frontmatter:** `name` must equal the directory name: lowercase, digits and
@@ -73,13 +74,17 @@ has no exclude list, so a Hermes-only skill would otherwise reach it.
 `tests/test_skills.py` checks each skill against these rules and checks that
 every command it names is in `bin/`.
 
+Codex ignores `disable-model-invocation`, so a skill with it also carries
+`agents/openai.yaml` setting `policy.allow_implicit_invocation: false`; the test
+checks the two agree.
+
 ## Vendored skills
 
 A skill whose `metadata.upstream` points at
 [mattpocock/skills](https://github.com/mattpocock/skills) (MIT) is copied verbatim
-from the commit in `metadata.vendored`, minus the Codex-only `agents/openai.yaml`.
+from the commit in `metadata.vendored`, minus upstream's `agents/openai.yaml`.
 The only local edit is a trailing **Tool mapping** table where a skill names a
 tool, so pi (no Skill tool, no `AskUserQuestion`, subagents only under
-`pi-subagents`) runs the same file. To update, copy the new upstream over, keep
-each table, and bump the commit in both metadata fields. They read a repo's
+`pi-subagents`) runs the same file. Our own `agents/openai.yaml` (above) is the second local edit. To update, copy the new upstream over, keep
+each table and our `agents/openai.yaml`, and bump the commit in both metadata fields. They read a repo's
 glossary from `GLOSSARY.md` (formerly `CONTEXT.md`).
