@@ -2,8 +2,20 @@
   "version": 1,
   "_comment": "Per-model overrides. These take precedence over sampling defaults in settings.json.",
   "models": {
+    "Qwen4-35B-A3B-unsloth-MLX-4bit": {
+      "description": "moria's DEFAULT local model since 2026-12-15 (services.omlxDeploy.lightModel on moria): pi, localclaude, FluidVoice and the gateway's :lab profile. Unsloth's dynamic MLX 4-bit: routed experts 4-bit, everything else 8-bit, router BF16 (33 GiB; 10.7 GiB of it the engram table). Measured on moria 2026-12-15 against Qwen3.6-35B-A3B-4bit: coding eval 27/29 vs 17/29, median 10.7 s vs 42 s per task, 1480 vs 5062 mean output tokens; tool calls 20/20 both (1.3 s vs 2.6 s); decode ~197 vs ~170 t/s at 1.8k context, but prefill about half as fast at 14k-58k (730 / 370-590 vs 1440 / 930 t/s). Rejected: mlx-community/Qwen4-35B-A3B-4bit (plain affine 4-bit: unsloth measures mean KLD 0.336 vs 0.043, mlx-lm PR 2163); the same GGUF bree runs, on llama.cpp Metal (74 t/s decode, MTP no faster); mlx-community oQ4e-mtp (needs xgrammar, which the Homebrew formula lacks: jundot/omlx#6337). Write-up: dot/omlx/docs/local-llm-benchmarks.md.",
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "repetition_penalty": 1.0,
+      "presence_penalty": 0.0,
+      "_comment_sampling": "Qwen's official thinking-mode sampling for Qwen4 (unsloth.ai/docs/models/qwen4). Non-thinking work uses the :lab profile in model_profiles.json.",
+      "thinking_budget_enabled": true,
+      "thinking_budget_tokens": 8192
+    },
     "Qwen3.6-35B-A3B-4bit": {
-      "description": "DEFAULT local coding model (MoE, 35B total / ~3B active, 4-bit, ~19GB). Measured on moria: 130.7 t/s decode vs the dense Qwen3.8-27B-4bit's 23.0 (5.7x), and 6.6-10.0x faster prefill, while scoring 9/10 vs 8/10 on our 10-task executable coding eval. Faster AND not worse, so it is the default. 4-bit over 8-bit: the 8-bit sibling measured 86.9 t/s, a 1.50x penalty -- cheaper than the dense model's 1.92-2.00x because a MoE only reads its ~3B active params, but NOT free. Full write-up: dot/omlx/docs/local-llm-benchmarks.md.",
+      "description": "SUPERSEDED on moria by Qwen4-35B-A3B-unsloth-MLX-4bit (2026-12-15); still dungeon's model, whose 27 GB cap Qwen4 has not been shown to fit. DEFAULT local coding model (MoE, 35B total / ~3B active, 4-bit, ~19GB). Measured on moria: 130.7 t/s decode vs the dense Qwen3.8-27B-4bit's 23.0 (5.7x), and 6.6-10.0x faster prefill, while scoring 9/10 vs 8/10 on our 10-task executable coding eval. Faster AND not worse, so it is the default. 4-bit over 8-bit: the 8-bit sibling measured 86.9 t/s, a 1.50x penalty -- cheaper than the dense model's 1.92-2.00x because a MoE only reads its ~3B active params, but NOT free. Full write-up: dot/omlx/docs/local-llm-benchmarks.md.",
       "temperature": 0.6,
       "top_p": 0.95,
       "top_k": 20,

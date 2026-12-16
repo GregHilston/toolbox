@@ -17,7 +17,10 @@ in {
     # No venv yet: skip, don't crash-loop.
     # Triton builds its launcher stub at run time (torch native ops).
     path = [pkgs.gcc];
-    unitConfig.ConditionPathExists = "${dir}/.venv/bin/python";
+    unitConfig = {
+      ConditionPathExists = "${dir}/.venv/bin/python";
+      OnFailure = "notify-failure@%n.service";
+    };
     environment = {
       # Units get no session variables, which nix-ld needs.
       NIX_LD = config.environment.sessionVariables.NIX_LD;

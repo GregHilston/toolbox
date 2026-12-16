@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -12,6 +13,11 @@ in {
     default = "gruvbox-dark-medium";
     description = "base16 scheme name from pkgs.base16-schemes.";
   };
+
+  # It sets home-manager's renamed river option.
+  config.home-manager.sharedModules = [
+    {disabledModules = ["${inputs.stylix}/modules/river/hm.nix"];}
+  ];
 
   config.stylix = {
     enable = true;

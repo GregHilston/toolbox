@@ -3,14 +3,12 @@
 {
   config,
   lib,
-  pkgs,
   vars,
   ...
 }: let
   cfg = config.custom.backup.home;
   user = vars.user.name;
   home = config.users.users.${user}.home;
-  host = config.networking.hostName;
 
   excludes = [
     "${home}/.cache"
@@ -33,15 +31,9 @@
     "target/debug"
     "target/release"
   ];
-
-  notify-failure = pkgs.writeShellScript "backup-home-failed" ''
-    export XDG_RUNTIME_DIR=/run/user/$(id -u)
-    export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
-    ${pkgs.libnotify}/bin/notify-send --app-name=restic --urgency=critical \
-      "${host}: home backup failed" \
-      "journalctl -u restic-backups-home"
-  '';
 in {
+  imports = [./notify-failure.nix];
+
   options.custom.backup.home = {
     enable = lib.mkEnableOption "daily restic backup of the home directory";
     repository = lib.mkOption {
@@ -78,17 +70,11 @@ in {
     };
 
     systemd.services.restic-backups-home = {
-      unitConfig.OnFailure = "restic-backups-home-failed.service";
+      unitConfig.OnFailure = "notify-failure@%n.service";
       serviceConfig = {
         Nice = 19;
         IOSchedulingClass = "idle";
       };
-    };
-
-    systemd.services.restic-backups-home-failed.serviceConfig = {
-      Type = "oneshot";
-      User = user;
-      ExecStart = notify-failure;
     };
   };
 }
