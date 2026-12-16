@@ -13,6 +13,7 @@
     ./disko.nix
     ./factory-hub.nix
     ./hardware-configuration.nix
+    ./harder-drive.nix
     ./hyprland.nix
     ./llm.nix
     ./login-theme.nix
