@@ -36,12 +36,13 @@
 in {
   imports = [../../../modules/common/notify-failure.nix];
 
+  # A weekly clean let lock bumps fill /.
   programs.nh.clean = {
-    dates = "Sun 03:30";
-    extraArgs = lib.mkForce "--keep-since 14d --keep 5";
+    dates = "03:00";
+    extraArgs = lib.mkForce "--keep 3";
   };
 
-  # Store grows faster than the weekly clean.
+  # A build can outgrow what the clean frees.
   nix.settings = {
     min-free = 20 * 1024 * 1024 * 1024;
     max-free = 50 * 1024 * 1024 * 1024;
