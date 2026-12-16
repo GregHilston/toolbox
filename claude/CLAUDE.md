@@ -105,5 +105,5 @@ in an error is a cwd problem first. Commit only your own paths: `git commit -- <
 - `~/Git/toolbox` holds my dotfiles, scripts and host configs; its `bin/**` is on `$PATH`.
 - Notes an LLM writes for `~/Git/notes` go in its `llm/` folder, filed with `topics:`; the vault's `CLAUDE.md` has the rest.
 - Writing a skill or an agent tool: follow `~/Git/toolbox/claude/skills/README.md`.
-- Issue tracker for wayfinder, to-spec and to-tickets: `git config wayfinder.tracker` names it (`github` or `local`), with its doc in `~/.claude/skills/setup-matt-pocock-skills/`. If unset, ask, then store the answer there. A repo's own CLAUDE.md overrides this.
+- Issue tracker for wayfinder, to-spec and to-tickets: `git config wayfinder.tracker` names it (`github` or `local`), with its doc in `~/.claude/skills/setup-matt-pocock-skills/`. If unset, ask, then store the answer there. A repo's own CLAUDE.md overrides this. A missing label a skill applies: `gh label create` it.
 - Domain docs: `GLOSSARY.md` and `docs/adr/` at the repo root; follow `~/.claude/skills/setup-matt-pocock-skills/domain.md`.

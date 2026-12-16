@@ -745,6 +745,13 @@ Nothing is needed on the PI WEB side: `pathAccess.allowedPaths` is already
 `~/Git`, so its file explorer can browse both. That setting only governs PI WEB's
 own UI/API, never what the agent can touch — the guard above is the real control.
 
+## Global instructions: one file with Claude Code
+
+`.pi/agent/AGENTS.md` is a symlink to `claude/CLAUDE.md`, so pi, Claude Code and Codex
+read the same rules. Edit them there. Lines only pi needs (its tool names, research
+scripts, fallback mode) go in `APPEND_SYSTEM.md`. home-manager links that file
+(`pi.nix`), and stow ignores it.
+
 ## The token budget (read this before adding an extension)
 
 pi runs here against **local** models by default: the gateway's `local-small`, served

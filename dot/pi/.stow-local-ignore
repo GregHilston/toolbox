@@ -4,3 +4,4 @@ README.md
 tests
 extensions-available
 ^/npm$
+APPEND_SYSTEM\.md

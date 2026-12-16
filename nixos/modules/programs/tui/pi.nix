@@ -232,6 +232,9 @@ in {
       };
     };
 
+    # AGENTS.md is CLAUDE.md; pi-only extras.
+    home.file.".pi/agent/APPEND_SYSTEM.md".source = ../../../../dot/pi/APPEND_SYSTEM.md;
+
     # Ghostty sends Shift+Enter as Alt+Enter.
     home.file.".pi/agent/keybindings.json" = {
       text = builtins.toJSON {
