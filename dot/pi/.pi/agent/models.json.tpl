@@ -223,6 +223,22 @@
       },
       "models": [
         {
+          "id": "Qwen4-35B-A3B-unsloth-MLX-4bit",
+          "name": "Qwen4 35B A3B unsloth 4-bit (MoE, moria DEFAULT)",
+          "contextWindow": 262144,
+          "maxTokens": 81920,
+          "input": ["text"],
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        },
+        {
+          "id": "Qwen4-35B-A3B-unsloth-MLX-4bit:lab",
+          "name": "Qwen4 35B A3B unsloth 4-bit, thinking off",
+          "contextWindow": 65536,
+          "maxTokens": 32768,
+          "input": ["text"],
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        },
+        {
           "id": "Qwen3.6-35B-A3B-4bit",
           "name": "Qwen 3.6 35B A3B 4-bit (MoE, 131 t/s, coding DEFAULT)",
           "contextWindow": 262144,

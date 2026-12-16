@@ -80,6 +80,7 @@ in {
     telegram-desktop
     nautilus
     sushi
+    kdePackages.filelight # sunburst disk-usage map
     wl-clipboard
     pwvucontrol
     ripdrag

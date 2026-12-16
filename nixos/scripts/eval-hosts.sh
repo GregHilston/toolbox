@@ -35,8 +35,7 @@ for kind in $kinds; do
       echo "FAIL $h: evaluation error"; cat "$log"; failed=1; continue
     fi
     # Nix prints the same warning once per evaluation pass.
-    # stylix's river module predates home-manager's river-classic rename.
-    warnings=$(grep -E '^(evaluation warning|trace: warning):' "$log" | grep -v 'windowManager\.river\.settings' | sort -u)
+    warnings=$(grep -E '^(evaluation warning|trace: warning):' "$log" | sort -u)
     if [ -n "$warnings" ]; then
       echo "FAIL $h: warnings"; echo "$warnings"; failed=1
     else

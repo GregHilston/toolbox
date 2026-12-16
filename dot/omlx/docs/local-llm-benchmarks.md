@@ -8,6 +8,35 @@ decoding, and long-context prefill.
 reproducible harness lives in `dot/omlx/bench/`; the earlier MoE-only speculative-decoding
 work is in `dot/omlx/speculative-decoding-findings.md`.
 
+## Qwen4-35B-A3B replaces Qwen3.6 on moria (2026-12-15)
+
+The sections below predate Qwen4 and remain the record for the Qwen3.6 and Qwen3.8 picks.
+
+Measured on moria (oMLX 0.8.6rc2) with `bin/llm-coding-eval` (29 tasks, temperature 0,
+thinking on, 8192-token cap), a 10-case tool-call check run twice per model, and a
+streaming speed probe. Prompts got a fresh random prefix so no prefix cache could hit.
+
+| | Qwen4 unsloth MLX 4-bit | Qwen3.6 4-bit | Qwen4 UD-Q4_K_M GGUF, llama.cpp 1.1.1 Metal |
+|---|---|---|---|
+| Size | 33 GiB (10.7 engram) | 19 GiB | 33 GiB |
+| Coding eval | **27/29**, median 10.7 s, 1480 tokens | 17/29, median 42 s, 5062 tokens | not run |
+| Tool calls | 20/20, 1.3 s | 20/20, 2.6 s | not run |
+| Decode t/s at 1.8k / 14k / 58k context | **197** / 98-162 / 92-131 | 170 / 156 / 112 | 74 / 67 / 40-59 |
+| Prefill t/s at 1.8k / 14k / 58k context | 1630 / 730 / 370-590 | **1970 / 1440 / 930** | 1270 / 940 / 430-800 |
+
+- Qwen3.6's coding misses were mostly runs that spent the whole 8192-token cap thinking.
+- Qwen4's one cost is long-context prefill, about half Qwen3.6's speed. The prefix cache
+  covers the repeated part of an agent's prompt.
+- GGUF with MTP (`--spec-type draft-mtp --spec-draft-n-max 2`) decoded no faster and halved
+  prefill. MLX is the format on the Macs; bree keeps GGUF for CUDA.
+- The plain `mlx_lm.convert -q` 4-bit (mlx-community, lmstudio-community) is the build to
+  avoid: unsloth measures mean KLD 0.336 and 79% top-1 agreement against 0.043 and 93% for
+  its dynamic build (unsloth.ai/docs/models/qwen4; cause: mlx-lm PR 2163).
+- `mlx-community/Qwen4-35B-A3B-oQ4e-mtp` needs `xgrammar`, which the Homebrew formula does not
+  install (jundot/omlx#6337). In a side oMLX with it added it decoded 34-66 t/s; not pursued.
+- dungeon stays on Qwen3.6: without the engram Qwen4 still holds about 22 GiB, against
+  dungeon's 27 GB cap beside Frigate. Untested.
+
 ## Executive summary
 
 1. **The MoE won. `Qwen3.6-35B-A3B-4bit` is the default coding model** — 130.7 tok/s decode
