@@ -51,6 +51,9 @@ starts a root unit (`modules/common/toolbox-deploy.nix`) or sudoers-pinned scrip
 (`modules/darwin/toolbox-deploy.nix`) that builds `github:GregHilston/toolbox` main and nothing
 else. Never widen it with a flake path, ref, argument or env var: that is root for the agent.
 bree switches only when the kernel and modules match the booted ones, else it sets boot.
+It builds GitHub's main, but files activation links into the host's own checkout (oMLX's
+`model_settings.json` and `model_profiles.json`, stowed dotfiles) come from `~/Git/toolbox` as
+it stands: run `git pull --ff-only` there first, or the deploy succeeds and serves the old files.
 dungeon has none. mines (passwordless wheel) still gives the user root by other means. Branch test deploys (`just flake_path=<dir> deploy`) stay Greg's.
 
 ## Home-manager profiles: three layers, pick the lowest one that fits
