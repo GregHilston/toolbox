@@ -14,8 +14,9 @@ in {
     # Determinate reads this; nix.settings is off here.
     environment.etc."nix/nix.custom.conf" = {
       text = ''
-        extra-substituters = https://cache.grehg2.xyz/darwin
-        extra-trusted-public-keys = darwin:6KuIpoQ8Hbry5cIzWPQBHQpAXcVefqmVgxHJDdaoP30=
+        # numtide: llm-agents.nix (codex), else a Rust build.
+        extra-substituters = https://cache.grehg2.xyz/darwin https://cache.numtide.com
+        extra-trusted-public-keys = darwin:6KuIpoQ8Hbry5cIzWPQBHQpAXcVefqmVgxHJDdaoP30= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
         # Nix retries 5 times; keep each short.
         connect-timeout = 1
       '';

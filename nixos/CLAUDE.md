@@ -645,6 +645,18 @@ the VAE, no base model. About 16 GB of models plus 7 GB of venv on `/`.
   it to every tab, so ordinary sessions silently lost their transcripts. The cost is that
   `claude -p` runs spawned by an agent save one too.
 
+
+## Codex on each host
+
+`modules/codex.nix`, on every NixOS and Darwin host but citadel (`custom.codex.enable`):
+
+- Settings and hooks live in `/etc/codex/`, so Codex's own `~/.codex/config.toml` stays
+  its to write.
+- The hooks are the Bash guards from `claude/settings.json`, as managed hooks: trusted
+  without a `/hooks` review, and impossible to disable.
+- `~/.codex/AGENTS.md` is a symlink to `claude/CLAUDE.md`, and repos' `CLAUDE.md` load as a
+  fallback.
+- The Macs take it from numtide's cache, so it's never a Rust build.
 ## Common Mistakes to Avoid
 
 1. **Module imports**: Always use relative paths in module imports (e.g., `../../modules/home` not absolute paths)
