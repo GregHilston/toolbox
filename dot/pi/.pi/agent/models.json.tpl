@@ -227,7 +227,7 @@
           "name": "Qwen4 35B A3B unsloth 4-bit (MoE, moria DEFAULT)",
           "contextWindow": 262144,
           "maxTokens": 81920,
-          "input": ["text"],
+          "input": ["text", "image"],
           "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
         },
         {
@@ -235,7 +235,7 @@
           "name": "Qwen4 35B A3B unsloth 4-bit, thinking off",
           "contextWindow": 65536,
           "maxTokens": 32768,
-          "input": ["text"],
+          "input": ["text", "image"],
           "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
         },
         {
