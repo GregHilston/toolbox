@@ -18,6 +18,9 @@
 
   networking.hostName = "citadel";
 
+  # No agent here may write tickets or PRs.
+  custom.codex.enable = false;
+
   assertions = let
     personalOnly = ["nuvio"];
     homePkgs = lib.concatMap (u: u.home.packages) (lib.attrValues config.home-manager.users);
