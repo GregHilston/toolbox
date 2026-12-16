@@ -59,7 +59,7 @@ max_turns = 22
 name = "fallback-model"
 cwd = "~/Git/toolbox"
 prompt = "Claude is down and dungeon is rebooting, which model should I switch to?"
-answer_matches = ['(?i)omlx', 'Qwen3\.6-35B-A3B-4bit']
+answer_matches = ['(?i)omlx', 'Qwen4-35B-A3B']
 max_turns = 15
 
 [[case]]
