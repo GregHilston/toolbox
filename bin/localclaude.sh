@@ -18,13 +18,13 @@ IFS=$'\n\t'
 # shape for a coding agent. Override any of these from the environment:
 #
 #   OMLX_MODEL=gemma-4-26b-a4b-it-qat-4bit localclaude
-#   OMLX_BASE_URL=http://dungeon:8000/v1 localclaude
+#   OMLX_BASE_URL=http://dungeon:8000/v1 OMLX_MODEL=Qwen3.6-35B-A3B-4bit localclaude
 #   OMLX_TIMEOUT=30 localclaude          # slow link, or a cold model load
 #
 # Model names must match the keys in dot/omlx/.omlx/model_settings.json.
 
 OMLX_BASE_URL="${OMLX_BASE_URL:-http://localhost:8000/v1}"
-OMLX_MODEL="${OMLX_MODEL:-Qwen3.6-35B-A3B-8bit}"
+OMLX_MODEL="${OMLX_MODEL:-Qwen4-35B-A3B-unsloth-MLX-4bit}"
 # Generous by default: a cold oMLX loading a 35B MoE, or dungeon over Tailscale,
 # takes well over a couple of seconds to answer /v1/models.
 OMLX_TIMEOUT="${OMLX_TIMEOUT:-15}"

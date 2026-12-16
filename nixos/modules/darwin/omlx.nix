@@ -173,6 +173,14 @@ in {
         MODEL_WAS="$(cat "$MODEL_STAMP" 2>/dev/null || true)"
 
         OMLX_SVC="gui/$(id -u ${user})/org.nixos.omlx"
+        # Homebrew's service would hold port 8000.
+        if launchctl print "gui/$(id -u ${user})/sh.brew.omlx" >/dev/null 2>&1; then
+          if sudo -H -u ${user} /opt/homebrew/bin/brew services stop omlx >/dev/null 2>&1; then
+            echo "✓ stopped Homebrew's oMLX service (sh.brew.omlx); org.nixos.omlx serves"
+          else
+            echo "⚠ sh.brew.omlx is loaded and would not stop: run brew services stop omlx"
+          fi
+        fi
         if cmp -s "$OMLX_SETTINGS.tmp" "$OMLX_SETTINGS" && [ "$MODEL_NOW" = "$MODEL_WAS" ]; then
           rm -f "$OMLX_SETTINGS.tmp"
           # Not `-k`: starts it if it is down, no-op if it is up. Its exit code
