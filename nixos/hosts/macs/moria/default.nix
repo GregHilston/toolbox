@@ -93,6 +93,11 @@
     cacheSize = "32GB";
     # Idle models hold memory Strata's mmap'd weights need.
     idleTimeoutSeconds = 1800;
+    # dungeon's 27 GB cap can't hold it yet.
+    lightModel = {
+      dir = "Qwen4-35B-A3B-unsloth-MLX-4bit";
+      repo = "unsloth/Qwen4-35B-A3B-MLX-4bit";
+    };
   };
 
   services.fluidvoice.enable = true;
