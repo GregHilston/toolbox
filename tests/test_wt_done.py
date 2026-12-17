@@ -41,7 +41,7 @@ class TestWtDone(unittest.TestCase):
         self.main = root / "main"
         git(root, "clone", "-q", str(origin), str(self.main))
         (self.main / "f").write_text("a\n")
-        (self.main / ".gitignore").write_text(".env\n.venv/\nresult\nsub/\n.pre-commit-config.yaml\n__pycache__/\n.pytest_cache/\n.ruff_cache/\n")
+        (self.main / ".gitignore").write_text(".env\n.venv/\nresult\nsub/\n.pre-commit-config.yaml\n__pycache__/\n.pytest_cache/\n.ruff_cache/\n.verify/\n.godot/\n")
         git(self.main, "add", "f", ".gitignore")
         git(self.main, "commit", "-qm", "init")
         git(self.main, "push", "-q", "origin", "main")
@@ -202,12 +202,48 @@ class TestWtDone(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(wt.exists())
 
+    def test_godot_cache_beside_tracked_project_passes(self):
+        for name, prefix in (("godot-root", ""), ("godot-nested", "game/")):
+            with self.subTest(name):
+                wt = self.worktree(name)
+                (wt / prefix).mkdir(parents=True, exist_ok=True)
+                (wt / prefix / "project.godot").write_text("x")
+                git(wt, "add", f"{prefix}project.godot")
+                git(wt, "commit", "-qm", "godot")
+                (wt / prefix / ".godot" / "imported").mkdir(parents=True)
+                (wt / prefix / ".godot" / "imported" / "a.ctex").write_text("x")
+                (wt / ".verify" / "1").mkdir(parents=True)
+                (wt / ".verify" / "CACHEDIR.TAG").write_text("x")
+                (wt / ".verify" / "1" / "index.html").write_text("x")
+                tip = git(wt, "rev-parse", "HEAD").strip()
+                result = self.run_script(wt, heads=tip, status="ahead")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertFalse(wt.exists())
+
+    def test_godot_cache_without_tracked_project_is_refused(self):
+        cases = {"no-project": None, "untracked-project": "project.godot", "project-elsewhere": "other/project.godot"}
+        for name, project in cases.items():
+            with self.subTest(name):
+                wt = self.worktree(name)
+                if project:
+                    (wt / project).parent.mkdir(parents=True, exist_ok=True)
+                    (wt / project).write_text("x")
+                    if "/" in project:
+                        git(wt, "add", project)
+                        git(wt, "commit", "-qm", "p")
+                (wt / ".godot").mkdir()
+                (wt / ".godot" / "notes").write_text("precious")
+                tip = git(wt, "rev-parse", "HEAD").strip()
+                self.assertNotEqual(self.run_script(wt, heads=tip, status="ahead").returncode, 0)
+                self.assertTrue((wt / ".godot" / "notes").exists())
+
     def test_look_alike_ignored_entries_are_refused(self):
         cases = {
             "pycache-txt": ("__pycache__/notes.txt", None),
             "real-config": (".pre-commit-config.yaml", None),
             "untagged-cache": (".pytest_cache/v/x", None),
             "tag-elsewhere": ("a/.ruff_cache/x", "CACHEDIR.TAG"),
+            "untagged-verify": (".verify/1/index.html", None),
         }
         for name, (path, tag) in cases.items():
             with self.subTest(name):

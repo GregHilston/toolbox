@@ -11,7 +11,8 @@ IFS=$'\n\t'
 TRUSTED_PATH="/run/current-system/sw/bin:/etc/profiles/per-user/${USER:-nobody}/bin:/opt/homebrew/bin:/usr/bin:/bin"
 ORIGIN_RE='^(https://github\.com/|git@github\.com:)GregHilston/[A-Za-z0-9._-]+$'
 PYC_RE='(^|/)__pycache__/[^/]+\.pyc$'
-CACHE_RE='^(.*/)?(\.pytest_cache|\.ruff_cache)/'
+CACHE_RE='^(.*/)?(\.pytest_cache|\.ruff_cache|\.verify)/'
+GODOT_RE='^(.*/)?\.godot/'
 
 PATH=$TRUSTED_PATH
 for name in $(compgen -e); do
@@ -55,6 +56,8 @@ while IFS= read -r line; do
   if [[ $path == .venv/* && -f "$wt/.venv/pyvenv.cfg" && ! -L "$wt/.venv" ]]; then continue; fi
   [[ $path =~ $PYC_RE ]] && continue
   if [[ $path =~ $CACHE_RE && -f "$wt/${BASH_REMATCH[0]}CACHEDIR.TAG" ]]; then continue; fi
+  # Godot rebuilds .godot/ from a tracked project.godot.
+  if [[ $path =~ $GODOT_RE ]] && git -C "$wt" ls-files --error-unmatch -- ":(literal)${BASH_REMATCH[1]}project.godot" >/dev/null 2>&1; then continue; fi
   left+="$line"$'\n'
 done < <(git_status status --porcelain --untracked-files=all --ignored)
 [ -z "$left" ] || die "not clean, would lose:"$'\n'"$left"
