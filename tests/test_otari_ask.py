@@ -18,6 +18,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 SCRIPT = REPO / "bin" / "otari-ask.py"
+PINNED_MODEL = json.loads((REPO / "bin" / "otari-model.json").read_text())["model"]
 
 FAKE_CLAUDE = textwrap.dedent("""\
     #!/usr/bin/env python3
@@ -126,7 +127,7 @@ class TestOtariAsk(unittest.TestCase):
         env = call["env"]
         self.assertEqual(env["ANTHROPIC_BASE_URL"], "https://api.otari.ai/api")
         self.assertEqual(env["ANTHROPIC_API_KEY"], "otk_test")
-        self.assertEqual(env["ANTHROPIC_MODEL"], "deepseek/deepseek-v4.1-flash-1017")
+        self.assertEqual(env["ANTHROPIC_MODEL"], PINNED_MODEL)
         self.assertEqual(env["ANTHROPIC_DEFAULT_HAIKU_MODEL"], env["ANTHROPIC_MODEL"])
         self.assertIn("Otari-Tags: agent=otari-ask,run=inv-1", env["ANTHROPIC_CUSTOM_HEADERS"])
         self.assertNotIn("Otari-Web-Search", env["ANTHROPIC_CUSTOM_HEADERS"])
@@ -386,6 +387,17 @@ class TestOtariAsk(unittest.TestCase):
         out = self.ask("--session", "../etc", "q")
         self.assertEqual(out.returncode, 2)
         self.assertFalse(self.calls.exists())
+
+
+class TestOneModelPin(unittest.TestCase):
+    def test_the_model_id_lives_in_one_file(self):
+        # Any dated Otari Flash id, in any tracked file.
+        hits = subprocess.run(
+            ["git", "grep", "--untracked", "-n", "-E", r"deepseek/deepseek-v[0-9.]+-flash-[0-9]{4}",
+             "--", ":!bin/otari-model.json"],
+            cwd=REPO, capture_output=True, text=True,
+        )
+        self.assertEqual(hits.returncode, 1, f"pin it in bin/otari-model.json instead:\n{hits.stdout}")
 
 
 if __name__ == "__main__":

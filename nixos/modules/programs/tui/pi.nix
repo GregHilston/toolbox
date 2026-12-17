@@ -27,6 +27,9 @@
     || (pin != null && npmManifest.dependencies.${name} != pin))
   (map packageSource cfg.packages);
 
+  # Shared with bin/otari-ask.py.
+  otariModel = (builtins.fromJSON (builtins.readFile ../../../../bin/otari-model.json)).model;
+
   modelsTemplate = builtins.fromJSON (builtins.readFile ../../../../dot/pi/.pi/agent/models.json.tpl);
 
   # Models whose 64k window makes the default 16k reserve and 20k keep too big.
@@ -110,8 +113,8 @@ in {
     otariModels = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
       default = {
-        # 1017 takes low, high or max only.
-        "deepseek/deepseek-v4.1-flash-1017" = "high";
+        # Takes low, high or max only.
+        ${otariModel} = "high";
         "deepseek/deepseek-v4-pro" = "high";
         "moonshotai/kimi-k3.1-pro" = "high";
       };
@@ -293,7 +296,7 @@ in {
           })
           // lib.optionalAttrs cfg.otari {
             # Compact near 800k, like DeepSeek's guide.
-            "otari/deepseek/deepseek-v4.1-flash-1017".reserveTokens = 200000;
+            "otari/${otariModel}".reserveTokens = 200000;
           };
 
         # Absolute path: oncall, triage, post-reboot from any cwd.

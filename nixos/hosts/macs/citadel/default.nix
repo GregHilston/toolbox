@@ -167,7 +167,7 @@
     custom.programs.pi.gateway = false;
     # Work's gateway: DeepSeek on Mozilla's bill. oMLX stays in Ctrl+P.
     custom.programs.pi.otari = true;
-    custom.programs.pi.defaultModel = "deepseek/deepseek-v4.1-flash-1017";
+    custom.programs.pi.defaultModel = (builtins.fromJSON (builtins.readFile ../../../../bin/otari-model.json)).model;
 
     # Exclude moonpi (cwd error on this host)
     #
