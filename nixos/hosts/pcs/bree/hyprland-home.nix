@@ -352,6 +352,10 @@ in {
           (media "XF86AudioNext" "media next")
           (media "XF86AudioPrev" "media previous")
           (exec "SUPER + Return" "ghostty")
+          # Windows: Win+E, Task Manager. macOS: Force Quit.
+          (exec "SUPER + e" "nautilus")
+          (exec "CTRL + SHIFT + Escape" "ghostty -e btop")
+          (exec "SUPER + ALT + Escape" "hyprctl kill")
           (bind "SUPER + grave" "hl.dsp.workspace.toggle_special(\"term\")")
           # Minimize stand-in, as Alt+n / Alt+Shift+n.
           (bind "SUPER + m" "hl.dsp.workspace.toggle_special(\"minimized\")")
