@@ -165,6 +165,14 @@ class TestNoDelete(unittest.TestCase):
                 with self.subTest(command=command):
                     self.assertEqual(run(command), 0)
 
+    def test_worktree_block_names_wt_done(self):
+        def stderr(command):
+            event = {"tool_name": "Bash", "tool_input": {"command": command}}
+            return subprocess.run([sys.executable, str(HOOK)], input=json.dumps(event), text=True, capture_output=True).stderr
+
+        self.assertIn("wt-done.sh", stderr("git worktree remove /tmp/wt"))
+        self.assertNotIn("wt-done.sh", stderr("rm -rf x"))
+
     def test_bad_input_passes(self):
         result = subprocess.run([sys.executable, str(HOOK)], input="not json", text=True, capture_output=True)
         self.assertEqual(result.returncode, 0)

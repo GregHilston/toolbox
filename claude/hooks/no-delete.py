@@ -152,6 +152,8 @@ def main():
             "`git checkout -- <path>`; to clear a temp dir, leave it.",
             file=sys.stderr,
         )
+        if found.startswith("git worktree"):
+            print("A merged, clean worktree: run `wt-done.sh <worktree>`.", file=sys.stderr)
         return 2
     return 0
 
