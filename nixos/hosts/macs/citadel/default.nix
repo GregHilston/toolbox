@@ -105,7 +105,6 @@
 
       # Communication
       "zoom"
-      "google-drive"
       "thunderbird"
 
       # Dev

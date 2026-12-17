@@ -75,6 +75,7 @@
 
       # Communication
       "slack"
+      "google-drive"
 
       # Media
       "spotify"
