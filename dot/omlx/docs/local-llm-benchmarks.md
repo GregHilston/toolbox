@@ -29,6 +29,27 @@ streaming probe, against Jundot's oQ4h trellis build with MTP and with DFlash.
 - Full write-up, and the dungeon trial of oQ3h: notes vault,
   `llm/qwen4-omlx-0.8.6-eval-2026-12-18.md`.
 
+## Qwen4 oQ3h replaces Qwen3.6 on dungeon (2026-12-18)
+
+Trial on dungeon itself (oMLX 0.8.7, every container up, hot cache off, 27 GB ceiling), with
+memory sampled every 5 s. oQ3h ran with the n-gram table on SSD and MTP off.
+
+| on dungeon | Qwen3.6 4-bit :lab | Qwen4 oQ3h :lab |
+|---|---|---|
+| Loaded memory | 20.0 GiB | 17.8 GiB |
+| Peak swap (3.5 GB before) | 5.4 GB | 7.7 GB |
+| Prefill / decode t/s at 3k | 760 / 62 | 370 / 41 |
+| at 63k | 421 / 36 | 224 / 28 |
+| Frigate replay, 10 driveway alerts | 10/10 valid JSON, ~22 s each | 10/10 valid JSON, ~38 s each |
+| Tool calls (10 prompts x 2) | 14/20 | 18/20 |
+| Coding eval, thinking off | 24/29 (on moria) | 26/29 |
+
+- The deciding gap is tool use: Qwen3.6 made no call on either "use the add tool" prompt,
+  both rounds. A fallback that skips a tool fails quietly; a slow one only delays.
+- Frigate's descriptions were comparable; its timeout is 120 s.
+- Watch swap for a week (Grafana Memory dashboard). Rollback: `lightModel` back to Qwen3.6
+  here and the gateway's dungeon entries in home-lab `litellm/config.yaml`.
+
 ## Qwen4-35B-A3B replaces Qwen3.6 on moria (2026-12-15)
 
 The sections below predate Qwen4 and remain the record for the Qwen3.6 and Qwen3.8 picks.

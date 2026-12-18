@@ -769,6 +769,10 @@ in {
     # Hands the model's RAM back to Frigate between bursts.
     idleTimeoutSeconds = 600;
     # Only lightModel: a heavy model would not fit beside Docker and Frigate.
+    lightModel = {
+      dir = "Qwen4-35B-A3B-oQ3h-mtp";
+      repo = "Jundot/Qwen4-35B-A3B-oQ3h-mtp";
+    };
   };
 
   # Dungeon-specific activation: clamshell-sleep prevention and NFS mount points.

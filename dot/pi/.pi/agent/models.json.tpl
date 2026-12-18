@@ -239,6 +239,22 @@
           "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
         },
         {
+          "id": "Qwen4-35B-A3B-oQ3h-mtp",
+          "name": "Qwen4 35B A3B oQ3h (MoE, dungeon DEFAULT)",
+          "contextWindow": 262144,
+          "maxTokens": 81920,
+          "input": ["text", "image"],
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        },
+        {
+          "id": "Qwen4-35B-A3B-oQ3h-mtp:lab",
+          "name": "Qwen4 35B A3B oQ3h, thinking off",
+          "contextWindow": 65536,
+          "maxTokens": 32768,
+          "input": ["text", "image"],
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        },
+        {
           "id": "Qwen3.6-35B-A3B-4bit",
           "name": "Qwen 3.6 35B A3B 4-bit (MoE, 131 t/s, coding DEFAULT)",
           "contextWindow": 262144,

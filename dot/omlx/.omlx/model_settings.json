@@ -17,8 +17,21 @@
       "dflash_enabled": true,
       "dflash_draft_model": "Qwen4-35B-A3B-DFlash2"
     },
+    "Qwen4-35B-A3B-oQ3h-mtp": {
+      "description": "dungeon's one model since 2026-12-18 (services.omlxDeploy.lightModel on dungeon), used through its :lab profile. Jundot's oQ3h trellis 3-bit with the n-gram table on SSD: 17.8 GiB loaded vs Qwen3.6's 20.0. Trial on dungeon (oMLX 0.8.7, containers up): tool calls 18/20 vs 14/20, coding 26/29 vs 24/29, Frigate replay 10/10 valid JSON for both; but about half the speed (Frigate 38 s vs 22 s per review) and peak swap 7.7 vs 5.4 GB. Write-up: dot/omlx/docs/local-llm-benchmarks.md.",
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 0.0,
+      "thinking_budget_enabled": true,
+      "thinking_budget_tokens": 8192,
+      "qwen4_ple_ssd_offload": true,
+      "_comment_mtp": "Off: MTP crashed oMLX at 93k.",
+      "mtp_enabled": false
+    },
     "Qwen3.6-35B-A3B-4bit": {
-      "description": "SUPERSEDED on moria by Qwen4-35B-A3B-unsloth-MLX-4bit (2026-12-15); still dungeon's model, whose 27 GB cap Qwen4 has not been shown to fit. DEFAULT local coding model (MoE, 35B total / ~3B active, 4-bit, ~19GB). Measured on moria: 130.7 t/s decode vs the dense Qwen3.8-27B-4bit's 23.0 (5.7x), and 6.6-10.0x faster prefill, while scoring 9/10 vs 8/10 on our 10-task executable coding eval. Faster AND not worse, so it is the default. 4-bit over 8-bit: the 8-bit sibling measured 86.9 t/s, a 1.50x penalty -- cheaper than the dense model's 1.92-2.00x because a MoE only reads its ~3B active params, but NOT free. Full write-up: dot/omlx/docs/local-llm-benchmarks.md.",
+      "description": "SUPERSEDED on moria by Qwen4-35B-A3B-unsloth-MLX-4bit (2026-12-15) and on dungeon by Qwen4-35B-A3B-oQ3h-mtp (2026-12-18); kept on dungeon's disk for a rollback. DEFAULT local coding model (MoE, 35B total / ~3B active, 4-bit, ~19GB). Measured on moria: 130.7 t/s decode vs the dense Qwen3.8-27B-4bit's 23.0 (5.7x), and 6.6-10.0x faster prefill, while scoring 9/10 vs 8/10 on our 10-task executable coding eval. Faster AND not worse, so it is the default. 4-bit over 8-bit: the 8-bit sibling measured 86.9 t/s, a 1.50x penalty -- cheaper than the dense model's 1.92-2.00x because a MoE only reads its ~3B active params, but NOT free. Full write-up: dot/omlx/docs/local-llm-benchmarks.md.",
       "temperature": 0.6,
       "top_p": 0.95,
       "top_k": 20,

@@ -93,8 +93,10 @@ which we do not serve). Do not re-run this investigation; `dot/omlx/docs/local-l
 `nixos/modules/darwin/home.nix` and must name the same model as `is_default` here; pi
 names the LiteLLM gateway's `local-small` alias instead (`dot/pi/CLAUDE.md`).
 
-**dungeon runs one model, `Qwen3.6-35B-A3B-4bit:lab`** (thinking off), for every consumer
-since 2026-09-27; `~/Git/home-lab/docs/local-llms.md` owns why. No dense 27B there: it
+**dungeon runs one model, `Qwen4-35B-A3B-oQ3h-mtp:lab`** (thinking off), for every consumer
+since 2026-12-18, after `Qwen3.6-35B-A3B-4bit:lab` from 2026-09-27; `~/Git/home-lab/docs/local-llms.md`
+owns why. oQ3h won on tool calls (Qwen3.6 skipped explicit tool requests) at half the speed;
+its n-gram table stays on SSD (`qwen4_ple_ssd_offload`) and MTP stays off. No dense 27B there: it
 measured 2–4 t/s on the M3 Pro and pushed swap from 5 to 9.5 GB. Even the A3B fits only with
 the hot cache off (`cacheSize = "0"`): at 2 GB the host swapped out ~3.5 GB a day. It also needs
 `memoryCeilingGB = 27`: oMLX 0.7.0's default memory tier counts the OrbStack VM as
