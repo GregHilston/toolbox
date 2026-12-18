@@ -174,13 +174,10 @@
     # prints "ahead" or "identical" when it does (and "behind" while it doesn't).
     # Then delete this block, deploy, and check Discord starts on bree.
     (_: prev: {
-      inherit
-        (import inputs.nixpkgs-llama {
-          inherit (prev.stdenv.hostPlatform) system;
-          config.allowUnfree = true;
-        })
-        discord
-        ;
+      inherit (import inputs.nixpkgs-llama {
+        inherit (prev.stdenv.hostPlatform) system;
+        config.allowUnfree = true;
+      }) discord;
     })
   ];
 

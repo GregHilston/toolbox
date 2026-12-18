@@ -16,16 +16,17 @@
   npmManifest = builtins.fromJSON (builtins.readFile "${npmDir}/package.json");
 
   # Sources the manifest lacks, or pins differently.
-  unlockedPackages = builtins.filter (source: let
-    m = builtins.match "npm:(@?[^@]+)(@(.+))?" source;
-    name = builtins.elemAt m 0;
-    pin = builtins.elemAt m 2;
-  in
-    m
-    == null
-    || !(npmManifest.dependencies ? ${name})
-    || (pin != null && npmManifest.dependencies.${name} != pin))
-  (map packageSource cfg.packages);
+  unlockedPackages =
+    builtins.filter (source: let
+      m = builtins.match "npm:(@?[^@]+)(@(.+))?" source;
+      name = builtins.elemAt m 0;
+      pin = builtins.elemAt m 2;
+    in
+      m
+      == null
+      || !(npmManifest.dependencies ? ${name})
+      || (pin != null && npmManifest.dependencies.${name} != pin))
+    (map packageSource cfg.packages);
 
   # Shared with bin/otari-ask.py.
   otariModel = (builtins.fromJSON (builtins.readFile ../../../../bin/otari-model.json)).model;
