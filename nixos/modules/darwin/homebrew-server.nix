@@ -1,8 +1,9 @@
 # Homebrew for the "media/server" Darwin hosts (dungeon, moria).
 # Imports the shared baseline and adds host-class-specific extras. The oMLX
 # launchd agent and the common brews/casks/taps live in homebrew-base.nix.
-{...}: {
+{vars, ...}: {
   imports = [./homebrew-base.nix];
+  home-manager.users.${vars.user.name}.imports = [../home/godot.nix];
 
   # Its own login toggle was off on moria.
   launchd.user.agents.tailscale = {
@@ -45,7 +46,6 @@
       # Other
       "flux-app"
       "steam"
-      "godot"
     ];
   };
 }

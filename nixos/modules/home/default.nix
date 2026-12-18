@@ -24,6 +24,7 @@ in {
       inputs.direnv-instant.homeModules.direnv-instant
     ]
     ++ lib.optionals enableGui [
+      ./godot.nix
       ./handy.nix
       ./fluidvoice-linux.nix
       ../programs/gui
@@ -56,7 +57,6 @@ in {
       dmenu
       obsidian
       vlc
-      godot_4
       herdr-desktop
       xclip # X11 clipboard utility
       librepods # AirPods battery, noise control, ear detection

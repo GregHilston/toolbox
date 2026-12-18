@@ -34,23 +34,15 @@
     installPhase = "install -Dm755 git-cliff $out/bin/git-cliff";
   };
 in {
-  # Gridkeep's gate pins godot 4.7.2 and gdscript-formatter 0.27.0 exactly.
+  # Gridkeep's gate pins gdscript-formatter 0.27.0 exactly.
   # nixpkgs' godot is patched with the X11, GL and audio libraries the
   # screenshot harness loads, so no LD_LIBRARY_PATH wrapper is needed.
+  imports = [./godot.nix];
   home.packages = with pkgs; [
-    godot_4
     gdscript-formatter
     gdtoolkit_4 # gdlint, gdformat
     sqlite
     gitCliff
-  ];
-
-  # `assertions` fails the build when nixpkgs moves off a pinned version.
-  assertions = [
-    {
-      assertion = lib.hasPrefix "4.7.2" pkgs.godot_4.version;
-      message = "gridkeep needs godot 4.7.2, nixpkgs has ${pkgs.godot_4.version}";
-    }
   ];
 
   # Like moria: stow dot/pi (extensions, prompts, permission policy). The
