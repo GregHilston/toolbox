@@ -1,4 +1,4 @@
-# Desktop host switch: PipeWire, the 1Password GUI and (through ../home/default.nix)
+# Desktop host switch: PipeWire, the 1Password GUI, KDE Connect and (through ../home/default.nix)
 # the GUI home packages. Plasma 6 and the Chromium nix-ld libraries are sub-switches
 # that follow it, so a host can have a desktop without KDE (mines' i3 specialisation).
 #
@@ -54,6 +54,7 @@ in {
       security.rtkit.enable = true;
 
       programs.localsend.enable = true;
+      programs.kdeconnect.enable = true;
 
       # 1Password GUI (desktop app + polkit integration). The CLI
       # (programs._1password) stays in modules/common for headless hosts.

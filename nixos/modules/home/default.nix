@@ -27,6 +27,7 @@ in {
       ./godot.nix
       ./handy.nix
       ./fluidvoice-linux.nix
+      ./phone-web-apps.nix
       ../programs/gui
     ];
 
