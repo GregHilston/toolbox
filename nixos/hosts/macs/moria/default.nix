@@ -9,6 +9,7 @@
     ../../../modules/darwin/toolbox-deploy.nix
     ../../../modules/darwin/homebrew-server.nix
     ../../../modules/darwin/home.nix
+    ../../../modules/darwin/office-printer.nix
     ../../../modules/darwin/omlx.nix
     # Never citadel: personal finance stays off the work laptop.
     ../../../modules/finance.nix
