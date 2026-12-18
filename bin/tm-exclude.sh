@@ -63,6 +63,17 @@ done < <(find "$HOME/Git" -maxdepth 5 -type d \
   \( -name node_modules -o -name .venv -o -name venv -o -name .direnv \) \
   -prune -print0)
 
+# Worktrees: their commits live in the main .git.
+while IFS= read -r -d '' gitfile; do
+  if grep -q '^gitdir: .*/worktrees/' "$gitfile"; then
+    paths+=("${gitfile%/.git}")
+  fi
+done < <(find "$HOME/Git" "$HOME/.herdr" -maxdepth 4 -name .git -type f -print0)
+
+# What `tmutil addexclusion` writes; it takes 11 s a call.
+xattr_name=com.apple.metadata:com_apple_backup_excludeItem
+xattr_value=62706C69737430305F1011636F6D2E6170706C652E6261636B75706408000000000000010100000000000000010000000000000000000000000000001C
+
 failed=0
 for path in "${paths[@]}"; do
   [[ -e "$path" ]] || continue
@@ -71,7 +82,7 @@ for path in "${paths[@]}"; do
   fi
   if (( DRY_RUN )); then
     echo "would exclude  $path"
-  elif tmutil addexclusion "$path"; then
+  elif xattr -wx "$xattr_name" "$xattr_value" "$path"; then
     echo "excluded       $path"
   else
     echo "FAILED         $path" >&2
