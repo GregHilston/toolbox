@@ -8,6 +8,27 @@ decoding, and long-context prefill.
 reproducible harness lives in `dot/omlx/bench/`; the earlier MoE-only speculative-decoding
 work is in `dot/omlx/speculative-decoding-findings.md`.
 
+## DFlash on moria's Qwen4 (2026-12-18)
+
+Measured on moria (oMLX 0.8.6) with the same coding eval, tool-call check and a salted
+streaming probe, against Jundot's oQ4h trellis build with MTP and with DFlash.
+
+| | unsloth 4-bit | unsloth + DFlash | oQ4h | oQ4h + MTP | oQ4h + DFlash |
+|---|---|---|---|---|---|
+| Coding eval (thinking on) | 27/29 | 27/29, replies byte-identical | 25/29 | 25/29 | 25/29 |
+| Median s per task | 11.4 | **7.4** | 12.1 | 10.0 | 8.5 |
+| Decode t/s during the eval | 84 | **126** | 87 | 111 | 119 |
+| Prefill t/s at 3k / 93k (prose, thinking off) | 1160 / 680 | 1050 / 578 | 860 / 635 | 845 / 596 | 970 / 590 |
+
+- DFlash (drafter `incoai/Qwen4-35B-A3B-DFlash2`, the one oMLX's docs name) needs no MTP
+  head, so it runs on the unsloth build. It pays on code; prose decode did not change.
+- oQ4h is not better than unsloth here despite the release's KL claim (that compares oQh
+  with oQe): two more coding misses and twice no tool call for a plain `ls`.
+- oQ4h with MTP killed oMLX twice at about 93k context, with no traceback. Three later
+  repro attempts (twelve 93k prompts) did not crash. MTP stays off.
+- Full write-up, and the dungeon trial of oQ3h: notes vault,
+  `llm/qwen4-omlx-0.8.6-eval-2026-12-18.md`.
+
 ## Qwen4-35B-A3B replaces Qwen3.6 on moria (2026-12-15)
 
 The sections below predate Qwen4 and remain the record for the Qwen3.6 and Qwen3.8 picks.
