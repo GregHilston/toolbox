@@ -6,9 +6,9 @@
 # Exclusions are sticky: an xattr on the item, which moves with it.
 #
 #   tm-exclude.sh --dry-run   list what would be excluded, change nothing
-#   sudo tm-exclude.sh        apply now
+#   sudo launchctl kickstart system/org.nixos.tm-exclude   apply now
 #
-# Undo one:  sudo tmutil removeexclusion <path>
+# A removed exclusion returns next run: drop it from the list too.
 #
 # Docker's directory holds its volumes too: a database there is not backed up.
 
@@ -33,15 +33,20 @@ paths=(
   # Model weights, all re-downloadable.
   "$HOME/Git/toolbox/dot/omlx/.omlx/models"
   "$HOME/Git/toolbox/dot/omlx/.omlx/cache"
-  "$HOME/.omlx"
-  "$HOME/.ollama"
+  "$HOME/.omlx/cache"
+  "$HOME/.omlx/kv-cache"
+  "$HOME/.omlx/drafters"
+  "$HOME/.ollama/models"
   "$HOME/ComfyUI/models"
+  "$HOME/ComfyUI/.venv"
   "$HOME/Library/Application Support/Claude/vm_bundles"
   # Package and build caches.
   "$HOME/.cache"
   "$HOME/Library/Caches"
   "$HOME/.npm"
-  "$HOME/.local/share/uv"
+  "$HOME/.local/share/uv/python"
+  "$HOME/.local/share/uv/tools"
+  "$HOME/Library/pnpm/store"
   "$HOME/go/pkg"
   "$HOME/.cargo/registry"
   "$HOME/.rustup"
@@ -49,15 +54,14 @@ paths=(
   "$HOME/Library/Containers/com.docker.docker"
   "$HOME/Virtual Machines.localized"
   "$HOME/Library/Application Support/Steam/steamapps"
-  /nix
 )
 
 # Per-project dependency dirs under ~/Git.
-while IFS= read -r dir; do
+while IFS= read -r -d '' dir; do
   paths+=("$dir")
 done < <(find "$HOME/Git" -maxdepth 5 -type d \
   \( -name node_modules -o -name .venv -o -name venv -o -name .direnv \) \
-  -prune 2>/dev/null)
+  -prune -print0)
 
 failed=0
 for path in "${paths[@]}"; do
@@ -74,4 +78,13 @@ for path in "${paths[@]}"; do
     failed=1
   fi
 done
+# A volume: a sticky exclusion is undefined there.
+if ! tmutil isexcluded /nix 2>/dev/null | grep -q '\[Excluded\]'; then
+  if (( DRY_RUN )); then
+    echo "would exclude  /nix (volume)"
+  elif ! tmutil addexclusion -v /nix; then
+    echo "FAILED         /nix" >&2
+    failed=1
+  fi
+fi
 exit "$failed"
