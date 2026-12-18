@@ -22,6 +22,7 @@ pkgs: {
     unzip
     wget
     curl
+    openssl # `openssl rand` in secret-creating commands
     zip
     tree
     ncdu
