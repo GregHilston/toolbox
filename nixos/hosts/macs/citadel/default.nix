@@ -9,6 +9,7 @@
   imports = [
     ../../../modules/darwin/common.nix
     ../../../modules/darwin/home.nix
+    ../../../modules/darwin/office-printer.nix
     ../../../modules/darwin/homebrew-base.nix
     ../../../modules/darwin/omlx.nix
     # FluidVoice: Caps Lock dictates; Shift/Option pick Command/Write Mode.
