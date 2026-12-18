@@ -63,6 +63,13 @@ done < <(find "$HOME/Git" -maxdepth 5 -type d \
   \( -name node_modules -o -name .venv -o -name venv -o -name .direnv \) \
   -prune -print0)
 
+# Worktrees: their commits live in the main .git.
+while IFS= read -r -d '' gitfile; do
+  if grep -q '^gitdir: .*/worktrees/' "$gitfile"; then
+    paths+=("${gitfile%/.git}")
+  fi
+done < <(find "$HOME/Git" "$HOME/.herdr" -maxdepth 4 -name .git -type f -print0)
+
 failed=0
 for path in "${paths[@]}"; do
   [[ -e "$path" ]] || continue
