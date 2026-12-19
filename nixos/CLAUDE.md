@@ -621,6 +621,39 @@ the VAE, no base model. About 16 GB of models plus 7 GB of venv on `/`.
   (`llm off`, or the `llm factory` hold once it lands). It does not stop itself for
   gamemode; `llm.nix` owns the one `gamemode.custom.start` hook. Idle ComfyUI keeps only its CUDA context.
 
+## GitHub Actions runners on bree and moria
+
+The game repo's CI runs on bree (`hosts/pcs/bree/github-runner.nix`, labels `self-hosted`,
+`Linux`, `X64`, `bree`) and moria (`hosts/macs/moria/github-runner.nix`, `self-hosted`,
+`macOS`, `ARM64`, `moria`), registered to that one repo. GitHub matches labels in any case.
+Both are ephemeral: a runner takes one job, then registers afresh in a wiped directory.
+Any branch or PR runs code here, so treat every job as hostile.
+
+- **Token:** a fine-grained PAT, owner GregHilston, "Only select repositories" with just the
+  game repo, Repository permissions → Administration: Read and write (registration needs it;
+  Metadata: Read comes with it). It lives root-only at `/etc/github-runner-token`, one line,
+  no newline. On bree: `sudo install -m 600 /dev/null /etc/github-runner-token` (so it is
+  never world-readable), `wl-paste -n | tr -d '[:space:]' | sudo tee /etc/github-runner-token
+  >/dev/null`, then `sudo systemctl start github-runner-bree` (the unit skips while the file
+  is missing). On moria use `pbpaste` and `sudo launchctl kickstart -k
+  system/org.nixos.github-runner`.
+- **Rotate:** make a new PAT, overwrite the file with the `tee` line (it keeps the mode), restart as above, then delete
+  the old PAT. A new token re-registers the runner; `replace` drops the old entry.
+- **bree isolation** is nixpkgs' module defaults: `DynamicUser`, `ProtectHome` (no `/home`,
+  `/root`), `ProtectSystem=strict`, `PrivateTmp`, `PrivateUsers`, `NoNewPrivileges`,
+  `ProtectProc=invisible`, and `InaccessiblePaths` over the token. Registration reads a copy
+  and deletes it before any job starts. `IPAddressDeny` adds LAN and tailnet; loopback stays for
+  the co-op test, so Dolt (3307) and the llama-cpp API (behind its key) are reachable. The
+  co-op test binds UDP 28741, so a game hosted on bree fails a running job.
+- **moria isolation** is weaker: launchd has no sandbox knobs, and nix-darwin's module
+  asserts `nix.enable`, which Determinate turns off, so the file is its own daemon. Root
+  keeps the PAT, mints a one-hour registration token, and starts the runner as
+  `_github-runner` (uid 533) through `sudo -u`. That user is outside `staff`, so
+  `/Users/ghilston` (750) is closed to it. It still reads anything world-readable
+  (`/nix/store`, `/private/tmp`, `/Users/Shared`) and reaches localhost and the tailnet.
+- **Check:** `systemctl status github-runner-bree` and `journalctl -u github-runner-bree`;
+  `/var/log/github-runner.log` on moria. The repo's Settings → Actions → Runners lists both.
+
 ## Claude Code on each host
 
 `modules/programs/tui/claude.nix` runs `claude/link.sh` during home-manager activation

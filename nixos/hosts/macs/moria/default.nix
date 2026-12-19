@@ -29,6 +29,7 @@
     ../../../modules/darwin/comfyui.nix
     # Strata — the heavy local model, Qwen3.8-Flash-Next, on :8080.
     ../../../modules/darwin/strata.nix
+    ./github-runner.nix
   ];
 
   networking.hostName = "moria";

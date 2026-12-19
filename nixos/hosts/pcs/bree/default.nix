@@ -12,6 +12,7 @@
     ./comfyui.nix
     ./disko.nix
     ./factory-hub.nix
+    ./github-runner.nix
     ./hardware-configuration.nix
     ./harder-drive.nix
     ./hyprland.nix
