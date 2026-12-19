@@ -99,6 +99,8 @@
       dir = "Qwen4-35B-A3B-unsloth-MLX-4bit";
       repo = "unsloth/Qwen4-35B-A3B-MLX-4bit";
     };
+    # lightModel's DFlash drafter (model_settings.json).
+    models."Qwen4-35B-A3B-DFlash2" = "incoai/Qwen4-35B-A3B-DFlash2";
   };
 
   services.fluidvoice.enable = true;
