@@ -502,6 +502,29 @@ in {
     };
   };
 
+  launchd.user.agents.workbench = {
+    script = ''
+      env_file="$HOME/.config/workbench/env"
+      # Quiet until its first deploy.
+      [ -f "$env_file" ] && cd "$HOME/workbench/app/current" || exit 0
+      set -a
+      . "$env_file"
+      # It trusts a login header.
+      HOST=127.0.0.1
+      exec ${pkgs.nodejs_24}/bin/node src/server/main.ts
+    '';
+    serviceConfig = {
+      EnvironmentVariables = {
+        PORT = "8787";
+        WORKBENCH_DB = "/Users/${vars.user.name}/home-lab-config/workbench/workbench.db";
+      };
+      RunAtLoad = true;
+      KeepAlive.SuccessfulExit = false;
+      StandardOutPath = "/Users/${vars.user.name}/Library/Logs/workbench.log";
+      StandardErrorPath = "/Users/${vars.user.name}/Library/Logs/workbench.log";
+    };
+  };
+
   # Tier-1 backup: the ~210 MB of ${SERVER_CONFIG_BASE} that genuinely cannot be
   # regenerated — the Zigbee pairing database and coordinator NVRAM, zwave-js-ui's S2
   # security keys, Home Assistant's .storage, the *arr databases, Plex's Preferences.xml.
