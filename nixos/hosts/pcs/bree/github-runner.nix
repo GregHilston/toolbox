@@ -14,6 +14,7 @@ in {
     # A clean state and work dir for every job.
     ephemeral = true;
     extraPackages = with pkgs; [
+      binutils
       curl
       diffutils
       file

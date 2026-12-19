@@ -31,7 +31,8 @@
       unzip
       zip
     ])
-    + ":/usr/bin:/bin:/usr/sbin:/sbin";
+    # Determinate's nix, for the template build.
+    + ":/nix/var/nix/profiles/default/bin:/usr/bin:/bin:/usr/sbin:/sbin";
 in {
   users.users.${user} = {
     uid = 533;
