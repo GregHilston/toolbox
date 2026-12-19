@@ -13,6 +13,7 @@ ORIGIN_RE='^(https://github\.com/|git@github\.com:)GregHilston/[A-Za-z0-9._-]+$'
 PYC_RE='(^|/)__pycache__/[^/]+\.pyc$'
 CACHE_RE='^(.*/)?(\.pytest_cache|\.ruff_cache|\.verify)/'
 GODOT_RE='^(.*/)?\.godot/'
+DIST_RE='^dist/'
 
 PATH=$TRUSTED_PATH
 for name in $(compgen -e); do
@@ -58,6 +59,8 @@ while IFS= read -r line; do
   if [[ $path =~ $CACHE_RE && -f "$wt/${BASH_REMATCH[0]}CACHEDIR.TAG" ]]; then continue; fi
   # Godot rebuilds .godot/ from a tracked project.godot.
   if [[ $path =~ $GODOT_RE ]] && git -C "$wt" ls-files --error-unmatch -- ":(literal)${BASH_REMATCH[1]}project.godot" >/dev/null 2>&1; then continue; fi
+  # Exports rebuild from the build recipe.
+  if [[ $path =~ $DIST_RE && ! -L "$wt/dist" ]]; then continue; fi
   left+="$line"$'\n'
 done < <(git_status status --porcelain --untracked-files=all --ignored)
 [ -z "$left" ] || die "not clean, would lose:"$'\n'"$left"
@@ -77,6 +80,10 @@ case "$(gh api "repos/$repo/compare/main...$tip" --jq .status 2>/dev/null || tru
 esac
 if [ "$merged" = 0 ] && [ -n "$branch" ] && gh pr list --repo "$repo" --head "$branch" --state merged \
     --json headRefOid --jq '.[].headRefOid' | grep -qx "$tip"; then
+  merged=1
+fi
+if [ "$merged" = 0 ] && [ -z "$branch" ] \
+    && gh api "repos/$repo/commits/$tip/pulls" --jq '.[] | select(.merged_at != null) | .head.sha' 2>/dev/null | grep -qx "$tip"; then
   merged=1
 fi
 [ "$merged" = 1 ] || die "not merged: ${branch:-detached HEAD} at ${tip:0:9}"

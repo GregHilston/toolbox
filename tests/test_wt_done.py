@@ -29,10 +29,10 @@ class TestWtDone(unittest.TestCase):
         self.root = root
         bin_dir = root / "bin"
         bin_dir.mkdir()
-        # Stub gh: compare status, else merged-PR heads one per line.
+        # Stub gh: compare status, commit PR heads, else merged-PR heads one per line.
         stub = bin_dir / "gh"
         stub.write_text(
-            '#!/bin/sh\n[ "$1" = api ] && { echo "${STUB_STATUS:-ahead}"; exit 0; }\nprintf "%s" "${STUB_HEADS:-}"\n'
+            '#!/bin/sh\n[ "$1" = api ] && { case "$2" in */commits/*) printf "%s" "${STUB_PULLS:-}";; *) echo "${STUB_STATUS:-ahead}";; esac; exit 0; }\nprintf "%s" "${STUB_HEADS:-}"\n'
         )
         stub.chmod(0o755)
         self.env = {**os.environ, **GIT_ENV, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
@@ -41,7 +41,7 @@ class TestWtDone(unittest.TestCase):
         self.main = root / "main"
         git(root, "clone", "-q", str(origin), str(self.main))
         (self.main / "f").write_text("a\n")
-        (self.main / ".gitignore").write_text(".env\n.venv/\nresult\nsub/\n.pre-commit-config.yaml\n__pycache__/\n.pytest_cache/\n.ruff_cache/\n.verify/\n.godot/\n")
+        (self.main / ".gitignore").write_text(".env\n.venv/\nresult\nsub/\n.pre-commit-config.yaml\n*.x86_64\n__pycache__/\n.pytest_cache/\n.ruff_cache/\n.verify/\n.godot/\n")
         git(self.main, "add", "f", ".gitignore")
         git(self.main, "commit", "-qm", "init")
         git(self.main, "push", "-q", "origin", "main")
@@ -66,8 +66,8 @@ class TestWtDone(unittest.TestCase):
         copy.chmod(0o755)
         return copy
 
-    def run_script(self, *args, heads="", status="behind", script=None, env=None):
-        env = {**self.env, "STUB_HEADS": heads, "STUB_STATUS": status, **(env or {})}
+    def run_script(self, *args, heads="", status="behind", script=None, env=None, pulls=""):
+        env = {**self.env, "STUB_PULLS": pulls, "STUB_HEADS": heads, "STUB_STATUS": status, **(env or {})}
         script = script or self.patched()
         return subprocess.run([str(script), *map(str, args)], capture_output=True, text=True, env=env, cwd=self.root)
 
@@ -255,6 +255,46 @@ class TestWtDone(unittest.TestCase):
                     (wt / tag).write_text("x")
                 self.assertNotEqual(self.run_script(wt).returncode, 0)
                 self.assertTrue(file.exists())
+
+    def test_ignored_root_dist_passes(self):
+        wt = self.worktree("dist-ok")
+        (wt / "dist").mkdir()
+        (wt / "dist" / "Game.x86_64").write_text("x")
+        result = self.run_script(wt)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(wt.exists())
+
+    def test_dist_look_alikes_are_refused(self):
+        wt = self.worktree("dist-untracked")
+        (wt / "dist").mkdir()
+        (wt / "dist" / "Game.x86_64").write_text("x")
+        (wt / "dist" / "notes.txt").write_text("precious")
+        nested = self.worktree("dist-nested")
+        (nested / "foo" / "dist").mkdir(parents=True)
+        (nested / "foo" / "dist" / "Game.x86_64").write_text("x")
+        linked = self.worktree("dist-link")
+        (linked / "dist").symlink_to(self.main)
+        for each in (wt, nested, linked):
+            with self.subTest(each.name):
+                self.assertNotEqual(self.run_script(each).returncode, 0)
+                self.assertTrue(each.exists())
+
+    def test_detached_tip_of_merged_pr_is_removed(self):
+        wt = self.worktree("review", commit=True)
+        git(wt, "checkout", "-q", "--detach")
+        tip = git(wt, "rev-parse", "HEAD").strip()
+        result = self.run_script(wt, status="ahead", pulls=tip + "\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(wt.exists())
+
+    def test_detached_tip_without_merged_pr_is_refused(self):
+        wt = self.worktree("review-open", commit=True)
+        git(wt, "checkout", "-q", "--detach")
+        other = git(self.main, "rev-parse", "HEAD").strip()
+        for pulls in ("", other + "\n"):
+            with self.subTest(pulls=pulls):
+                self.assertNotEqual(self.run_script(wt, status="ahead", pulls=pulls).returncode, 0)
+                self.assertTrue(wt.exists())
 
     def test_non_github_origin_is_refused(self):
         wt = self.worktree("elsewhere")
