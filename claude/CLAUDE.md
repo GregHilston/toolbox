@@ -33,6 +33,7 @@ Bash runs through rtk's hook; `rtk proxy <cmd>` runs one command unfiltered.
 - **Enforce a limit in code, not a prompt:** a hook, setting, label or check with a test. A prompt line is only a stopgap until that ticket lands.
 - I often chat from my phone: short bullets, lead with what changed, decisions as `AskUserQuestion` picks with the recommended option first. Put steps I must act on in the turn's last message.
 - Answer a message I send mid-task in your very next reply, even if it's a short "got it, doing X after Y".
+- Answer my question in prose in a turn of its own: a pick dialog can hide the text before it (2026-12-19).
 - A pick can sit unanswered for hours: start all the work that doesn't depend on it first, and put a pick that can wait on its ticket. Once I've said I'm going to bed, never use `AskUserQuestion`: take the recommended option if it can be undone, otherwise put the pick on its ticket, and keep going.
 - For status, lead with counts, then done, running, waiting and why, and what needs me.
 - Never widen what an agent or factory run can read (keys, tokens) to unblock a fix; propose
