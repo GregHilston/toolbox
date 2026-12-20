@@ -21,7 +21,7 @@ in
   lib.mkMerge [
     {
       systemd.services.disk-alert = {
-        description = "Pushover when / passes 90% used";
+        description = "Pushover when / passes 85% used";
         environment = {
           HOST = host;
           SECRETS_FILE = "${config.users.users.${user}.home}/${vars.paths.toolbox}/nixos/secrets/.env";

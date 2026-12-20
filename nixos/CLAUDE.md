@@ -158,7 +158,7 @@ and the login link it prints. `ssh <host>ts` is the tailnet alias (`modules/prog
 ## Disk-full Pushover and node_exporter
 
 `modules/common/monitoring.nix`, on every NixOS host. `disk-alert.timer` sends one Pushover
-when `/` passes 90% used and an all clear when it drops back. It reads the keys from
+when `/` passes 85% used (15% free), naming the usual culprits and an all clear when it drops back. It reads the keys from
 `nixos/secrets/.env` as the user, so a host without `just secrets` shows a failed
 `disk-alert.service` only once `/` is full. node_exporter (9100) binds the host's tailnet
 address from `vars.nix` and runs only on hosts that have one, since bree trusts its LAN and
