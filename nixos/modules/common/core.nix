@@ -6,7 +6,7 @@
   vars,
   ...
 }: {
-  imports = [./upkeep.nix];
+  imports = [./upkeep.nix ./monitoring.nix];
 
   nix.settings = {
     experimental-features = ["nix-command" "flakes"];

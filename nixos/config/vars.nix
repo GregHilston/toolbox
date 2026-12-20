@@ -122,6 +122,7 @@ in {
         # (00:0c:29:07:56:e6) to this fixed-address (outside the .128–.254 dynamic
         # pool), so the lease no longer drifts. See nixos/CLAUDE.md → VMware Fusion.
         lan = "192.168.180.10";
+        tailscale = "100.110.73.48";
         user = "ghilston";
       };
       fob = {
