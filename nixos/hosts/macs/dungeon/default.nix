@@ -104,6 +104,7 @@ in {
     ../../../modules/darwin/homebrew-server.nix
     ../../../modules/darwin/home.nix
     ../../../modules/darwin/omlx.nix
+    ../../../modules/darwin/t3code-server.nix
     # Never citadel: personal finance stays off the work laptop.
     ../../../modules/finance.nix
   ];

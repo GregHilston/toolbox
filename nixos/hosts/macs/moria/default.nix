@@ -27,6 +27,7 @@
     ../../../modules/darwin/hermes-desktop.nix
     # ComfyUI — image generation on this GPU, behind comfy.grehg2.xyz.
     ../../../modules/darwin/comfyui.nix
+    ../../../modules/darwin/t3code-server.nix
     # Strata — the heavy local model, Qwen3.8-Flash-Next, on :8080.
     ../../../modules/darwin/strata.nix
   ];
