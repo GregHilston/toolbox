@@ -98,20 +98,4 @@ in {
       Persistent = false;
     };
   };
-
-  # A full / has stalled builds and upgrades here.
-  systemd.user.services.disk-warn = {
-    description = "Warn when / passes 90% used";
-    path = [pkgs.libnotify pkgs.coreutils pkgs.gawk];
-    serviceConfig.Type = "oneshot";
-    script = ''
-      used=$(df --output=pcent / | awk 'NR==2 {print $1+0}')
-      [ "$used" -lt 90 ] || notify-send --app-name=disk --urgency=critical \
-        "${host}: / is $used% full" "nh clean all --keep 3; docker system prune"
-    '';
-  };
-  systemd.user.timers.disk-warn = {
-    wantedBy = ["timers.target"];
-    timerConfig.OnCalendar = "hourly";
-  };
 }

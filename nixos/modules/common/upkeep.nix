@@ -21,6 +21,9 @@
     max-free = lib.mkDefault (10 * 1024 * 1024 * 1024);
   };
 
+  # bree's / filled with no warning.
+  services.journald.settings.Journal.SystemMaxUse = lib.mkDefault "1G";
+
   nix.optimise.automatic = lib.mkDefault true;
 
   # Old kernels fill a small boot partition.
