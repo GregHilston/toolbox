@@ -101,6 +101,8 @@ in {
         pandoc
         gh
         herdr
+        # Its codex would shadow modules/codex.nix's.
+        (t3code.override {enableCodex = false;})
         ngrok # nix stand-in for the macOS `ngrok` Homebrew cask
       ]);
 
