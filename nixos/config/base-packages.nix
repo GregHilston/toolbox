@@ -41,7 +41,6 @@ pkgs: {
     bruno-cli
     yq-go
     hyfetch # neofetch left nixpkgs; ships its fork `neowofetch`
-    t3code # `t3` server the phone app drives
   ];
 
   # User (home-manager) packages shared by the NixOS and Darwin profiles.

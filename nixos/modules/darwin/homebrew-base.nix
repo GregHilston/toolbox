@@ -65,6 +65,7 @@
       # Core
       "ghostty"
       "herdr-app" # Herdr desktop app; the herdr brew is the TUI
+      "t3-code" # its app installs the `t3` server
       "firefox"
       "visual-studio-code"
       "zed"
