@@ -10,6 +10,7 @@
     inputs.disko.nixosModules.disko
     ./audio.nix
     ./comfyui.nix
+    ./t3code-server.nix
     ./disko.nix
     ./factory-hub.nix
     ./hardware-configuration.nix

@@ -669,6 +669,15 @@ the VAE, no base model. About 16 GB of models plus 7 GB of venv on `/`.
 - `~/.codex/AGENTS.md` is a symlink to `claude/CLAUDE.md`, and repos' `CLAUDE.md` load as a
   fallback.
 - The Macs take it from numtide's cache, so it's never a Rust build.
+## T3 Code
+
+Every host gets the app (nix on NixOS, the `t3-code` cask on macOS). moria, dungeon and
+bree also run a server for the Android app on `http://<tailnet IP>:3773`, tailnet only:
+`modules/darwin/t3code-server.nix` and `hosts/pcs/bree/t3code-server.nix`. Its home is
+`~/.t3-server`, not `~/.t3`, because the desktop app stops a server in its own home. Pair a
+phone on the host with `t3 pair --base-dir ~/.t3-server` (a 5-minute QR code). Never
+`tailscale serve` it on 443: on dungeon that takes every `*.grehg2.xyz` route from Caddy.
+
 ## Common Mistakes to Avoid
 
 1. **Module imports**: Always use relative paths in module imports (e.g., `../../modules/home` not absolute paths)
