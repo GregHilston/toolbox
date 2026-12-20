@@ -1,5 +1,6 @@
 # The T3 Code server the phone app pairs with. Pairing: nixos/CLAUDE.md, "T3 Code".
 {
+  config,
   lib,
   vars,
   ...
@@ -12,7 +13,12 @@ in {
     wantedBy = ["multi-user.target"];
     after = ["tailscaled.service" "network-online.target"];
     wants = ["network-online.target"];
-    environment.PATH = lib.mkForce "${home}/.local/bin:/etc/profiles/per-user/${vars.user.name}/bin:/run/current-system/sw/bin";
+    unitConfig.OnFailure = "notify-failure@%n.service";
+    environment = {
+      PATH = lib.mkForce "${home}/.local/bin:/etc/profiles/per-user/${vars.user.name}/bin:/run/current-system/sw/bin";
+      # Units get no session variables, which nix-ld needs.
+      inherit (config.environment.sessionVariables) NIX_LD NIX_LD_LIBRARY_PATH;
+    };
     serviceConfig = {
       User = vars.user.name;
       WorkingDirectory = "${home}/Git";
@@ -25,4 +31,15 @@ in {
   };
 
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [port];
+
+  # Restart without sudo.
+  security.polkit.extraConfig = ''
+    polkit.addRule(function (action, subject) {
+      if (action.id == "org.freedesktop.systemd1.manage-units" &&
+          action.lookup("unit") == "t3code-server.service" &&
+          subject.user == "${vars.user.name}") {
+        return polkit.Result.YES;
+      }
+    });
+  '';
 }
