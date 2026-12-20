@@ -1,4 +1,4 @@
-"""disk-alert sends one Pushover per crossing of 90% and one all clear."""
+"""disk-alert sends one Pushover per crossing of 85% and one all clear."""
 
 from __future__ import annotations
 
@@ -47,13 +47,13 @@ class DiskAlert(unittest.TestCase):
         return [line for line in log.read_text().splitlines() if "message=" in line] if log.exists() else []
 
     def test_once_per_crossing_then_all_clear(self) -> None:
-        for used in (50, 90, 95, 97, 89, 80, 91):
+        for used in (50, 85, 95, 97, 84, 80, 86):
             self.assertEqual(self.run_at(used).returncode, 0)
         sends = self.sends()
         self.assertEqual(len(sends), 3)
-        self.assertIn("testhost: / is 90% full", sends[0])
-        self.assertIn("back to 89%", sends[1])
-        self.assertIn("is 91% full", sends[2])
+        self.assertIn("testhost: / is 85% full", sends[0])
+        self.assertIn("back to 84%", sends[1])
+        self.assertIn("is 86% full", sends[2])
 
     def test_keys_go_on_stdin_not_argv(self) -> None:
         self.run_at(95)

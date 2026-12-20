@@ -16,10 +16,10 @@ esac
 [ -s "$state" ] || printf 0 >"$state"
 alerted=$(cat "$state")
 
-if [ "$used" -ge 90 ]; then
+if [ "$used" -ge 85 ]; then
   [ "$alerted" = 1 ] && exit 0
   next=1
-  message="$HOST: / is $used% full. nh clean all --keep 3; docker system prune"
+  message="$HOST: / is $used% full. /tmp/agent, agent worktrees (just worktree-sweep), ~/.local/share/Steam, nh clean all --keep 3"
 else
   [ "$alerted" = 1 ] || exit 0
   next=0
