@@ -9,8 +9,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent.parent / "nixos/modules/common/disk-alert.sh"
-DF = '#!/bin/sh\nprintf "Use%%\\n %s%%\\n" "$(cat "$USED")"\n'
-# Logs its argv and the config it read from stdin.
+DF = '#!/bin/sh\nprintf "Use%%\\n %s\\n" "$(cat "$USED")"\n'
 CURL = '#!/bin/sh\n{ echo "ARGS $*"; cat; } >> "$LOG"\nexit "${CURL_EXIT:-0}"\n'
 
 
@@ -27,8 +26,8 @@ class DiskAlert(unittest.TestCase):
     def tearDown(self) -> None:
         self.tmp.cleanup()
 
-    def run_at(self, used: int, **env: str) -> subprocess.CompletedProcess:
-        (self.d / "used").write_text(str(used))
+    def run_at(self, used: int | str, **env: str) -> subprocess.CompletedProcess:
+        (self.d / "used").write_text(used if isinstance(used, str) else f"{used}%")
         env = {
             **os.environ,
             "DF": str(self.d / "df"),
@@ -62,6 +61,7 @@ class DiskAlert(unittest.TestCase):
         args = next(line for line in log.splitlines() if line.startswith("ARGS"))
         self.assertNotIn("uk", args.split())
         self.assertNotIn("tk", args)
+        self.assertTrue(args.startswith("ARGS -q "))
         self.assertIn('form-string = "user=uk"', log)
         self.assertIn('form-string = "token=tk"', log)
 
@@ -74,6 +74,30 @@ class DiskAlert(unittest.TestCase):
         (self.d / ".env").write_text("PUSHOVER_USER_KEY=uk\nPUSHOVER_WORK_API_KEY=tk\n")
         self.assertEqual(self.run_at(95).returncode, 0)
         self.assertEqual(len(self.sends()), 1)
+
+    def test_missing_env_file_says_run_just_secrets(self) -> None:
+        (self.d / ".env").unlink()
+        out = self.run_at(95)
+        self.assertNotEqual(out.returncode, 0)
+        self.assertIn("just secrets", out.stderr)
+        self.assertEqual(self.sends(), [])
+
+    def test_non_numeric_df_changes_nothing(self) -> None:
+        self.run_at(95)
+        out = self.run_at("-")
+        self.assertNotEqual(out.returncode, 0)
+        self.assertIn("no percentage", out.stderr)
+        self.assertEqual(len(self.sends()), 1)
+        self.assertEqual((self.d / "state/alerted").read_text(), "1")
+
+    def test_state_is_rewritten_in_place(self) -> None:
+        self.run_at(50)
+        state = self.d / "state/alerted"
+        inode = state.stat().st_ino
+        self.run_at(95)
+        self.run_at(50)
+        self.assertEqual(state.stat().st_ino, inode)
+        self.assertEqual(state.read_text(), "0")
 
     def test_failed_send_retries_next_run(self) -> None:
         self.assertNotEqual(self.run_at(95, CURL_EXIT="7").returncode, 0)

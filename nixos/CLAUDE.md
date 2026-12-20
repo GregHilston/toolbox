@@ -160,8 +160,9 @@ and the login link it prints. `ssh <host>ts` is the tailnet alias (`modules/prog
 `modules/common/monitoring.nix`, on every NixOS host. `disk-alert.timer` sends one Pushover
 when `/` passes 90% used and an all clear when it drops back. It reads the keys from
 `nixos/secrets/.env` as the user, so a host without `just secrets` shows a failed
-`disk-alert.service` only once `/` is full. node_exporter's 9100 is open on `tailscale0` only;
-home-lab's Prometheus scrapes it in the `nixos_node` job.
+`disk-alert.service` only once `/` is full. node_exporter (9100) binds the host's tailnet
+address from `vars.nix` and runs only on hosts that have one, since bree trusts its LAN and
+mines and home-lab have no firewall. home-lab's Prometheus scrapes it in the `nixos_node` job.
 
 ## Menu bar: no manager
 
