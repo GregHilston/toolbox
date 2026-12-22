@@ -11,9 +11,11 @@ IFS=$'\n\t'
 TRUSTED_PATH="/run/current-system/sw/bin:/etc/profiles/per-user/${USER:-nobody}/bin:/opt/homebrew/bin:/usr/bin:/bin"
 ORIGIN_RE='^(https://github\.com/|git@github\.com:)GregHilston/[A-Za-z0-9._-]+$'
 PYC_RE='(^|/)__pycache__/[^/]+\.pyc$'
-CACHE_RE='^(.*/)?(\.pytest_cache|\.ruff_cache|\.verify)/'
+CACHE_RE='^(.*/)?(\.pytest_cache|\.ruff_cache|\.mypy_cache|\.import_linter_cache|\.verify)/'
+WORKBENCH_RE='^workbench/(dist|test-results|screenshots|\.e2e)/'
 GODOT_RE='^(.*/)?\.godot/'
 DIST_RE='^dist/'
+REVIEW_RE='-review-(v[0-9]+-)?([0-9]+)$'
 
 PATH=$TRUSTED_PATH
 for name in $(compgen -e); do
@@ -39,14 +41,20 @@ main=$(awk '/^worktree /{sub(/^worktree /,""); print; exit}' <<<"$list")
 [ "$wt" != "$main" ] || die "main checkout: $wt"
 entry=$(awk -v p="$wt" '$0=="worktree " p{f=1;next} /^worktree /{f=0} f' <<<"$list")
 [ -n "$entry" ] || die "git does not list $wt as a worktree"
+# A paused rebase may hold autostashed edits.
+[ ! -e "$gitdir/rebase-merge" ] && [ ! -e "$gitdir/rebase-apply" ] || die "rebase in progress: $wt"
 
 # Explicit flags: repo config must not hide files or edits.
 git_status() { git -c status.showUntrackedFiles=all -c core.fsmonitor=false -c core.untrackedCache=false -c core.checkStat=default -c core.trustctime=true -C "$wt" "$@"; }
 # skip-worktree and assume-unchanged hide edits to tracked files.
 hidden=$(git -C "$wt" ls-files -v | grep -E '^([a-z]|S) ' || true)
 [ -z "$hidden" ] || die "hidden tracked edits:"$'\n'"$hidden"
+# Listed once: node_modules holds thousands of files.
+manifests=$'\n'$(git -C "$wt" -c core.quotePath=false ls-files -- '*package.json' '*project.godot')$'\n'
+tracked() { [[ $manifests == *$'\n'"$1"$'\n'* ]]; }
 left=""
-while IFS= read -r line; do
+# -z: git quotes names holding spaces.
+while IFS= read -r -d '' line; do
   path=${line#!! }
   case "$line" in
     "!! "*) ;;
@@ -58,11 +66,21 @@ while IFS= read -r line; do
   [[ $path =~ $PYC_RE ]] && continue
   if [[ $path =~ $CACHE_RE && -f "$wt/${BASH_REMATCH[0]}CACHEDIR.TAG" ]]; then continue; fi
   # Godot rebuilds .godot/ from a tracked project.godot.
-  if [[ $path =~ $GODOT_RE ]] && git -C "$wt" ls-files --error-unmatch -- ":(literal)${BASH_REMATCH[1]}project.godot" >/dev/null 2>&1; then continue; fi
+  if [[ $path =~ $GODOT_RE ]] && tracked "${BASH_REMATCH[1]}project.godot"; then continue; fi
   # Exports rebuild from the build recipe.
   if [[ $path =~ $DIST_RE && ! -L "$wt/dist" ]]; then continue; fi
+  # The outermost one: packages nest their own.
+  owner=/$path
+  owner=${owner%%/node_modules/*}/
+  if [[ $owner != "/$path/" ]] && tracked "${owner#/}package.json"; then continue; fi
+  if [[ $path =~ $WORKBENCH_RE ]] && tracked workbench/package.json; then continue; fi
+  [[ $path == .coverage ]] && continue
+  # Hexbound's agent-review.sh copies it from GitHub.
+  [[ $path == .verify/context.md ]] && continue
   left+="$line"$'\n'
-done < <(git_status status --porcelain --untracked-files=all --ignored)
+done < <(git_status status --porcelain -z --untracked-files=all --ignored)
+# A failed status reads as an empty one.
+wait "$!" || die "git status failed: $wt"
 [ -z "$left" ] || die "not clean, would lose:"$'\n'"$left"
 
 # Raw config value: ls-remote --get-url applies insteadOf rewrites.
@@ -75,7 +93,8 @@ tip=$(git -C "$wt" rev-parse HEAD)
 branch=$(git -C "$wt" symbolic-ref --quiet --short HEAD || true)
 
 merged=0
-case "$(gh api "repos/$repo/compare/main...$tip" --jq .status 2>/dev/null || true)" in
+compare=$(gh api "repos/$repo/compare/main...$tip" --jq .status 2>/dev/null || true)
+case "$compare" in
   behind | identical) merged=1 ;;
 esac
 if [ "$merged" = 0 ] && [ -n "$branch" ] && gh pr list --repo "$repo" --head "$branch" --state merged \
@@ -85,6 +104,16 @@ fi
 if [ "$merged" = 0 ] && [ -z "$branch" ] \
     && gh api "repos/$repo/commits/$tip/pulls" --jq '.[] | select(.merged_at != null) | .head.sha' 2>/dev/null | grep -qx "$tip"; then
   merged=1
+fi
+# Rebasing drops reviewed commits from the PR.
+if [ "$merged" = 0 ] && [ -z "$branch" ] && [[ $wt =~ $REVIEW_RE ]]; then
+  pr=${BASH_REMATCH[2]}
+  # Either status proves GitHub holds the commit.
+  case "$compare" in
+    ahead | diverged)
+      [ "$(gh api "repos/$repo/pulls/$pr" --jq .merged 2>/dev/null || true)" != true ] || merged=1
+      ;;
+  esac
 fi
 [ "$merged" = 1 ] || die "not merged: ${branch:-detached HEAD} at ${tip:0:9}"
 
@@ -101,5 +130,6 @@ echo "removed $wt"
 
 case "$branch" in
   "" | main | master) ;;
-  *) git -C "$main" branch -D "$branch" ;;
+  # Refuses if the branch moved since the check.
+  *) git -C "$main" update-ref -d "refs/heads/$branch" "$tip" && echo "deleted branch $branch (was ${tip:0:9})" ;;
 esac
