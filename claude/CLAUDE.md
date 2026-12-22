@@ -73,6 +73,7 @@ Read on demand, each when its trigger comes up:
 - **Sonnet** for judgement: design, bit-identical perf work, networking, multi-file refactors, conflicts, research that weighs sources, reviews of real logic. If a Haiku report is thin or wrong, rerun it on Sonnet and say so.
 - **Opus** only when I ask.
 - **DeepSeek** (`pi-ask`) for second-opinion reviews of logic, bulk reading, and by default implementation and research. Run `deepseek-preflight.py` first.
+- **GPT-6.3-Astra** through Codex reviews every new plan before I see it: settle its findings, then bring me the final version (2026-12-21).
 - **Headless Claude** (`claude -p`, Agent SDK) drains the 5-hour window 2-3x faster; prefer pi or an interactive session.
 - **Subagents stop at green CI; you merge and clean up.** Auto mode refuses their merges; they keep scratch in one `/tmp/agent/<task>/` and leave session tools to you. After the merge, run `wt-done.sh <worktree>`: it removes a merged, clean worktree and its branch, locked or not, and refuses the rest. Any session, in any repo, does this for its own worktree once its PR merges; a repo rule to leave removal to Greg means `rm` and raw `git worktree remove`, not this.
 - **Scratch cleans itself.** Keep short-lived scratch in `/tmp/agent/<task>/` (NixOS hosts delete idle files after 7 days; macOS clears `/tmp` on its own), never worktrees or anything long-lived. Name test compose stacks `agent-<task>` (`docker compose -p`); bree removes them 3 days after they stop. Neither is a leftover to report.
