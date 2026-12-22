@@ -675,7 +675,9 @@ Every host gets the app (nix on NixOS, the `t3-code` cask on macOS). moria, dung
 bree also run a server for the Android app on `http://<tailnet IP>:3773`, tailnet only:
 `modules/darwin/t3code-server.nix` and `hosts/pcs/bree/t3code-server.nix`. Its home is
 `~/.t3-server`, not `~/.t3`, because the desktop app stops a server in its own home. Pair a
-phone on the host with `t3 pair --base-dir ~/.t3-server` (a 5-minute QR code). Never
+phone on the host with `t3 pair --base-dir ~/.t3-server` (a 5-minute QR code). On the Macs
+that `t3` is the server's own nix build, ahead on `PATH` of the app's `~/.local/bin/t3`
+shim (a newer version, defaulting to `~/.t3`). Never
 `tailscale serve` it on 443: on dungeon that takes every `*.grehg2.xyz` route from Caddy.
 
 ## Common Mistakes to Avoid
