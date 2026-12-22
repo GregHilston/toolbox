@@ -20,7 +20,6 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -28,20 +27,8 @@ from pathlib import Path
 
 BIN = Path(__file__).resolve().parent
 HOME = Path.home()
-SECRETS = BIN.parent / "nixos" / "secrets" / ".env"
 KEEP_DAYS = 7
 STREAK_TO_ALERT = 3
-
-
-def load_secrets() -> dict[str, str]:
-    # launchd has no shell env; .zshrc sources this same file.
-    env = {}
-    if SECRETS.is_file():
-        for line in SECRETS.read_text().splitlines():
-            key, sep, val = line.partition("=")
-            if sep and key.strip().isidentifier():
-                env[key.strip()] = val.strip().strip("'\"")
-    return env
 
 
 def read_json(path: Path, default):
@@ -69,7 +56,6 @@ def main() -> int:
     ap.add_argument("--log", type=Path, default=HOME / "Library" / "Logs" / "pi-eval-nightly.log")
     args = ap.parse_args()
 
-    env = {**os.environ, **load_secrets()}
     today = dt.date.today()
     run_dir = args.state_dir / today.isoformat()
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -78,13 +64,13 @@ def main() -> int:
     cmd = [str(BIN / "pi-eval.py"), "--json", "--keep", str(run_dir)]
     if args.only:
         cmd += ["--only", args.only]
-    p = subprocess.run(cmd, env=env, capture_output=True, text=True)
+    p = subprocess.run(cmd, capture_output=True, text=True)
     try:
         results = json.loads(p.stdout)["results"]
     except (ValueError, KeyError):
         results = None
 
-    version = subprocess.run(["pi", "--version"], env=env, capture_output=True, text=True)
+    version = subprocess.run(["pi", "--version"], capture_output=True, text=True)
     version = (version.stdout or version.stderr).strip() or "unknown"
     last_version = args.state_dir / "last-version"
     old_version = last_version.read_text().strip() if last_version.exists() else version
@@ -124,7 +110,7 @@ def main() -> int:
     if args.no_push:
         print("would push:", msg)
         return 0
-    return subprocess.run([str(BIN / "pushover.py"), "-m", msg, "--priority", "-1"], env=env).returncode
+    return subprocess.run([str(BIN / "pushover.py"), "-m", msg, "--priority", "-1"]).returncode
 
 
 if __name__ == "__main__":

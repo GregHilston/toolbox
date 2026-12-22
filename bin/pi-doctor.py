@@ -31,6 +31,8 @@ HOME = Path.home()
 AGENT = HOME / ".pi" / "agent"
 LINKED = ["AGENTS.md", "prompts", "extensions/gateway-fallback.ts", "pi-fff.json"]
 TOOLS = ["lab-alerts", "netcheck"]
+# Extensions add the others.
+FILE_PROVIDERS = {"litellm", "moria", "bree", "dungeon", "omlx"}
 REPOS = [TOOLBOX, HOME / "Git" / "home-lab"]
 
 
@@ -53,7 +55,8 @@ def check_models(agent: Path) -> list[str]:
     except (OSError, ValueError, KeyError) as e:
         return [f"pi settings or models unreadable: {e}"]
     known = {f"{name}/{m['id']}" for name, p in providers.items() for m in p["models"]}
-    missing = [e for e in enabled if not e.endswith("*") and e not in known]
+    listed = [e for e in enabled if e.split("/")[0] in FILE_PROVIDERS and not e.endswith("*")]
+    missing = [e for e in listed if e not in known]
     return [f"models.json lacks {', '.join(missing)}: run `just secrets`"] if missing else []
 
 

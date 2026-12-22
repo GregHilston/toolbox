@@ -291,8 +291,7 @@ Flash/`high` and Pro/`high`, diffed against each other.
 
 `extensions/gateway-fallback.ts` probes the litellm base URL at `session_start` (2 s, retried once; 5xx counts as down).
 Down: it switches to the first machine that is up and has a key, this host's own first, and
-its notice says why it skipped any. `enabledModels` sets the order, and only each machine's first model counts, so
-never Strata. A machine picked by hand is reported when it can't answer, never swapped. It
+its notice says why it skipped any. `enabledModels` sets the order; Strata is never picked automatically. A machine picked by hand is reported when it can't answer, never swapped. It
 switches in subagents too, since pi-ask's worker would otherwise just fail.
 `PI_FALLBACK_PROBE_URL` forces the probe target for tests. Headless runs print the notice to stderr.
 

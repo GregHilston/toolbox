@@ -68,8 +68,10 @@ class JustSecrets(unittest.TestCase):
     def test_citadel_gets_only_its_own_omlx(self) -> None:
         self.assertEqual(set(self.render("citadel")[1]), {"omlx"})
 
-    def test_an_unknown_host_gets_no_machines(self) -> None:
-        self.assertEqual(set(self.render("renamed")[1]), {"litellm"})
+    def test_an_unknown_host_gets_no_gateway_key(self) -> None:
+        keys, providers = self.render("renamed")
+        self.assertEqual(providers, {})
+        self.assertNotIn("LITELLM_API_KEY", keys)
 
 
 if __name__ == "__main__":

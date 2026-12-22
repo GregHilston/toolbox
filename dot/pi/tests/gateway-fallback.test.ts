@@ -65,7 +65,7 @@ function harness(current: M, scoped: M[], opts: { noKey?: string[]; refuse?: str
 	} as never);
 	const failTurn = (errorMessage: string) =>
 		handlers.message_end(
-			{ message: { role: "assistant", provider: ctx.model.provider, stopReason: "error", errorMessage } },
+			{ message: { role: "assistant", provider: ctx.model.provider, model: ctx.model.id, stopReason: "error", errorMessage } },
 			ctx,
 		);
 	return { ctx, notices, pick, failTurn, start: () => handlers.session_start({}, ctx) };
@@ -147,8 +147,24 @@ test("bree's advice fits the host", () => {
 	assert.doesNotMatch(describe("bree", "http://127.0.0.1:8080/v1", "unreachable"), /llm on/);
 });
 
-test("candidates: first model of each machine, in order", () => {
-	const scoped = [["litellm", "a"], ["moria", "fast"], ["moria", "big"], ["bree", "q"]];
+test("a pick made while the gateway is being probed stands", async () => {
+	const h = harness(model("litellm", await serve(0)), [model("moria", await serve(200))]);
+	const failing = h.failTurn("fetch failed");
+	await h.pick(model("dungeon", await serve(200)));
+	await failing;
+	assert.equal(h.ctx.model.provider, "dungeon");
+	assert.deepEqual(h.notices, []);
+});
+
+test("a machine that is off and has no key asks for the key, not `llm on`", async () => {
+	const h = harness(model("bree", await closedPort()), [], { noKey: ["bree"] });
+	await h.start();
+	assert.match(h.notices[0], /no API key for bree/);
+	assert.doesNotMatch(h.notices[0], /llm on/);
+});
+
+test("candidates: machines in scope order, never Strata", () => {
+	const scoped = [["litellm", "a"], ["moria", "qwen3.8-flash-next-iq3_s"], ["moria", "fast"], ["bree", "q"]];
 	const got = candidates(scoped.map(([p, id]) => ({ model: model(p, "", id) })));
 	assert.deepEqual(got.map((m) => m.id), ["fast", "q"]);
 });
@@ -169,7 +185,7 @@ test("reachable: 4xx is up, 5xx and a closed port are down", async () => {
 });
 
 test("outage errors: connection and 5xx yes, 4xx no", () => {
-	for (const e of ["Connection error.", "fetch failed", "502 Bad Gateway", "getaddrinfo ENOTFOUND llm.grehg2.xyz", "Request timed out"]) {
+	for (const e of ["Connection error.", "fetch failed", "502 Bad Gateway", "getaddrinfo ENOTFOUND llm.grehg2.xyz", "Request timed out", "terminated", "Stream ended without finish_reason"]) {
 		assert.equal(looksLikeOutage(e), true, e);
 	}
 	for (const e of ["401 invalid api key", "400 oMLX memory guard: prompt too large", "context length exceeded", undefined]) {

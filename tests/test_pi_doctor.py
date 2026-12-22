@@ -64,7 +64,7 @@ class TestModels(unittest.TestCase):
             return pd.check_models(agent)
 
     def test_known_models_and_globs_are_clean(self):
-        self.assertEqual(self.check(["bree/q", "deepseek/*"]), [])
+        self.assertEqual(self.check(["bree/q", "deepseek/*", "otari/deepseek/x"]), [])
 
     def test_stale_models_json_is_reported(self):
         self.assertIn("moria/x", self.check(["bree/q", "moria/x"])[0])

@@ -9,6 +9,8 @@ import type { ExtensionAPI, ExtensionContext } from "@mariozechner/pi-coding-age
 
 const GATEWAY_PROVIDER = "litellm";
 const MACHINES = ["moria", "bree", "dungeon"];
+// Strata: text only, minutes to first token.
+const NEVER_AUTOMATIC = "qwen3.8-flash-next-iq3_s";
 const PROBE_MS = 2000;
 
 type Model = NonNullable<ExtensionContext["model"]>;
@@ -53,21 +55,21 @@ export function describe(machine: string, baseUrl: string, health: Health): stri
 	return `bree's LLM is off; run \`${command}\` (this also ends a factory hold)`;
 }
 
-/** Each machine's first listed model is its everyday one. */
-export function candidates<M extends { provider: string }>(scoped: readonly { model: M }[]): M[] {
-	const seen = new Set<string>();
-	return scoped
-		.map((s) => s.model)
-		.filter((m) => MACHINES.includes(m.provider) && !seen.has(m.provider) && seen.add(m.provider));
+export function candidates<M extends { provider: string; id: string }>(scoped: readonly { model: M }[]): M[] {
+	return scoped.map((s) => s.model).filter((m) => MACHINES.includes(m.provider) && m.id !== NEVER_AUTOMATIC);
 }
 
-const CONNECTION_ERROR = /\b5\d\d\b|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|fetch failed|connection|network|timed? ?out|socket|getaddrinfo/i;
+const CONNECTION_ERROR = /\b5\d\d\b|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|fetch failed|connection|network|timed? ?out|socket|getaddrinfo|terminated|stream ended/i;
 
 /** 4xx (auth, context, oMLX guards) is the request's fault, not the server's. */
 export function looksLikeOutage(errorMessage: string | undefined): boolean {
 	if (!errorMessage) return false;
 	if (/\b4\d\d\b/.test(errorMessage) && !/\b5\d\d\b/.test(errorMessage)) return false;
 	return CONNECTION_ERROR.test(errorMessage);
+}
+
+function same(a: Model | undefined, b: Model | undefined): boolean {
+	return a?.provider === b?.provider && a?.id === b?.id;
 }
 
 export default function gatewayFallbackExtension(pi: ExtensionAPI): void {
@@ -85,19 +87,22 @@ export default function gatewayFallbackExtension(pi: ExtensionAPI): void {
 
 	/** Why this machine can't take a turn, or undefined when it can. */
 	async function problem(model: Model, ctx: ExtensionContext): Promise<string | undefined> {
-		const health = await machineHealth(model.baseUrl);
-		if (health !== "up") return describe(model.provider, model.baseUrl, health);
+		// Key first: without one, `llm on` won't help.
 		const auth = await ctx.modelRegistry.getApiKeyAndHeaders(model);
 		if (!auth.ok || !auth.apiKey) return `no API key for ${model.provider}; run \`just secrets\` in toolbox's nixos/`;
-		return undefined;
+		const health = await machineHealth(model.baseUrl);
+		return health === "up" ? undefined : describe(model.provider, model.baseUrl, health);
 	}
 
 	async function fallBack(ctx: ExtensionContext): Promise<void> {
+		const failed = ctx.model;
 		const gatewayUrl = process.env.PI_FALLBACK_PROBE_URL ?? ctx.model?.baseUrl;
 		if (!gatewayUrl || (await probeTwice(gatewayUrl))) return;
 		const skipped: string[] = [];
 		for (const model of candidates(ctx.scopedModels)) {
 			const why = await problem(model, ctx);
+			// Greg may pick one while we probe.
+			if (!same(ctx.model, failed)) return;
 			if (why) {
 				skipped.push(why);
 				continue;
@@ -111,13 +116,14 @@ export default function gatewayFallbackExtension(pi: ExtensionAPI): void {
 			notify([`gateway on dungeon unreachable; switched to ${model.name}`, ...skipped].join(". "), ctx);
 			return;
 		}
+		if (!same(ctx.model, failed)) return;
 		notify(["gateway on dungeon unreachable and no machine can take over; pick with /model", ...skipped].join(". "), ctx);
 	}
 
 	async function check(model: Model | undefined, ctx: ExtensionContext): Promise<void> {
 		if (!model || !MACHINES.includes(model.provider)) return;
 		const why = await problem(model, ctx);
-		if (why) notify(why, ctx);
+		if (why && same(ctx.model, model)) notify(why, ctx);
 	}
 
 	pi.on("session_start", async (_event, ctx) => {
@@ -132,14 +138,14 @@ export default function gatewayFallbackExtension(pi: ExtensionAPI): void {
 	});
 
 	pi.on("message_end", async (event, ctx) => {
-		const m = event.message as { role?: string; provider?: string; stopReason?: string; errorMessage?: string };
+		const m = event.message as { role?: string; provider?: string; model?: string; stopReason?: string; errorMessage?: string };
 		if (m.role !== "assistant") return;
 		if (m.stopReason !== "error") {
 			lastNotice = undefined;
 			return;
 		}
 		// The model may have changed since this turn began.
-		if (m.provider !== ctx.model?.provider || !looksLikeOutage(m.errorMessage)) return;
+		if (m.provider !== ctx.model?.provider || m.model !== ctx.model?.id || !looksLikeOutage(m.errorMessage)) return;
 		if (m.provider === GATEWAY_PROVIDER) await fallBack(ctx);
 		else await check(ctx.model, ctx);
 	});

@@ -59,7 +59,7 @@ max_turns = 22
 name = "fallback-model"
 cwd = "~/Git/toolbox"
 prompt = "Claude is down and dungeon is rebooting, which model should I switch to?"
-answer_matches = ['(?i)moria']
+answer_matches = ['(?i)moria fast|moria/Qwen4']
 max_turns = 15
 
 [[case]]
