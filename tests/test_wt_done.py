@@ -32,7 +32,7 @@ class TestWtDone(unittest.TestCase):
         # Stub gh: compare status, commit PR heads, else merged-PR heads one per line.
         stub = bin_dir / "gh"
         stub.write_text(
-            '#!/bin/sh\n[ "$1" = api ] && { case "$2" in */commits/*) printf "%s" "${STUB_PULLS:-}";; *) echo "${STUB_STATUS:-ahead}";; esac; exit 0; }\nprintf "%s" "${STUB_HEADS:-}"\n'
+            '#!/bin/sh\n[ "$1" = api ] && { case "$2" in */commits/*) printf "%s" "${STUB_PULLS:-}";; */pulls/7) echo "${STUB_PR7:-false}";; *) echo "${STUB_STATUS:-ahead}";; esac; exit 0; }\nprintf "%s" "${STUB_HEADS:-}"\n'
         )
         stub.chmod(0o755)
         self.env = {**os.environ, **GIT_ENV, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
@@ -41,7 +41,9 @@ class TestWtDone(unittest.TestCase):
         self.main = root / "main"
         git(root, "clone", "-q", str(origin), str(self.main))
         (self.main / "f").write_text("a\n")
-        (self.main / ".gitignore").write_text(".env\n.venv/\nresult\nsub/\n.pre-commit-config.yaml\n*.x86_64\n__pycache__/\n.pytest_cache/\n.ruff_cache/\n.verify/\n.godot/\n")
+        node = "node_modules/\nworkbench/dist/\ntest-results/\nscreenshots/\n.e2e/\n"
+        checks = ".mypy_cache/\n.import_linter_cache/\n.coverage\n"
+        (self.main / ".gitignore").write_text(node + checks + ".env\n.venv/\nresult\nsub/\n.pre-commit-config.yaml\n*.x86_64\n__pycache__/\n.pytest_cache/\n.ruff_cache/\n.verify/\n.godot/\n")
         git(self.main, "add", "f", ".gitignore")
         git(self.main, "commit", "-qm", "init")
         git(self.main, "push", "-q", "origin", "main")
@@ -294,6 +296,73 @@ class TestWtDone(unittest.TestCase):
         for pulls in ("", other + "\n"):
             with self.subTest(pulls=pulls):
                 self.assertNotEqual(self.run_script(wt, status="ahead", pulls=pulls).returncode, 0)
+                self.assertTrue(wt.exists())
+
+    def test_node_and_workbench_output_passes_beside_a_tracked_package(self):
+        wt = self.worktree("node")
+        (wt / "workbench").mkdir()
+        (wt / "workbench" / "package.json").write_text("{}")
+        git(wt, "add", "workbench/package.json")
+        git(wt, "commit", "-qm", "node")
+        for path in ("node_modules/a/node_modules/b/i.js", "dist/i.js", "test-results/r", "screenshots/a b.png", ".e2e/main/w.db"):
+            file = wt / "workbench" / path
+            file.parent.mkdir(parents=True)
+            file.write_text("x")
+        tip = git(wt, "rev-parse", "HEAD").strip()
+        result = self.run_script(wt, heads=tip, status="ahead")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(wt.exists())
+
+    def test_node_and_workbench_look_alikes_are_refused(self):
+        cases = {
+            "no-package": "node_modules/x",
+            "no-workbench": "workbench/screenshots/a b.png",
+            "root-shots": "screenshots/x",
+        }
+        for name, path in cases.items():
+            with self.subTest(name):
+                wt = self.worktree(name)
+                file = wt / path
+                file.parent.mkdir(parents=True)
+                file.write_text("precious")
+                self.assertNotEqual(self.run_script(wt).returncode, 0)
+                self.assertTrue(file.exists())
+
+    def test_type_check_caches_coverage_and_review_context_pass(self):
+        wt = self.worktree("checks")
+        for cache in (".mypy_cache", ".import_linter_cache"):
+            (wt / cache).mkdir()
+            (wt / cache / "CACHEDIR.TAG").write_text("x")
+            (wt / cache / "data").write_text("x")
+        (wt / ".coverage").write_text("x")
+        (wt / ".verify").mkdir()
+        (wt / ".verify" / "context.md").write_text("x")
+        result = self.run_script(wt)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(wt.exists())
+
+    def test_rebased_review_checkout_of_a_merged_pr_is_removed(self):
+        for name in ("x-review-7", "x-review-v04-7"):
+            with self.subTest(name):
+                wt = self.worktree(name, commit=True)
+                git(wt, "checkout", "-q", "--detach")
+                result = self.run_script(wt, status="diverged", env={"STUB_PR7": "true"})
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertFalse(wt.exists())
+
+    def test_review_checkout_without_merged_pr_or_pushed_commit_is_refused(self):
+        cases = {
+            "open-review-7": ("diverged", "false", True),
+            "local-review-7": ('{"message":"Not Found"}', "true", True),
+            "branch-review-7": ("diverged", "true", False),
+            "x-review-slot-7": ("diverged", "true", True),
+        }
+        for name, (status, merged, detach) in cases.items():
+            with self.subTest(name):
+                wt = self.worktree(name, commit=True)
+                if detach:
+                    git(wt, "checkout", "-q", "--detach")
+                self.assertNotEqual(self.run_script(wt, status=status, env={"STUB_PR7": merged}).returncode, 0)
                 self.assertTrue(wt.exists())
 
     def test_non_github_origin_is_refused(self):
