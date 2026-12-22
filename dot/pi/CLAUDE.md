@@ -53,9 +53,11 @@ After `just secrets` and `just deploy` on bree, moria or dungeon, preview
 for the desktop app. Use the main checkout. Stop the selected app or service before
 repeating with `--apply`, then restart it. Each target keeps its own settings.
 
-Both use the host's Pi profile and model picker. Plain `pi` skips the shell alias.
-Direct models fetch their own keys. On bree the gateway needs a separate credential.
-The Macs' generated profile can already contain the gateway master key. Choosing
+T3 asks Pi for every model with credentials, including paid cloud models outside
+the Ctrl+P list. Plain `pi` skips the shell alias. Direct models fetch their own keys.
+On bree without the gateway key, Pi default selects bree's own LLM. Pick moria or
+dungeon when bree's LLM is off. The Macs' generated profile can already contain
+the gateway master key, so even plain `pi` can offer cloud models there. Choosing
 `--binary pi-with-secrets` passes the gateway and DeepSeek keys to Pi and its children.
 Neither choice enforces local-only access. The setup command writes only the binary
 path and enablement to T3. The phone connects to the server and needs no Pi keys.
