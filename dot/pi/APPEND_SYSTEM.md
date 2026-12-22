@@ -10,7 +10,7 @@ use yours:
 
 ## Research
 
-- Reddit: `reddit-search.py "<query>"` finds threads, `fetch-thread.py <url>` reads
+- Reddit: `reddit-search.py "<query>" -r <subreddit>` finds threads, `fetch-thread.py <url>` reads
   one (also Hacker News). No login. Do not use web search for Reddit.
 - Weather, today or any day: run `weather.py` (`--days 7`, `--place "Town, ST"`).
   Never web search or fetch a weather site.
