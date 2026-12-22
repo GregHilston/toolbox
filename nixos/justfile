@@ -312,13 +312,14 @@ secrets:
   fi
 
   op inject -f -i ../dot/omlx/.omlx/settings.json.tpl -o ../dot/omlx/.omlx/settings.json
-  # citadel never holds the gateway key (pi.nix `gateway`).
-  if [ "$(hostname -s)" = "citadel" ]; then
-    jq 'del(.providers.litellm)' \
-      ../dot/pi/.pi/agent/models.json.tpl | op inject -f -o ../dot/pi/.pi/agent/models.json
-  else
-    op inject -f -i ../dot/pi/.pi/agent/models.json.tpl -o ../dot/pi/.pi/agent/models.json
-  fi
+  # Only Macs read this file; elsewhere it holds no key.
+  # Loopback outlives a Tailscale restart without internet.
+  case "$(hostname -s)" in
+    citadel) models='.providers |= {omlx}' ;;
+    moria|dungeon) models=".providers |= del(.omlx) | .providers.$(hostname -s).baseUrl = \"http://127.0.0.1:8000/v1\"" ;;
+    *) models='.providers = {}' ;;
+  esac
+  jq "$models" ../dot/pi/.pi/agent/models.json.tpl | op inject -f -o ../dot/pi/.pi/agent/models.json
   op inject -f -i ../dot/pi/.pi/agent/homeassistant.json.tpl -o ../dot/pi/.pi/agent/homeassistant.json
   # DeepSeek is a personal, metered API key and citadel is the Mozilla work
   # machine, so it never gets one — the line is stripped before injection rather
@@ -335,6 +336,10 @@ secrets:
   case "$(hostname -s)" in
     moria|dungeon|isengard|bree|foundation|home-lab|mines|rohan) ;;
     *) strip="/^LITELLM_API_KEY=/d;" ;;
+  esac
+  case "$(hostname -s)" in
+    moria|bree|dungeon) ;;
+    *) strip="$strip/^BREE_LLAMA_API_KEY=/d;" ;;
   esac
   [ "$(hostname -s)" = dungeon ] || strip="$strip/^HEALTHCHECK_PING_URL=/d;"
   if [ "$(hostname -s)" = "citadel" ]; then

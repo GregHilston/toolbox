@@ -5,7 +5,8 @@
 # ///
 """Check that this host's pi fallback setup is intact. No LLM calls.
 
-Checks the ~/.pi/agent links into the toolbox repo, lab-alerts and netcheck
+Checks the ~/.pi/agent links into the toolbox repo, that models.json has every
+model settings.json enables, lab-alerts and netcheck
 on PATH, toolbox and home-lab not behind origin/main, and pi --version.
 Exit 1 on any problem.
 
@@ -17,6 +18,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -26,22 +28,12 @@ from pathlib import Path
 BIN = Path(__file__).resolve().parent
 TOOLBOX = BIN.parent
 HOME = Path.home()
-SECRETS = TOOLBOX / "nixos" / "secrets" / ".env"
 AGENT = HOME / ".pi" / "agent"
 LINKED = ["AGENTS.md", "prompts", "extensions/gateway-fallback.ts", "pi-fff.json"]
 TOOLS = ["lab-alerts", "netcheck"]
+# Extensions add the others.
+FILE_PROVIDERS = {"litellm", "moria", "bree", "dungeon", "omlx"}
 REPOS = [TOOLBOX, HOME / "Git" / "home-lab"]
-
-
-def load_secrets() -> dict[str, str]:
-    # launchd has no shell env; .zshrc sources this same file.
-    env = {}
-    if SECRETS.is_file():
-        for line in SECRETS.read_text().splitlines():
-            key, sep, val = line.partition("=")
-            if sep and key.strip().isidentifier():
-                env[key.strip()] = val.strip().strip("'\"")
-    return env
 
 
 def check_links(agent: Path, repo: Path) -> list[str]:
@@ -54,6 +46,18 @@ def check_links(agent: Path, repo: Path) -> list[str]:
         elif not p.resolve().is_relative_to(src):
             out.append(f"{p} is not linked into {src}")
     return out
+
+
+def check_models(agent: Path) -> list[str]:
+    try:
+        enabled = json.loads((agent / "settings.json").read_text())["enabledModels"]
+        providers = json.loads((agent / "models.json").read_text())["providers"]
+    except (OSError, ValueError, KeyError) as e:
+        return [f"pi settings or models unreadable: {e}"]
+    known = {f"{name}/{m['id']}" for name, p in providers.items() for m in p["models"]}
+    listed = [e for e in enabled if e.split("/")[0] in FILE_PROVIDERS and not e.endswith("*")]
+    missing = [e for e in listed if e not in known]
+    return [f"models.json lacks {', '.join(missing)}: run `just secrets`"] if missing else []
 
 
 def check_tools(names: list[str]) -> list[str]:
@@ -87,7 +91,7 @@ def main() -> int:
     args = ap.parse_args()
 
     host = os.uname().nodename.split(".")[0]
-    problems = check_links(AGENT, TOOLBOX) + check_tools(TOOLS)
+    problems = check_links(AGENT, TOOLBOX) + check_models(AGENT) + check_tools(TOOLS)
     for r in REPOS:
         problems += check_repo(r)
     pi_problems, version = check_pi()
@@ -97,7 +101,7 @@ def main() -> int:
     print("\n".join(f"PROBLEM  {p}" for p in problems) if problems else "ok")
     if problems and args.push:
         msg = f"pi-doctor {host}: " + "; ".join(problems)
-        subprocess.run([str(BIN / "pushover.py"), "-m", msg[:900]], env={**os.environ, **load_secrets()})
+        subprocess.run([str(BIN / "pushover.py"), "-m", msg[:900]])
     return 1 if problems else 0
 
 

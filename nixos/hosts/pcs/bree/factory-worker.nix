@@ -17,5 +17,6 @@
   custom.programs.pi = {
     enable = true;
     generateModelsJson = true;
+    machine = "bree";
   };
 }

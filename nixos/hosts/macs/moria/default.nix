@@ -81,6 +81,8 @@
       duf
     ];
 
+    custom.programs.pi.machine = "moria";
+
     imports = [../../../modules/home/paperless-inbox.nix];
     custom.paperlessInbox = {
       enable = true;

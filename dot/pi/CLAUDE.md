@@ -5,13 +5,13 @@ Dotfiles for the pi coding agent, stowed to `~/.pi`.
 ## Where the model comes from — the LiteLLM gateway
 
 A bare `pi` on every host is provider `litellm`, model `local-small`: home-lab's LiteLLM
-gateway at `https://llm.grehg2.xyz/v1`, over the tailnet. pi names only the
-gateway's aliases, never an oMLX model, and the gateway decides where each runs:
+gateway at `https://llm.grehg2.xyz/v1`, over the tailnet. Its aliases name a job, and the
+gateway decides where each runs. To pick the machine yourself, see "Picking a machine" below.
 
 | Alias | Runs on | For |
 | --- | --- | --- |
-| `local-small` | moria's oMLX when awake, else dungeon's | the default |
-| `local-lab` | dungeon only | automation that must not wake moria |
+| `local-small` | the first of bree, moria, dungeon that answers | the default |
+| `local-lab` | the same three | unattended jobs |
 | `local-big` | moria's Strata, Qwen3.8-Flash-Next; fails in ~7 s when moria is away | harder work while moria is up; text only, slow to first token |
 | `cloud` | Command Code GOAT, OpenCode Go, Luna, DeepSeek's API; Luna before GOAT at DeepSeek's peak; Zro (Flash, free) sits just before DeepSeek when enabled, and is off now (home-lab `litellm/config.yaml` fallbacks) | free and flat fees, then metered; never a fallback for a `local-` alias |
 | `cloud-zro` | Zro's free plan (Flash) only; 2 calls at once per key | free |
@@ -23,14 +23,28 @@ gateway's aliases, never an oMLX model, and the gateway decides where each runs:
 The `local-` prefix means the prompt stays on the tailnet; `cloud` leaves the
 house, and names the job rather than the vendor behind it.
 
-`local-small` and `local-lab` are oMLX's `:lab` profile, 64k context and thinking off, and
+`local-small` and `local-lab` run with thinking off and a 64k window, because oMLX's `:lab`
+profile may be the one answering and rejects more, and
 dungeon's oMLX refuses prompts past ~16k tokens under memory pressure. Which host
 answered is the gateway's business; home-lab's gateway config owns the routing.
 
-The direct `omlx` provider (`127.0.0.1:8000`; `localhost` stalls when DNS is down, because
-hung lookups fill Node's four lookup threads) is still in `models.json` and in
-`/model`, out of the Ctrl+P cycle. On moria it is the way round a dungeon that is
-down, since the gateway itself runs on dungeon.
+### Picking a machine
+
+On moria, bree and dungeon, `/model` and Ctrl+P also offer each machine directly, without
+the gateway: `moria fast`, `moria big` (Strata, text only), `bree` (text only) and `dungeon`.
+`custom.programs.pi.machine` turns them on. Ids, windows and thinking levels live in
+`models.json.tpl`, and `tests/test_pi_models_template.py` holds each window to its server's cap.
+
+- **Scripts name the full `provider/id`** (`pi --model bree/qwen4-35b-a3b`). A bare word is
+  matched against display names too, so gateway labels never name a machine.
+- **A host reaches its own server on 127.0.0.1**, the others by tailnet IP. No DNS either way
+  (`localhost` stalls without it, because hung lookups fill Node's four lookup threads).
+  Strata listens on the tailnet address only. If Tailscale restarts while the internet is
+  down, only the host's own loopback entry still works.
+- **The keys are `!with-secrets …` commands**, so pi reads them per request and no child
+  process inherits them.
+- **bree's LLM is often off.** pi says so and names `llm on`; it never starts it.
+- The `omlx` provider in the template is citadel's.
 
 ## Running pi on dungeon
 
@@ -41,11 +55,11 @@ Greg runs `pi` over ssh on dungeon when moria is off; the gateway is local there
 ## Secret Management
 
 `models.json` holds the gateway's master key (`op://Infra/LiteLLM/master_key`)
-and the local oMLX key, generated from `models.json.tpl` via `just secrets`
+and, on citadel, its oMLX key, generated from `models.json.tpl` via `just secrets`
 (1Password `op inject`). `settings.json` is managed by home-manager (pi.nix) and
 contains no secrets.
 
-rohan stows no `dot/pi`, so pi.nix writes its `models.json` from the same
+rohan, foundation and bree take no stowed `models.json`: pi.nix writes it from the same
 template (`generateModelsJson`) with the key as `$LITELLM_API_KEY`, which pi
 expands at request time from `nixos/secrets/.env`.
 
@@ -276,7 +290,8 @@ Flash/`high` and Pro/`high`, diffed against each other.
 ### Gateway fallback
 
 `extensions/gateway-fallback.ts` probes the litellm base URL at `session_start` (2 s, retried once; 5xx counts as down).
-Down and oMLX answering: it switches to `omlx/Qwen3.6-35B-A3B-4bit` and notifies. It
+Down: it switches to the first machine that is up and has a key, this host's own first, and
+its notice says why it skipped any. `enabledModels` sets the order; Strata is never picked automatically. A machine picked by hand is reported when it can't answer, never swapped. It
 switches in subagents too, since pi-ask's worker would otherwise just fail.
 `PI_FALLBACK_PROBE_URL` forces the probe target for tests. Headless runs print the notice to stderr.
 

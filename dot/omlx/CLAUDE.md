@@ -65,7 +65,7 @@ ukisai's published coding scores; our eval could not tell them apart.
 `dot/omlx/docs/local-llm-benchmarks.md` → "2026-10-02" has the data, including why oQ5e/oQ6e,
 the A3B 6-bit and Qwen3.8-Flash-Next were rejected.
 
-**`pi -p --model omlx/<model>` picks the model.** It once seemed not to: a hand-written
+**`pi -p --model moria/<model>` picks the model.** It once seemed not to: a hand-written
 `timeout` wrapper dropped each flag with the argument after it. Nix now installs GNU
 `timeout`; `dot/omlx/docs/local-llm-benchmarks.md` → "2026-10-02" has the details.
 
@@ -91,7 +91,7 @@ as the 8-bit and produced the same correct fix, and no published card or thread 
 which we do not serve). Do not re-run this investigation; `dot/omlx/docs/local-llm-benchmarks.md` →
 "Results: tool calling at 4-bit" has the numbers. The opencode default lives in
 `nixos/modules/darwin/home.nix` and must name the same model as `is_default` here; pi
-names the LiteLLM gateway's `local-small` alias instead (`dot/pi/CLAUDE.md`).
+names the LiteLLM gateway's `local-small` alias, or a machine (`dot/pi/CLAUDE.md`).
 
 **dungeon runs one model, `Qwen4-35B-A3B-oQ3h-mtp:lab`** (thinking off), for every consumer
 since 2026-12-18, after `Qwen3.6-35B-A3B-4bit:lab` from 2026-09-27; `~/Git/home-lab/docs/local-llms.md`
@@ -179,7 +179,7 @@ oMLX treats symlinked model names as separate models, allowing `model_settings.j
    - Add entry for the variant name (e.g., `Qwen3.6-35B-A3B-8bit-long-context`)
    - Set variant-specific settings (e.g., `max_context_window: 1000000`)
 
-3. **Register in pi's `models.json`** (`~/.pi/agent/models.json`):
+3. **Register in pi's `models.json.tpl`**, under the machine that serves it:
    - Add entry for the variant with correct `contextWindow` and `maxTokens`
    - Example:
    ```json

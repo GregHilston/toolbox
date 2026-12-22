@@ -11,7 +11,7 @@
       "models": [
         {
           "id": "local-small",
-          "name": "local-small: Qwen 3.6 35B A3B, thinking off (moria, else dungeon)",
+          "name": "local-small: Qwen4 35B, thinking off, first machine that answers",
           "contextWindow": 65536,
           "maxTokens": 32768,
           "input": ["text", "image"],
@@ -19,7 +19,7 @@
         },
         {
           "id": "local-lab",
-          "name": "local-lab: the same model, dungeon only",
+          "name": "local-lab: the same model, for unattended jobs",
           "contextWindow": 65536,
           "maxTokens": 32768,
           "input": ["text", "image"],
@@ -27,7 +27,7 @@
         },
         {
           "id": "local-big",
-          "name": "local-big: Qwen 3.8 Flash-Next on Strata, moria only (fails when away)",
+          "name": "local-big: Qwen3.8 Flash-Next on Strata",
           "contextWindow": 65536,
           "maxTokens": 32768,
           "input": ["text"],
@@ -213,50 +213,95 @@
         }
       ]
     },
+    "moria": {
+      "baseUrl": "http://100.115.155.85:8000/v1",
+      "api": "openai-completions",
+      "apiKey": "!\"${TOOLBOX_HOME:-$HOME/Git/toolbox}/bin/with-secrets\" OMLX_API_KEY -- printenv OMLX_API_KEY",
+      "compat": { "supportsDeveloperRole": false, "supportsReasoningEffort": false },
+      "models": [
+        {
+          "id": "Qwen4-35B-A3B-unsloth-MLX-4bit",
+          "name": "moria fast: Qwen4 35B",
+          "reasoning": true,
+          "thinkingLevelMap": { "minimal": null, "low": null, "medium": "medium", "high": null, "xhigh": null, "max": null },
+          "samplingParamsByThinkingLevel": {
+            "off": { "temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0, "presence_penalty": 1.5 }
+          },
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "input": ["text", "image"],
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+          "compat": { "thinkingFormat": "qwen-chat-template" }
+        },
+        {
+          "id": "qwen3.8-flash-next-iq3_s",
+          "name": "moria big: Qwen3.8 Flash-Next",
+          "baseUrl": "http://100.115.155.85:8080/v1",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none",
+            "minimal": null,
+            "low": "low",
+            "medium": "medium",
+            "high": null,
+            "xhigh": null,
+            "max": null
+          },
+          "contextWindow": 200000,
+          "maxTokens": 32768,
+          "input": ["text"],
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+          "compat": { "supportsReasoningEffort": true }
+        }
+      ]
+    },
+    "bree": {
+      "baseUrl": "http://100.116.111.77:8080/v1",
+      "api": "openai-completions",
+      "apiKey": "!\"${TOOLBOX_HOME:-$HOME/Git/toolbox}/bin/with-secrets\" BREE_LLAMA_API_KEY -- printenv BREE_LLAMA_API_KEY",
+      "compat": { "supportsDeveloperRole": false, "supportsReasoningEffort": false },
+      "models": [
+        {
+          "id": "qwen4-35b-a3b",
+          "name": "bree: Qwen4 35B",
+          "reasoning": true,
+          "thinkingLevelMap": { "minimal": null, "low": null, "medium": "medium", "high": null, "xhigh": null, "max": null },
+          "samplingParamsByThinkingLevel": {
+            "off": { "temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0, "presence_penalty": 1.5 }
+          },
+          "contextWindow": 131072,
+          "maxTokens": 32768,
+          "input": ["text"],
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+          "compat": { "thinkingFormat": "qwen-chat-template", "thinkingTokenBudgetField": "thinking_budget_tokens" }
+        }
+      ]
+    },
+    "dungeon": {
+      "baseUrl": "http://100.103.22.125:8000/v1",
+      "api": "openai-completions",
+      "apiKey": "!\"${TOOLBOX_HOME:-$HOME/Git/toolbox}/bin/with-secrets\" OMLX_API_KEY -- printenv OMLX_API_KEY",
+      "compat": { "supportsDeveloperRole": false, "supportsReasoningEffort": false },
+      "models": [
+        {
+          "id": "Qwen4-35B-A3B-oQ3h-mtp:lab",
+          "name": "dungeon: Qwen4 35B, slowest",
+          "contextWindow": 65536,
+          "maxTokens": 32768,
+          "input": ["text", "image"],
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        }
+      ]
+    },
     "omlx": {
       "baseUrl": "http://127.0.0.1:8000/v1",
       "api": "openai-completions",
       "apiKey": "{{ op://Infra/oMLX/api_key }}",
-      "compat": {
-        "supportsDeveloperRole": false,
-        "supportsReasoningEffort": false
-      },
+      "compat": { "supportsDeveloperRole": false, "supportsReasoningEffort": false },
       "models": [
         {
-          "id": "Qwen4-35B-A3B-unsloth-MLX-4bit",
-          "name": "Qwen4 35B A3B unsloth 4-bit (MoE, moria DEFAULT)",
-          "contextWindow": 262144,
-          "maxTokens": 81920,
-          "input": ["text", "image"],
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
-        },
-        {
-          "id": "Qwen4-35B-A3B-unsloth-MLX-4bit:lab",
-          "name": "Qwen4 35B A3B unsloth 4-bit, thinking off",
-          "contextWindow": 65536,
-          "maxTokens": 32768,
-          "input": ["text", "image"],
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
-        },
-        {
-          "id": "Qwen4-35B-A3B-oQ3h-mtp",
-          "name": "Qwen4 35B A3B oQ3h (MoE, dungeon DEFAULT)",
-          "contextWindow": 262144,
-          "maxTokens": 81920,
-          "input": ["text", "image"],
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
-        },
-        {
-          "id": "Qwen4-35B-A3B-oQ3h-mtp:lab",
-          "name": "Qwen4 35B A3B oQ3h, thinking off",
-          "contextWindow": 65536,
-          "maxTokens": 32768,
-          "input": ["text", "image"],
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
-        },
-        {
           "id": "Qwen3.6-35B-A3B-4bit",
-          "name": "Qwen 3.6 35B A3B 4-bit (MoE, 131 t/s, coding DEFAULT)",
+          "name": "Qwen 3.6 35B A3B 4-bit (MoE)",
           "contextWindow": 262144,
           "maxTokens": 81920,
           "input": ["text", "image"],
@@ -264,48 +309,8 @@
         },
         {
           "id": "Qwen3.6-35B-A3B-4bit:lab",
-          "name": "Qwen 3.6 35B A3B 4-bit, thinking off (dungeon's one model)",
+          "name": "Qwen 3.6 35B A3B 4-bit, thinking off",
           "contextWindow": 65536,
-          "maxTokens": 32768,
-          "input": ["text", "image"],
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
-        },
-        {
-          "id": "Qwen3.6-35B-A3B-4bit-DWQ",
-          "name": "Qwen 3.6 35B A3B 4-bit DWQ (MoE, 104 t/s, quality-leaning)",
-          "contextWindow": 262144,
-          "maxTokens": 81920,
-          "input": ["text", "image"],
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
-        },
-        {
-          "id": "Qwen3.6-35B-A3B-8bit",
-          "name": "Qwen 3.6 35B A3B 8-bit (thinking, 262k ctx, 81k max, heavy)",
-          "contextWindow": 262144,
-          "maxTokens": 81920,
-          "input": ["text", "image"],
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
-        },
-        {
-          "id": "Swift-1.5-Qwen3.8-27b-oQ4e-mtp",
-          "name": "Swift 1.5 Qwen 3.8 27B oQ4e + MTP (dense, ~37 t/s, hard-coding specialist)",
-          "contextWindow": 262144,
-          "maxTokens": 81920,
-          "input": ["text", "image"],
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
-        },
-        {
-          "id": "Qwen3.5-9B-MLX-4bit",
-          "name": "Qwen 3.5 9B 4-bit (dense, small)",
-          "contextWindow": 131072,
-          "maxTokens": 32768,
-          "input": ["text"],
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
-        },
-        {
-          "id": "gemma-4-26b-a4b-it-qat-4bit",
-          "name": "Gemma 4 26B A4B QAT (summarization, 256k ctx, fast)",
-          "contextWindow": 262144,
           "maxTokens": 32768,
           "input": ["text", "image"],
           "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }

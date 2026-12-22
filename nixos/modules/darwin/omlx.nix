@@ -40,6 +40,9 @@
       idle_timeout.idle_timeout_seconds = cfg.idleTimeoutSeconds;
     }));
 
+  piProviders = (builtins.fromJSON (builtins.readFile ../../../dot/pi/.pi/agent/models.json.tpl)).providers;
+  piProvider = piProviders.${host} or piProviders.omlx;
+
   modelsManifest = pkgs.writeText "omlx-models-${host}.manifest" (lib.concatStrings
     (lib.mapAttrsToList (dir: repo: "${dir} ${repo}\n")
       ({${cfg.lightModel.dir} = cfg.lightModel.repo;} // cfg.models)));
@@ -117,8 +120,10 @@ in {
   };
 
   config = {
-    home-manager.users.${user}.custom.programs.pi.localModel =
-      lib.mkIf cfg.enable "${cfg.lightModel.dir}:lab";
+    assertions = lib.optional cfg.enable {
+      assertion = builtins.any (m: lib.removeSuffix ":lab" m.id == cfg.lightModel.dir) piProvider.models;
+      message = "dot/pi/.pi/agent/models.json.tpl does not offer ${host}'s model ${cfg.lightModel.dir}";
+    };
 
     # Activation scripts for oMLX on Darwin hosts.
     #

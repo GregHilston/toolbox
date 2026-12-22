@@ -30,11 +30,12 @@ It listens on moria's tailnet address, port 8080, and takes oMLX's API key, read
 - **Defaults** (`bin/strata-setup.sh` adds them after every setup run, which rewrites the
   config): `reasoning_effort: medium`, a 16384-token thinking budget. Strata's own sampling
   defaults for thinking requests are the model card's (temp 1.0, top_p 0.95, top_k 20).
-- **64K context** at v0.2.6, set by Strata's wizard (`--max-context` in the config). A 64K
-  prompt takes ~4.4 min to first token.
+- **262144 context**, set by `bin/strata-setup.sh`. The gateway's `local-big` stays at 64K;
+  pi's `moria big` entry stops at 200000, because a
+  250K prompt with oMLX's model also loaded pushed 3.8 GB to swap (2026-12-21).
 - **Text only.** The vision encoder is off (`--vision no`).
 
-## Mac caveats (live v0.2.6; v0.2.15 re-checked 2026-11-18)
+## Mac caveats (live v0.2.15, checked 2026-11-18)
 Checked against Strata's issues on 2026-10-27, and v0.2.15 measured on 2026-11-18
 (`dot/omlx/docs/local-llm-benchmarks.md`); re-check each on an upgrade.
 - **Sampling does nothing on a Mac at v0.2.6.** The Metal engine decodes greedily whatever

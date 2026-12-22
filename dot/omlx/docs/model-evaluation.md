@@ -201,7 +201,8 @@ dense 27B's 10 of 10 against the A3B's 2 of 5) as a result.
 1. `nixos/modules/darwin/omlx.nix` `lightModel.dir`/`.repo` (pi and opencode default to
    it on every Mac), or `models` in `hosts/macs/moria`.
 2. `dot/omlx/.omlx/model_settings.json`: the entry's settings and why.
-3. `dot/pi/.pi/agent/models.json.tpl`, and `is_default` in `model_settings.json` for a
+3. `dot/pi/.pi/agent/models.json.tpl`, under the machine's provider (evaluation fails if it
+   lacks the new light model), and `is_default` in `model_settings.json` for a
    new light model.
 4. home-lab's `hermes/` config and profiles, which name `<light>:lab`, a profile in this
    repo's `dot/omlx/.omlx/model_profiles.json`.
@@ -216,7 +217,7 @@ entry gets the template's defaults if anything ever asks for it.
 Check oMLX's log, not the client's config: `grep "Chat completion"
 ~/.omlx/logs/server.log | tail`.
 
-- **pi**: `pi -p --model omlx/<model> "…"` works; `--model=X` does not parse in 0.87.1.
+- **pi**: `pi -p --model moria/<model> "…"` works; `--model=X` does not parse in 0.87.1.
   pi's permission system refuses reads outside the working directory in `-p` mode, so
   test tool calls on a file in it.
 - **Hermes**: `-Q` answers once and exits, so a plain shell command works:

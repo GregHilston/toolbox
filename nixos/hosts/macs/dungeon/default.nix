@@ -946,10 +946,7 @@ in {
 
   home-manager.users.${vars.user.name} = {
     home.packages = with pkgs; [nix-tree lazydocker duf gping trippy];
-    custom.programs.pi = {
-      # RAM is nearly full: the 64k oMLX profile is the fallback.
-      wideFallback = false;
-    };
+    custom.programs.pi.machine = "dungeon";
   };
 
   # Nightly pi config check, no LLM. Pushover only on a problem.

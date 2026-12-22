@@ -8,6 +8,22 @@ decoding, and long-context prefill.
 reproducible harness lives in `dot/omlx/bench/`; the earlier MoE-only speculative-decoding
 work is in `dot/omlx/speculative-decoding-findings.md`.
 
+## pi's windows on moria (2026-12-21)
+
+Through real pi on bree, over the tailnet (oMLX 0.8.8, Strata v0.2.15). Each prompt planted a
+code and asked for it back; all four recalls were right, and neither server restarted.
+
+| | cold prompt | first token | swap growth | session grown to | per 28K turn | follow-up |
+|---|---|---|---|---|---|---|
+| `moria fast` | 249,723 | 580 s | 0 | 205K | 48-60 s | 1.9 s |
+| `moria big` | 249,550 | 669 s | 3.8 GB | 205K, no more swap | 69-88 s | 1.0 s |
+
+`moria big` ran with oMLX's model still loaded, and one run can't say whether the window or
+the pair caused the swap. Its pi window is 200000 until a run with oMLX unloaded says.
+
+**One huge paste near the window gets a one-token reply.** pi estimates a first turn from its
+length and over-counted a 200K paste enough to leave no room for output. Later turns use real counts.
+
 ## DFlash on moria's Qwen4 (2026-12-18)
 
 Measured on moria (oMLX 0.8.6) with the same coding eval, tool-call check and a salted

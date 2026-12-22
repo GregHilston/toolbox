@@ -8,12 +8,12 @@ a typo here breaks every host at once.
 from __future__ import annotations
 
 import json
+import re
 import unittest
 from pathlib import Path
 
-TEMPLATE = (
-    Path(__file__).resolve().parent.parent / "dot" / "pi" / ".pi" / "agent" / "models.json.tpl"
-)
+ROOT = Path(__file__).resolve().parent.parent
+TEMPLATE = ROOT / "dot" / "pi" / ".pi" / "agent" / "models.json.tpl"
 
 
 class GatewayProvider(unittest.TestCase):
@@ -43,8 +43,44 @@ class GatewayProvider(unittest.TestCase):
             paid = any(m["cost"].values())
             self.assertEqual(paid, m["id"].startswith("cloud"), m["id"])
 
-    def test_direct_omlx_provider_is_kept(self) -> None:
-        self.assertEqual(self.providers["omlx"]["baseUrl"], "http://127.0.0.1:8000/v1")
+    def test_gateway_labels_name_no_machine(self) -> None:
+        # Else `--model bree` can resolve to the gateway.
+        for m in self.gateway["models"]:
+            self.assertNotRegex(m["name"], r"(?i)moria|bree|dungeon", m["id"])
+
+
+class MachineProviders(unittest.TestCase):
+    def setUp(self) -> None:
+        providers = json.loads(TEMPLATE.read_text())["providers"]
+        self.omlx = providers["omlx"]
+        self.machines = {name: providers[name] for name in ("moria", "bree", "dungeon")}
+        self.window = {m["id"]: m["contextWindow"] for p in self.machines.values() for m in p["models"]}
+
+    def test_citadel_keeps_its_own_omlx(self) -> None:
+        self.assertEqual(self.omlx["baseUrl"], "http://127.0.0.1:8000/v1")
+
+    def test_entries_name_their_machine(self) -> None:
+        for name, p in self.machines.items():
+            for m in p["models"]:
+                self.assertTrue(m["name"].startswith(name), m["name"])
+
+    def test_keys_are_looked_up_never_rendered(self) -> None:
+        for name, p in self.machines.items():
+            var = "BREE_LLAMA_API_KEY" if name == "bree" else "OMLX_API_KEY"
+            self.assertTrue(p["apiKey"].startswith("!"), name)
+            self.assertTrue(p["apiKey"].endswith(f"with-secrets\" {var} -- printenv {var}"), name)
+
+    def test_windows_fit_the_servers(self) -> None:
+        omlx = ROOT / "dot" / "omlx" / ".omlx"
+        cap = json.loads((omlx / "settings.json.tpl").read_text())["sampling"]["max_context_window"]
+        profiles = json.loads((omlx / "model_profiles.json").read_text())["profiles"]
+        lab = profiles["Qwen4-35B-A3B-oQ3h-mtp"]["lab"]["settings"]["max_context_window"]
+        bree = re.search(r"ctx-size = (\d+);", (ROOT / "nixos/hosts/pcs/bree/llm.nix").read_text())
+        strata = re.search(r'"--max-context"\) as \$i \| \.\[\$i \+ 1\] = "(\d+)"', (ROOT / "bin/strata-setup.sh").read_text())
+        self.assertLessEqual(self.window["Qwen4-35B-A3B-unsloth-MLX-4bit"], cap)
+        self.assertLessEqual(self.window["Qwen4-35B-A3B-oQ3h-mtp:lab"], lab)
+        self.assertLessEqual(self.window["qwen4-35b-a3b"], int(bree[1]))
+        self.assertLessEqual(self.window["qwen3.8-flash-next-iq3_s"], int(strata[1]))
 
 
 if __name__ == "__main__":
