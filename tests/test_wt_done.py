@@ -365,6 +365,36 @@ class TestWtDone(unittest.TestCase):
                 self.assertNotEqual(self.run_script(wt, status=status, env={"STUB_PR7": merged}).returncode, 0)
                 self.assertTrue(wt.exists())
 
+    def test_paused_rebase_is_refused(self):
+        wt = self.worktree("rebasing")
+        gitdir = Path(git(wt, "rev-parse", "--absolute-git-dir").strip())
+        for state in ("rebase-merge", "rebase-apply"):
+            with self.subTest(state):
+                (gitdir / state).mkdir()
+                self.assertNotEqual(self.run_script(wt).returncode, 0)
+                self.assertTrue(wt.exists())
+                (gitdir / state).rmdir()
+
+    def test_failed_status_is_refused(self):
+        wt = self.worktree("status-fails")
+        (wt / ".env").write_text("KEY=1\n")
+        real = subprocess.run(["which", "git"], capture_output=True, text=True, check=True).stdout.strip()
+        fake = self.root / "bin" / "git"
+        fake.write_text(f'#!/bin/sh\nfor a; do [ "$a" = status ] && exit 128; done\nexec {real} "$@"\n')
+        fake.chmod(0o755)
+        result = self.run_script(wt)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("git status failed", result.stderr)
+        self.assertTrue((wt / ".env").exists())
+
+    def test_branch_that_moved_during_the_checks_is_kept(self):
+        wt = self.worktree("moved")
+        later = git(wt, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "later").strip()
+        stub = self.root / "bin" / "gh"
+        stub.write_text(f"#!/bin/sh\ngit -C {wt} update-ref refs/heads/moved {later}\necho behind\n")
+        self.assertNotEqual(self.run_script(wt).returncode, 0)
+        self.assertEqual(git(self.main, "rev-parse", "moved").strip(), later)
+
     def test_non_github_origin_is_refused(self):
         wt = self.worktree("elsewhere")
         result = self.run_script(wt, script=SCRIPT)

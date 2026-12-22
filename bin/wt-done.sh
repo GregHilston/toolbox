@@ -41,6 +41,8 @@ main=$(awk '/^worktree /{sub(/^worktree /,""); print; exit}' <<<"$list")
 [ "$wt" != "$main" ] || die "main checkout: $wt"
 entry=$(awk -v p="$wt" '$0=="worktree " p{f=1;next} /^worktree /{f=0} f' <<<"$list")
 [ -n "$entry" ] || die "git does not list $wt as a worktree"
+# A paused rebase may hold autostashed edits.
+[ ! -e "$gitdir/rebase-merge" ] && [ ! -e "$gitdir/rebase-apply" ] || die "rebase in progress: $wt"
 
 # Explicit flags: repo config must not hide files or edits.
 git_status() { git -c status.showUntrackedFiles=all -c core.fsmonitor=false -c core.untrackedCache=false -c core.checkStat=default -c core.trustctime=true -C "$wt" "$@"; }
@@ -77,6 +79,8 @@ while IFS= read -r -d '' line; do
   [[ $path == .verify/context.md ]] && continue
   left+="$line"$'\n'
 done < <(git_status status --porcelain -z --untracked-files=all --ignored)
+# A failed status reads as an empty one.
+wait "$!" || die "git status failed: $wt"
 [ -z "$left" ] || die "not clean, would lose:"$'\n'"$left"
 
 # Raw config value: ls-remote --get-url applies insteadOf rewrites.
@@ -126,5 +130,6 @@ echo "removed $wt"
 
 case "$branch" in
   "" | main | master) ;;
-  *) git -C "$main" branch -D "$branch" ;;
+  # Refuses if the branch moved since the check.
+  *) git -C "$main" update-ref -d "refs/heads/$branch" "$tip" && echo "deleted branch $branch (was ${tip:0:9})" ;;
 esac
