@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import tempfile
 import unittest
@@ -52,6 +53,24 @@ class TestLinks(unittest.TestCase):
         (self.agent / "pi-fff.json").unlink()
         (self.agent / "pi-fff.json").write_text("copy")
         self.assertIn("not linked", pd.check_links(self.agent, self.repo)[0])
+
+
+class TestModels(unittest.TestCase):
+    def check(self, enabled: list[str]) -> list[str]:
+        with tempfile.TemporaryDirectory() as d:
+            agent = Path(d)
+            (agent / "settings.json").write_text(json.dumps({"enabledModels": enabled}))
+            (agent / "models.json").write_text(json.dumps({"providers": {"bree": {"models": [{"id": "q"}]}}}))
+            return pd.check_models(agent)
+
+    def test_known_models_and_globs_are_clean(self):
+        self.assertEqual(self.check(["bree/q", "deepseek/*"]), [])
+
+    def test_stale_models_json_is_reported(self):
+        self.assertIn("moria/x", self.check(["bree/q", "moria/x"])[0])
+
+    def test_unreadable_is_reported(self):
+        self.assertIn("unreadable", pd.check_models(Path("/nonexistent"))[0])
 
 
 class TestRepo(unittest.TestCase):

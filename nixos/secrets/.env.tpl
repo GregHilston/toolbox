@@ -4,6 +4,8 @@
 OMLX_API_KEY={{ op://Infra/oMLX/api_key }}
 # rohan only: `just secrets` strips it elsewhere.
 LITELLM_API_KEY={{ op://Infra/LiteLLM/master_key }}
+# moria, bree and dungeon only: `just secrets` strips it elsewhere.
+BREE_LLAMA_API_KEY={{ op://Infra/LiteLLM/bree_llama_api_key }}
 DEEPSEEK_API_KEY={{ op://Infra/DeepSeek/api_key }}
 OPENCODE_API_KEY={{ op://Infra/opencode go API Credentials/credential }}
 PUSHOVER_USER_KEY={{ op://Infra/Pushover/user_key }}

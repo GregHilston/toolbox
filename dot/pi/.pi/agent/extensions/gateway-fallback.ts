@@ -1,19 +1,18 @@
 /**
- * Falls back to local oMLX when the litellm gateway on dungeon is down.
- * A failed litellm turn mid-session re-probes and switches too, without resending.
+ * Says why a machine picked in /model can't answer, and falls back to one
+ * when the litellm gateway on dungeon is down.
  * Subagents switch too: a worker on a dead gateway would only fail.
  * PI_FALLBACK_PROBE_URL forces the gateway probe target, for tests.
  */
 
-import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
-import type { ExtensionAPI } from "@mariozechner/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@mariozechner/pi-coding-agent";
 
 const GATEWAY_PROVIDER = "litellm";
-const DEFAULT_LOCAL = { provider: "omlx", id: "Qwen3.6-35B-A3B-4bit" };
-const DEFAULT_LABEL = `${DEFAULT_LOCAL.provider}/${DEFAULT_LOCAL.id}`;
+const MACHINES = ["moria", "bree", "dungeon"];
 const PROBE_MS = 2000;
+
+type Model = NonNullable<ExtensionContext["model"]>;
+export type Health = "up" | "loading" | "off" | "failing" | "unreachable";
 
 /** Any non-5xx response means up; Caddy answers 502 for a dead LiteLLM. */
 export async function reachable(url: string, timeoutMs = PROBE_MS): Promise<boolean> {
@@ -33,62 +32,38 @@ export async function probeTwice(
 	return (await probe(url)) || (await probe(url));
 }
 
-/**
- * The host's own oMLX model: the first enabled omlx/* entry, the wide
- * (non-:lab) profile first. settings.json is per host, so no hostnames here.
- */
-export function pickLocal(enabled: unknown): { provider: string; id: string } {
-	const ids = Array.isArray(enabled)
-		? enabled.filter((e): e is string => typeof e === "string" && e.startsWith("omlx/") && !e.endsWith("*"))
-		: [];
-	const pick = ids.find((e) => !e.endsWith(":lab")) ?? ids[0];
-	return pick ? { provider: "omlx", id: pick.slice("omlx/".length) } : DEFAULT_LOCAL;
-}
-
-function configuredLocal(): { provider: string; id: string } {
+/** Loads no model. */
+export async function machineHealth(baseUrl: string, timeoutMs = PROBE_MS, retries = 1): Promise<Health> {
 	try {
-		const dir = process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent");
-		return pickLocal(JSON.parse(readFileSync(join(dir, "settings.json"), "utf8")).enabledModels);
-	} catch {
-		return DEFAULT_LOCAL;
+		const res = await fetch(baseUrl.replace(/\/v1\/?$/, "/health"), { signal: AbortSignal.timeout(timeoutMs) });
+		if (res.ok) return "up";
+		return res.status === 503 ? "loading" : "failing";
+	} catch (e) {
+		if ((e as { cause?: { code?: string } }).cause?.code === "ECONNREFUSED") return "off";
+		return retries > 0 ? machineHealth(baseUrl, timeoutMs, retries - 1) : "unreachable";
 	}
 }
 
-export type Outcome =
-	| { action: "none" }
-	| { action: "switch"; message: string }
-	| { action: "stranded"; message: string };
+export function describe(machine: string, baseUrl: string, health: Health): string {
+	if (health === "loading") return `${machine} is loading its model; try again shortly`;
+	if (health === "failing") return `${machine}'s model server is answering with errors`;
+	if (health === "unreachable") return `${machine} is not answering (asleep, off or off the tailnet)`;
+	if (machine !== "bree") return `${machine}'s model server is not running`;
+	const command = baseUrl.includes("127.0.0.1") ? "llm on" : "ssh bree llm on";
+	return `bree's LLM is off; run \`${command}\` (this also ends a factory hold)`;
+}
 
-export async function decide(
-	provider: string | undefined,
-	gatewayUrl: string,
-	localUrl: string | undefined,
-	probe: (url: string) => Promise<boolean> = probeTwice,
-	localLabel = DEFAULT_LABEL,
-): Promise<Outcome> {
-	if (provider !== GATEWAY_PROVIDER) return { action: "none" };
-	if (await probe(gatewayUrl)) return { action: "none" };
-	if (!localUrl) {
-		return {
-			action: "stranded",
-			message: "gateway on dungeon unreachable, no local fallback configured; pick with /model",
-		};
-	}
-	if (await probe(localUrl)) {
-		return {
-			action: "switch",
-			message: `gateway on dungeon unreachable; switched to ${localLabel} (local)`,
-		};
-	}
-	return {
-		action: "stranded",
-		message: "gateway on dungeon and local oMLX both unreachable; pick another with /model",
-	};
+/** Each machine's first listed model is its everyday one. */
+export function candidates<M extends { provider: string }>(scoped: readonly { model: M }[]): M[] {
+	const seen = new Set<string>();
+	return scoped
+		.map((s) => s.model)
+		.filter((m) => MACHINES.includes(m.provider) && !seen.has(m.provider) && seen.add(m.provider));
 }
 
 const CONNECTION_ERROR = /\b5\d\d\b|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|fetch failed|connection|network|timed? ?out|socket|getaddrinfo/i;
 
-/** 4xx (auth, context, oMLX guards) is the request's fault, not the gateway's. */
+/** 4xx (auth, context, oMLX guards) is the request's fault, not the server's. */
 export function looksLikeOutage(errorMessage: string | undefined): boolean {
 	if (!errorMessage) return false;
 	if (/\b4\d\d\b/.test(errorMessage) && !/\b5\d\d\b/.test(errorMessage)) return false;
@@ -96,43 +71,76 @@ export function looksLikeOutage(errorMessage: string | undefined): boolean {
 }
 
 export default function gatewayFallbackExtension(pi: ExtensionAPI): void {
-	pi.on("session_start", async (_event, ctx) => {
-		const want = configuredLocal();
-		const label = `${want.provider}/${want.id}`;
-		const local = ctx.modelRegistry.find(want.provider, want.id);
-		const gatewayUrl = process.env.PI_FALLBACK_PROBE_URL ?? ctx.model?.baseUrl;
-		if (!gatewayUrl) return;
-		const outcome = await decide(ctx.model?.provider, gatewayUrl, local?.baseUrl, undefined, label);
-		if (outcome.action === "none") return;
-		let message = outcome.message;
-		if (outcome.action === "switch" && local && !(await pi.setModel(local))) {
-			message = `${label} has no API key; pick another with /model`;
-		}
+	let falling = false;
+	let lastNotice: string | undefined;
+
+	// pi's retries fail alike: say it once.
+	function notify(message: string, ctx: ExtensionContext): void {
+		if (message === lastNotice) return;
+		lastNotice = message;
 		ctx.ui.notify(message, "warning");
 		// headless modes drop notify()
 		if (ctx.mode !== "tui") console.error(message);
+	}
+
+	/** Why this machine can't take a turn, or undefined when it can. */
+	async function problem(model: Model, ctx: ExtensionContext): Promise<string | undefined> {
+		const health = await machineHealth(model.baseUrl);
+		if (health !== "up") return describe(model.provider, model.baseUrl, health);
+		const auth = await ctx.modelRegistry.getApiKeyAndHeaders(model);
+		if (!auth.ok || !auth.apiKey) return `no API key for ${model.provider}; run \`just secrets\` in toolbox's nixos/`;
+		return undefined;
+	}
+
+	async function fallBack(ctx: ExtensionContext): Promise<void> {
+		const gatewayUrl = process.env.PI_FALLBACK_PROBE_URL ?? ctx.model?.baseUrl;
+		if (!gatewayUrl || (await probeTwice(gatewayUrl))) return;
+		const skipped: string[] = [];
+		for (const model of candidates(ctx.scopedModels)) {
+			const why = await problem(model, ctx);
+			if (why) {
+				skipped.push(why);
+				continue;
+			}
+			falling = true;
+			const switched = await pi.setModel(model).finally(() => (falling = false));
+			if (!switched) {
+				skipped.push(`pi refused ${model.provider}`);
+				continue;
+			}
+			notify([`gateway on dungeon unreachable; switched to ${model.name}`, ...skipped].join(". "), ctx);
+			return;
+		}
+		notify(["gateway on dungeon unreachable and no machine can take over; pick with /model", ...skipped].join(". "), ctx);
+	}
+
+	async function check(model: Model | undefined, ctx: ExtensionContext): Promise<void> {
+		if (!model || !MACHINES.includes(model.provider)) return;
+		const why = await problem(model, ctx);
+		if (why) notify(why, ctx);
+	}
+
+	pi.on("session_start", async (_event, ctx) => {
+		if (ctx.model?.provider === GATEWAY_PROVIDER) await fallBack(ctx);
+		else await check(ctx.model, ctx);
+	});
+
+	pi.on("model_select", async (event, ctx) => {
+		if (falling) return;
+		lastNotice = undefined;
+		await check(event.model, ctx);
 	});
 
 	pi.on("message_end", async (event, ctx) => {
 		const m = event.message as { role?: string; provider?: string; stopReason?: string; errorMessage?: string };
-		if (m.role !== "assistant" || m.stopReason !== "error" || m.provider !== GATEWAY_PROVIDER) return;
-		if (!looksLikeOutage(m.errorMessage)) return;
-		const want = configuredLocal();
-		const label = `${want.provider}/${want.id}`;
-		const local = ctx.modelRegistry.find(want.provider, want.id);
-		const gatewayUrl = process.env.PI_FALLBACK_PROBE_URL ?? ctx.model?.baseUrl;
-		if (!gatewayUrl) return;
-		const outcome = await decide(m.provider, gatewayUrl, local?.baseUrl, undefined, label);
-		if (outcome.action === "none") return;
-		let message = outcome.message;
-		if (outcome.action === "switch") {
-			if (local && (await pi.setModel(local))) {
-				message = `gateway on dungeon went down; switched to ${label}. Say 'continue' to retry`;
-			} else {
-				message = `${label} has no API key; pick another with /model`;
-			}
+		if (m.role !== "assistant") return;
+		if (m.stopReason !== "error") {
+			lastNotice = undefined;
+			return;
 		}
-		ctx.ui.notify(message, "warning");
-		if (ctx.mode !== "tui") console.error(message);
+		// The model may have changed since this turn began.
+		if (m.provider !== ctx.model?.provider || !looksLikeOutage(m.errorMessage)) return;
+		if (m.provider === GATEWAY_PROVIDER) await fallBack(ctx);
+		else await check(ctx.model, ctx);
 	});
 }

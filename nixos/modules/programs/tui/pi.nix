@@ -34,9 +34,21 @@
   modelsTemplate = builtins.fromJSON (builtins.readFile ../../../../dot/pi/.pi/agent/models.json.tpl);
 
   # Models whose 64k window makes the default 16k reserve and 20k keep too big.
-  smallWindowModels =
-    map (m: "litellm/${m.id}") (builtins.filter (m: m.contextWindow <= 65536) modelsTemplate.providers.litellm.models)
-    ++ lib.optional (cfg.localModel != null) "omlx/${cfg.localModel}";
+  smallWindowModels = lib.concatLists (lib.mapAttrsToList
+    (name: p: map (m: "${name}/${m.id}") (builtins.filter (m: m.contextWindow <= 65536) p.models))
+    modelsTemplate.providers);
+
+  # Own machine first: gateway-fallback.ts tries them in this order.
+  machines = lib.optionals (cfg.machine != null) (lib.unique [cfg.machine "moria" "bree" "dungeon"]);
+
+  # Loopback outlives a Tailscale restart without internet.
+  machineProvider = name: let
+    p = modelsTemplate.providers.${name};
+  in
+    p
+    // lib.optionalAttrs (name == cfg.machine) {
+      baseUrl = builtins.replaceStrings [(builtins.head (builtins.match "http://([0-9.]+):.*" p.baseUrl))] ["127.0.0.1"] p.baseUrl;
+    };
 in {
   options.custom.programs.pi = {
     enable = lib.mkEnableOption "pi (pi-mono coding agent)";
@@ -56,23 +68,13 @@ in {
       '';
     };
 
-    # Set by modules/darwin/omlx.nix on every host that runs oMLX.
-    wideFallback = lib.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = ''
-        Offer the 262k oMLX profile as the gateway fallback. dungeon turns it
-        off: its memory is nearly full, so the 64k profile is the fallback.
-      '';
-    };
-
-    localModel = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
+    machine = lib.mkOption {
+      type = lib.types.nullOr (lib.types.enum ["moria" "bree" "dungeon"]);
       default = null;
       description = ''
-        This host's own oMLX model id, kept in the Ctrl+P cycle beside the
-        gateway's aliases. It is the fallback when the gateway is unreachable,
-        e.g. dungeon offline or no DNS during an internet outage.
+        Which model machine this host is. Set, pi offers moria, bree and dungeon
+        directly beside the gateway's aliases, this host first, and falls back
+        to them in that order when the gateway is unreachable.
       '';
     };
 
@@ -129,9 +131,10 @@ in {
       type = lib.types.bool;
       default = false;
       description = ''
-        Generate ~/.pi/agent/models.json holding only the `litellm` provider
-        from dot/pi/.pi/agent/models.json.tpl, with its key read from
-        $LITELLM_API_KEY (nixos/secrets/.env) instead of injected. When false,
+        Generate ~/.pi/agent/models.json from dot/pi/.pi/agent/models.json.tpl:
+        the `litellm` provider, with its key read from $LITELLM_API_KEY
+        (nixos/secrets/.env) instead of injected, and the machines when
+        `machine` is set. When false,
         models.json is left to stow + `just secrets`.
       '';
     };
@@ -220,7 +223,9 @@ in {
     # The template stays the one list of gateway models.
     home.file.".pi/agent/models.json" = lib.mkIf cfg.generateModelsJson {
       text = builtins.toJSON {
-        providers.litellm = modelsTemplate.providers.litellm // {apiKey = "$LITELLM_API_KEY";};
+        providers =
+          {litellm = modelsTemplate.providers.litellm // {apiKey = "$LITELLM_API_KEY";};}
+          // lib.genAttrs machines machineProvider;
       };
     };
 
@@ -262,8 +267,7 @@ in {
         # Which models Ctrl+P cycles through. Provider globs, same format as
         # the --models flag. `defaultProvider`/`defaultModel` above still decide
         # what a bare `pi` starts on — this only widens what you can switch TO
-        # without restarting. Of the direct `omlx` provider only `localModel`
-        # is cycled; the rest stay in /model.
+        # without restarting.
         # pi-otari's /scoped-models step, declared: this file is read-only.
         enabledModels =
           lib.optionals cfg.otari (map (id: "otari/${id}") (builtins.attrNames cfg.otariModels))
@@ -271,19 +275,15 @@ in {
             if cfg.gateway
             then
               map (m: "litellm/${m.id}") (builtins.filter (m: !lib.hasPrefix "cloud" m.id) modelsTemplate.providers.litellm.models)
-              ++ lib.optionals (cfg.localModel != null) (
-                ["omlx/${cfg.localModel}"]
-                # 262k profile: the way round a down gateway.
-                ++ lib.optional cfg.wideFallback "omlx/${lib.removeSuffix ":lab" cfg.localModel}"
-              )
+              ++ lib.concatMap (name: map (m: "${name}/${m.id}") modelsTemplate.providers.${name}.models) machines
               ++ lib.optionals cfg.deepseek ["litellm/cloud" "deepseek/*"]
             else ["omlx/*"] ++ lib.optionals cfg.deepseek ["deepseek/*"]
           );
 
-        # Local Qwen models have no reasoning flag, so pi sends no level.
         defaultThinkingLevel = "off";
         modelThinkingLevels =
-          lib.optionalAttrs cfg.deepseek ({
+          lib.optionalAttrs (cfg.machine != null) {"moria/qwen3.8-flash-next-iq3_s" = "medium";}
+          // lib.optionalAttrs cfg.deepseek ({
               "deepseek/deepseek-flash" = "low";
               "deepseek/deepseek-v4-pro" = "high";
             }

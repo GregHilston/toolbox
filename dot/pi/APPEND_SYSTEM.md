@@ -38,10 +38,9 @@ down. Work read-only by default: diagnose, then propose a fix and ask before act
   "possibly", and name the check that would confirm it. Two alerts firing together do
   not prove one caused the other.
 - The default model, `litellm/local-small`, goes through the gateway on dungeon. If
-  dungeon or DNS is down, it fails. pi switches to this host's local oMLX model at
-  127.0.0.1:8000 (`omlx/Qwen4-35B-A3B-unsloth-MLX-4bit` on moria; on dungeon the 64k
-  `Qwen3.6-35B-A3B-4bit:lab` profile), at start when the gateway is down. To
-  switch by hand, Greg types `/model`; it is not a shell command.
+  dungeon or DNS is down, it fails. pi then switches to the first machine that is up:
+  this host's own, then `moria fast`, `bree`, `dungeon`. To switch by hand, Greg types
+  `/model` and picks one of those, or `moria big`; it is not a shell command.
 - Every `litellm/*` model, `litellm/cloud` included, goes through dungeon.
   `litellm/cloud` and `deepseek/*` also need the internet.
 - What each tool needs: `netcheck` and file work need nothing. `lab-alerts`
