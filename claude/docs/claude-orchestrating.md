@@ -52,3 +52,11 @@ Keep it in a file every builder reads. A Claude subagent already inherits the gl
 - An Opus security review of every sandbox or credential PR found real escapes each time
   (2026-12-12: `.pth` hardlinks into `~/.cache`, Claude Edit ignoring `denyWrite`, a shared
   ssh mux socket). Name the threat model in the prompt.
+- A T3 Code builder that ends its turn on a background command never wakes. Tell it not to in
+  the brief; a thread showing `completed` with no report has stalled (2026-12-21).
+- One long T3 builder thread fails with "Prompt is too long". Send the next ticket with
+  `freshContext: true`: on 2026-12-21 one lane's 457 turns re-read 256M cached tokens.
+- T3 can't make worktrees from a bare repo: point the project at an ordinary clone.
+- Ask Codex for a code review in plain words. "Attack" or "forge" trips its safety filter.
+- After a second failed review of one design, ask for a simpler rule, not more patches: a
+  landing check took about six rounds until it became "land only the approved commit".
