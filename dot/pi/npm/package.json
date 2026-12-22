@@ -2,10 +2,10 @@
   "name": "pi-packages",
   "private": true,
   "dependencies": {
-    "@ff-labs/pi-fff": "0.11.0",
+    "@ff-labs/pi-fff": "0.12.1",
     "@gotgenes/pi-permission-system": "51.1.1",
-    "@mozilla-ai/pi-otari": "0.10.1",
-    "@narumitw/pi-plan-mode": "0.66.0",
+    "@mozilla-ai/pi-otari": "0.11.0",
+    "@narumitw/pi-plan-mode": "0.67.0",
     "pi-agent-suite": "2.24.1",
     "pi-mcp-adapter": "7.0.1",
     "pi-powerline-footer": "0.22.0",
