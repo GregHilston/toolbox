@@ -46,6 +46,20 @@ the gateway: `moria fast`, `moria big` (Strata, text only), `bree` (text only) a
 - **bree's LLM is often off.** pi says so and names `llm on`; it never starts it.
 - The `omlx` provider in the template is citadel's.
 
+### T3 Code
+
+After `just secrets` and `just deploy` on bree, moria or dungeon, preview
+`t3-pi.py server --binary pi` for the phone service or `t3-pi.py desktop --binary pi`
+for the desktop app. Use the main checkout. Stop the selected app or service before
+repeating with `--apply`, then restart it. Each target keeps its own settings.
+
+Both use the host's Pi profile and model picker. Plain `pi` skips the shell alias.
+Direct models fetch their own keys. On bree the gateway needs a separate credential.
+The Macs' generated profile can already contain the gateway master key. Choosing
+`--binary pi-with-secrets` passes the gateway and DeepSeek keys to Pi and its children.
+Neither choice enforces local-only access. The setup command writes only the binary
+path and enablement to T3. The phone connects to the server and needs no Pi keys.
+
 ## Running pi on dungeon
 
 Greg runs `pi` over ssh on dungeon when moria is off; the gateway is local there.
