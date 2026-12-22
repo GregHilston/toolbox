@@ -31,7 +31,8 @@ It listens on moria's tailnet address, port 8080, and takes oMLX's API key, read
   config): `reasoning_effort: medium`, a 16384-token thinking budget. Strata's own sampling
   defaults for thinking requests are the model card's (temp 1.0, top_p 0.95, top_k 20).
 - **262144 context**, set by `bin/strata-setup.sh`. The gateway's `local-big` stays at 64K;
-  pi's `moria big` entry offers all of it.
+  pi's `moria big` entry stops at 200000, because a
+  250K prompt with oMLX's model also loaded pushed 3.8 GB to swap (2026-12-21).
 - **Text only.** The vision encoder is off (`--vision no`).
 
 ## Mac caveats (live v0.2.15, checked 2026-11-18)
