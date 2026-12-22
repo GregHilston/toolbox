@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "organization": "toolbox",
+  "settings": {
+    "idleCompaction": { "value": "off", "locked": true },
+    "removeAgentCreditsOnMerge": { "value": true, "locked": true },
+    "branchNamingMode": { "value": "semantic", "locked": false },
+    "promptSuggestionsEnabled": { "value": false, "locked": false }
+  }
+}

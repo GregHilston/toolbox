@@ -13,6 +13,8 @@ in {
     wantedBy = ["multi-user.target"];
     after = ["tailscaled.service" "network-online.target"];
     wants = ["network-online.target"];
+    # T3 reads the policy only at start.
+    restartTriggers = [config.environment.etc."t3code/policy.json".source];
     unitConfig.OnFailure = "notify-failure@%n.service";
     environment = {
       PATH = lib.mkForce "${home}/.local/bin:/etc/profiles/per-user/${vars.user.name}/bin:/run/current-system/sw/bin";

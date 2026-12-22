@@ -11,6 +11,7 @@ in {
     ./core.nix
     ./desktop.nix
     ./keyd.nix
+    ./t3code-policy.nix
     ../codex.nix
     ../../modules/stylix
   ];
