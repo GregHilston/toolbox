@@ -3,7 +3,7 @@
   "private": true,
   "dependencies": {
     "@ff-labs/pi-fff": "0.11.0",
-    "@gotgenes/pi-permission-system": "51.1.1",
+    "@gotgenes/pi-permission-system": "53.0.0",
     "@mozilla-ai/pi-otari": "0.10.1",
     "@narumitw/pi-plan-mode": "0.66.0",
     "pi-agent-suite": "2.24.1",
