@@ -266,7 +266,7 @@
   "theme": "auto",
   "autoCompactEnabled": false,
   "idleCompaction": false,
-  "remoteControlAtStartup": true,
+  "disableRemoteControl": true,
   "agentPushNotifEnabled": true,
   "feedbackSurveyState": {
     "lastShownTime": 1754006348784
