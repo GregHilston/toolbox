@@ -5,6 +5,7 @@
     "idleCompaction": { "value": "off", "locked": true },
     "removeAgentCreditsOnMerge": { "value": true, "locked": true },
     "branchNamingMode": { "value": "semantic", "locked": false },
-    "promptSuggestionsEnabled": { "value": false, "locked": false }
+    "promptSuggestionsEnabled": { "value": false, "locked": false },
+    "storageCleanup.worktreeOnMerge": { "value": true, "locked": false }
   }
 }
