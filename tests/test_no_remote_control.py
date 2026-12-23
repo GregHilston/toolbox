@@ -9,6 +9,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# Shell lines that start Remote Control.
+SHELL = re.compile(r"--remote-control|claude remote-control|^rc\(\)|layout claude-rc", re.MULTILINE)
 SERVES = re.compile(r"claude-rc|claude remote-control|claude_rc", re.IGNORECASE)
 
 
@@ -32,10 +34,11 @@ class NoRemoteControl(unittest.TestCase):
         hits = [str(p.relative_to(ROOT)) for p in tracked("*.nix") if SERVES.search(p.read_text())]
         self.assertEqual(hits, [])
 
-    def test_no_shell_alias_starts_it(self) -> None:
-        zshrc = (ROOT / "dot/zsh/.zshrc").read_text()
-        self.assertIsNone(re.search(r"^rc\(\)", zshrc, re.MULTILINE))
-        self.assertNotIn("zellij --layout claude-rc", zshrc)
+    def test_no_shell_startup_starts_it(self) -> None:
+        startup = tracked("dot/zsh/*", "nixos/modules/programs/tui/zsh/*")
+        hits = [str(p.relative_to(ROOT)) for p in startup
+                if SHELL.search(p.read_text())]
+        self.assertEqual(hits, [])
 
 
 if __name__ == "__main__":
