@@ -50,24 +50,6 @@ if [[ -o interactive && ! -f ~/.hide-zj-motd ]]; then
   fi
 fi
 
-# Phone-made Herdr terminals start a named Claude.
-if [[ -o interactive && $TERM_PROGRAM == herdr-mobile && -n $HC_TERMINAL_ID && -z $CLAUDECODE ]]; then
-  _hc_mark=${TMPDIR:-/tmp}/hc-claude-$HC_SCOPE-$HC_TERMINAL_ID
-  # Labels arrive after the shell starts.
-  for _hc_try in {1..15}; do
-    _hc_info=$(hc get $HC_TERMINAL_ID 2>/dev/null)
-    [[ $_hc_info == *'"where":"'* ]] && break
-    sleep 0.2
-  done
-  _hc_where=${${_hc_info#*'"where":"'}%%'"'*}
-  if [[ ! -e $_hc_mark ]]; then
-    : > $_hc_mark
-    _hc_where=${${_hc_where:-${PWD:t}}% / main}
-    claude --dangerously-skip-permissions --remote-control "${${_hc_where// \/ /-}// /-}"
-  fi
-  unset _hc_mark _hc_info _hc_where _hc_try
-fi
-
 # Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
 # Initialization code that may require console input (password prompts, [y/n]
 # confirmations, etc.) must go above this block; everything else may go below.
@@ -282,18 +264,6 @@ zj() {
 }
 
 alias zjk='zellij kill-session'
-
-# Serve ~/Git's repos to the Claude app from a background zellij session
-# (bin/claude-rc.sh). `zj claude-rc` to watch, `zjk claude-rc` to stop.
-# dungeon doesn't need this: launchd serves its repos all the time.
-rc() {
-  # A dead session resurrects its old layout. Refuses a running one.
-  zellij delete-session claude-rc >/dev/null 2>&1
-  # Inside zellij, --layout would add a tab to this session.
-  env -u ZELLIJ -u ZELLIJ_SESSION_NAME -u ZELLIJ_PANE_ID \
-    zellij --layout claude-rc attach --create-background claude-rc &&
-    print "Claude Remote Control is serving. Stop it with: zjk claude-rc"
-}
 
 # Clipboard (pbcopy on macOS, xclip on Linux)
 if [[ "$OSTYPE" == "darwin"* ]]; then

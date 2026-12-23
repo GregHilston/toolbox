@@ -140,23 +140,6 @@ snapshot yet): `bash scripts/backup-restore-drill.sh >> ~/Library/Logs/backup-re
 Full checklist, including the one-time fob mountpoint step: home-lab
 `docs/runbooks/backup-offsite.md` → Deploy checklist.
 
-## Claude Remote Control (dungeon; moria on demand)
-The `claude-rc-<repo>` launchd agents (hosts/macs/dungeon/default.nix) serve toolbox,
-home-lab, ccs, notes and blurts-server to the Claude app through `bin/claude-rc.sh`. On moria, `rc` starts
-the same five in a background zellij session, and `zjk claude-rc` stops them. A server with
-no TTY cannot answer a prompt, so do these once per host in a GUI session (VNC on dungeon):
-- [ ] `claude` then `/login` with the Claude account. A `claude setup-token` token cannot
-      serve Remote Control.
-- [ ] In each of `~/Git/{toolbox,home-lab,ccs,notes,blurts-server}`, run `claude` once and accept the
-      workspace trust dialog.
-- [ ] Run `claude remote-control` once in any repo, answer `Enable Remote Control?` with `y`,
-      then quit it.
-- [ ] dungeon only: run `claude --permission-mode auto` once and accept the auto mode opt-in.
-      moria's bypass mode needs no prompt: `skipDangerousModePermissionPrompt` is in the
-      stowed settings.json.
-- [ ] Verify: `tail ~/Library/Logs/claude-rc-home-lab.log` shows `Connected`, and the repos
-      appear under the Code tab in the Claude app.
-
 ## Voice Input (Karabiner + FluidVoice)
 Hold Caps Lock to dictate, or tap it to toggle hands-free; add Shift for a voice command,
 Option for Write Mode (tap and hold work the same with either). Escape cancels a recording.
