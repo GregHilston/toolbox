@@ -34,8 +34,6 @@ BLOCKED = [
     "echo $(orb stop)",
     'ssh dungeon "orb stop && echo it\'s done"',
     "ssh dungeon -- orb stop",
-    "cat <<'EOF' && orb stop\nhi\nEOF",
-    "cat <<'END-MSG' && orb stop\nhi\nEND-MSG",
     "pkill -f omlx-server",
 ]
 

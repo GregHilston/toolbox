@@ -12,6 +12,7 @@ model. See tests/test_no_hand_made_worktrees.py.
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -19,6 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from shell_words import commands, name_of  # noqa: E402
 
 GIT_VALUE_FLAGS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
+# shell_words misses delimiters like END-MSG.
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)([\w.-]+)\1([^\n]*)\n.*?\n[ \t]*\2[ \t]*(?:\n|$)", re.S)
 # Readers stop the search behind a wrapper.
 TARGETS = {"git", "rtk", "grep", "rg", "echo", "printf"}
 ADVICE = (
@@ -52,7 +55,7 @@ def refusal(tool, tool_input):
     """Why this tool call makes a worktree, or None."""
     if tool == "Bash":
         joined = (tool_input.get("command") or "").replace("\\\n", "")
-        simple, _ = commands(joined, TARGETS)
+        simple, _ = commands(HEREDOC.sub(r"\3\n", joined), TARGETS)
         return "git worktree add" if any(_adds_worktree(w) for w in simple) else None
     if tool == "EnterWorktree":
         return None if tool_input.get("path") else "EnterWorktree"
