@@ -9,7 +9,7 @@
   # Vorssaint's command bar takes ⌘Space there.
   spotlightOn = !config.services.vorssaint.enable;
 in {
-  imports = [./vorssaint.nix ./nix-cache.nix ./time-machine.nix ./t3code-policy.nix ../codex.nix];
+  imports = [./vorssaint.nix ./nix-cache.nix ./time-machine.nix ../codex.nix];
   services.vorssaint.enable = true;
 
   # Let Determinate manage the Nix daemon; disable nix-darwin's nix management

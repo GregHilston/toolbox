@@ -8,6 +8,8 @@
   home = "/home/${vars.user.name}";
   port = 3773;
 in {
+  imports = [../../../modules/common/t3code-policy.nix];
+
   systemd.services.t3code-server = {
     description = "T3 Code server";
     wantedBy = ["multi-user.target"];
