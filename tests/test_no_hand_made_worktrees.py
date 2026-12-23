@@ -35,6 +35,7 @@ BLOCKED = [
     "ls | xargs git worktree add",
     "git worktree \\\nadd /x",
     "rtk git worktree add /x",
+    "cat <<'END-MSG' && git worktree add /x\nhi\nEND-MSG",
 ]
 
 ALLOWED = [
@@ -55,6 +56,7 @@ ALLOWED = [
     "git add worktree add",
     "rtk proxy grep -e git worktree add",
     "rtk grep git worktree add",
+    "timeout 5 grep git worktree add",
     "git commit -F - <<'END-MSG'\ngit worktree add /x\nEND-MSG",
     "cat <<EOF.x-1\ngit worktree add /x\nEOF.x-1",
 ]

@@ -14,7 +14,7 @@ WRAPPERS = {
 }  # fmt: skip
 SHELLS = {"bash", "sh", "zsh", "dash", "eval"}
 SEPARATORS = set(";&|()\n")
-HEREDOC = re.compile(r"<<-?\s*(['\"]?)([\w.-]+)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*(?:\n|$)", re.S)
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)([\w.-]+)\1([^\n]*)\n.*?\n[ \t]*\2[ \t]*(?:\n|$)", re.S)
 SINGLE_QUOTED = re.compile(r"'[^']*'")
 SUBSTITUTION = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
 
@@ -25,7 +25,8 @@ def name_of(word):
 
 def split_commands(command):
     """(simple commands as word lists, False if the shell syntax did not parse)."""
-    command = HEREDOC.sub("\n", command)
+    # Commands can follow the delimiter.
+    command = HEREDOC.sub(r"\3\n", command)
     found, ok = [], True
     for match in SUBSTITUTION.finditer(SINGLE_QUOTED.sub("''", command)):
         inner, inner_ok = split_commands(match.group(1) or match.group(2) or "")

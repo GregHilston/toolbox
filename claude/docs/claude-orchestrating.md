@@ -23,9 +23,10 @@ Read this before handing a multi-ticket plan to subagents while Greg is away.
 Keep it in a file every builder reads. A Claude subagent already inherits the global
 `CLAUDE.md`; a pi builder needs those rules spelled out too. Beyond them:
 
-- Fresh worktree off `origin/main`, never the main checkout; absolute paths. Inside T3 the
-  worktree comes from T3 (`delegate_task` with isolation "worktree"), never a hand-run
-  `git worktree add`: `hooks/no-hand-made-worktrees.py` blocks it, and T3 cleans up only its own.
+- Fresh worktree off the requested base, else the repo's default branch, never the main
+  checkout; absolute paths. Inside T3 the worktree comes from T3 (`delegate_task` with
+  isolation "worktree"), never a hand-run `git worktree add`:
+  `hooks/no-hand-made-worktrees.py` blocks it, and T3 cleans up only its own.
 - Never deploy, delete, or stop/start shared services; read-only `ssh` to dungeon is fine.
 - PR body: `Closes #n`, an ordered **Deploy** section and a **Test** section for Greg.
 - If the spec is wrong, pick the simplest sound option and say so.

@@ -19,7 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from shell_words import commands, name_of  # noqa: E402
 
 GIT_VALUE_FLAGS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
-TARGETS = {"git", "rtk"}
+# Readers stop the search behind a wrapper.
+TARGETS = {"git", "rtk", "grep", "rg", "echo", "printf"}
 ADVICE = (
     "Blocked: inside T3, T3 makes worktrees (it cleans up only its own). Instead:\n"
     "- helper in this repo: `delegate_task`, isolation \"worktree\" (starts from this "
