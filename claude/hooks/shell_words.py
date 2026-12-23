@@ -14,7 +14,7 @@ WRAPPERS = {
 }  # fmt: skip
 SHELLS = {"bash", "sh", "zsh", "dash", "eval"}
 SEPARATORS = set(";&|()\n")
-HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*(?:\n|$)", re.S)
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)([\w.-]+)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*(?:\n|$)", re.S)
 SINGLE_QUOTED = re.compile(r"'[^']*'")
 SUBSTITUTION = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
 

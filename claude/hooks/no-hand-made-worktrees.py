@@ -19,22 +19,26 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from shell_words import commands, name_of  # noqa: E402
 
 GIT_VALUE_FLAGS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
-# `rtk proxy git ...` runs git.
 TARGETS = {"git", "rtk"}
 ADVICE = (
     "Blocked: inside T3, T3 makes worktrees (it cleans up only its own). Instead:\n"
-    "- a helper in this repo: `delegate_task` with isolation \"worktree\".\n"
-    "- work in another repo: `t3_thread_launch` with that `projectId` and "
-    "workspaceStrategy {type: \"worktree\", baseRef: \"origin/main\", "
-    "startFromOrigin: true}. `delegate_task` can't, T3 rejects another local project.\n"
-    "- yourself: `t3_worktree_handoff`, last in the turn.\n"
-    "- an old commit: `git show <rev>:<path>` or `git archive <rev>`."
+    "- helper in this repo: `delegate_task`, isolation \"worktree\" (starts from this "
+    "thread's current commit).\n"
+    "- helper in another repo: `t3_thread_launch` with its `projectId` and workspaceStrategy "
+    "{type \"worktree\", baseRef, startFromOrigin}. baseRef is the branch the work builds "
+    "on: `origin/<branch>` with startFromOrigin true, or a local-only branch with false; "
+    "default is the repo's default branch. `delegate_task` can't: T3 rejects another "
+    "local project.\n"
+    "- repo not a T3 project yet: `t3_project_create` first.\n"
+    "- yourself: `t3_worktree_handoff`, last in the turn; fails if this thread already "
+    "has a worktree.\n"
+    "- old commit: `git show <rev>:<path>` or `git archive <rev>`."
 )
 
 
 def _adds_worktree(words):
     if name_of(words[0]) == "rtk":
-        words = next((words[i:] for i, w in enumerate(words) if name_of(w) == "git"), [])
+        words = words[2:] if words[1:2] == ["proxy"] else words[1:]
     if not words or name_of(words[0]) != "git":
         return False
     rest, i = words[1:], 0
@@ -46,7 +50,8 @@ def _adds_worktree(words):
 def refusal(tool, tool_input):
     """Why this tool call makes a worktree, or None."""
     if tool == "Bash":
-        simple, _ = commands(tool_input.get("command") or "", TARGETS)
+        joined = (tool_input.get("command") or "").replace("\\\n", "")
+        simple, _ = commands(joined, TARGETS)
         return "git worktree add" if any(_adds_worktree(w) for w in simple) else None
     if tool == "EnterWorktree":
         return None if tool_input.get("path") else "EnterWorktree"

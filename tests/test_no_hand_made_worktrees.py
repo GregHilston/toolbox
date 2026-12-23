@@ -33,6 +33,8 @@ BLOCKED = [
     "echo `git worktree add /x`",
     'echo "$(git worktree add /x)"',
     "ls | xargs git worktree add",
+    "git worktree \\\nadd /x",
+    "rtk git worktree add /x",
 ]
 
 ALLOWED = [
@@ -51,6 +53,10 @@ ALLOWED = [
     "bash bin/git-sync.py",
     "python3 review.py --worktree",
     "git add worktree add",
+    "rtk proxy grep -e git worktree add",
+    "rtk grep git worktree add",
+    "git commit -F - <<'END-MSG'\ngit worktree add /x\nEND-MSG",
+    "cat <<EOF.x-1\ngit worktree add /x\nEOF.x-1",
 ]
 
 

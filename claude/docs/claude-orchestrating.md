@@ -62,8 +62,11 @@ Keep it in a file every builder reads. A Claude subagent already inherits the gl
   `freshContext: true`: on 2026-12-21 one lane's 457 turns re-read 256M cached tokens.
 - T3 can't make worktrees from a bare repo: point the project at an ordinary clone.
 - A helper in another repo is a new thread: `t3_thread_launch` with that `projectId` and
-  workspaceStrategy `worktree`, baseRef `origin/main`, startFromOrigin true. Greg OK'd this
-  without asking (2026-12-22). `delegate_task` can't: T3 rejects another local project.
+  workspaceStrategy `worktree`. `baseRef` is the branch the work builds on: `origin/<branch>`
+  with `startFromOrigin` true, or a local-only branch with false; the default is the repo's
+  default branch. Greg OK'd this without asking (2026-12-22). `delegate_task` can't: T3
+  rejects another local project. A repo that isn't a T3 project yet needs `t3_project_create`.
+  `delegate_task` isolation starts from this thread's current commit.
 - Ask Codex for a code review in plain words. "Attack" or "forge" trips its safety filter.
 - After a second failed review of one design, ask for a simpler rule, not more patches: a
   landing check took about six rounds until it became "land only the approved commit".
