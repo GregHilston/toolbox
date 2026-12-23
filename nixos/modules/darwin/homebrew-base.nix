@@ -53,7 +53,6 @@
       "just"
       "pandoc"
       "gh"
-      "herdr"
 
       # AI / LLM
       "jundot/omlx/omlx"
@@ -64,7 +63,6 @@
     casks = [
       # Core
       "ghostty"
-      "herdr-app" # Herdr desktop app; the herdr brew is the TUI
       "t3-code" # its app adds `t3` on first launch
       "firefox"
       "visual-studio-code"

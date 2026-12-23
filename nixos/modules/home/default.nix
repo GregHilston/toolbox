@@ -58,7 +58,6 @@ in {
       dmenu
       obsidian
       vlc
-      herdr-desktop
       xclip # X11 clipboard utility
       librepods # AirPods battery, noise control, ear detection
 

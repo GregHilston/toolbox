@@ -68,7 +68,7 @@ while IFS= read -r -d '' gitfile; do
   if grep -q '^gitdir: .*/worktrees/' "$gitfile"; then
     paths+=("${gitfile%/.git}")
   fi
-done < <(find "$HOME/Git" "$HOME/.herdr" -maxdepth 4 -name .git -type f -print0)
+done < <(find "$HOME/Git" -maxdepth 4 -name .git -type f -print0)
 
 # What `tmutil addexclusion` writes; it takes 11 s a call.
 xattr_name=com.apple.metadata:com_apple_backup_excludeItem

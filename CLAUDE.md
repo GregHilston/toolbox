@@ -62,9 +62,6 @@ the repo root and silently creates junk symlinks. The rest: `dot/README.md`.
 - Shell helpers and thread fetchers: `bin/CLAUDE.md`.
 - `shims/` holds wrappers that must beat the real tool on `PATH`. `shims/godot` kills a
   `--headless` run after 600 s (`GODOT_TIMEOUT=<s>`, `0` disables).
-- Herdr config, keys, hooks and TUI testing: `docs/herdr-config.md`. Never leave Herdr's
-  integrations checked on its first-run screen or run `herdr integration install`: they
-  write through the symlinks into this repo.
 - Hermes runs only on dungeon, from `~/Git/home-lab/hermes/`; this repo holds what dungeon
   mounts: `hermes/CLAUDE.md`.
 - pi: `dot/pi/CLAUDE.md`. Its `reddit_*` and `subagent_*` tools are off until `/enable` or

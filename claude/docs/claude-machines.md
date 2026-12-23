@@ -1,21 +1,18 @@
-# Herdr, phone chats, citadel and the machines
+# T3 threads, citadel and the machines
 
 Read this when you start or attach a session, pick a machine for a build, or Greg asks how to continue a phone chat. The global `CLAUDE.md` points here.
 
-## Herdr pane or subagent
+## T3 thread or subagent
 
-**A Herdr pane is for work Greg will watch or talk to; a subagent is for work behind the scenes.** Start a session in a Herdr pane (the `herdr` skill) when he may want to watch it, type into it or ask it more later: a reviewer we argue with, a pairing partner, a long job he'll check on. Research, searches, one-shot reviews and anything else that only hands back a result run as an Agent-tool subagent or through `pi-ask`, which keep their spend caps and return a clean answer. Each subagent already gets a read-only Herdr tab from the hook, so never open a pane just to make work visible.
+**A T3 thread is for work Greg will watch or talk to; a subagent is for work behind the scenes.** Start a thread (`delegate_task`) when he may want to watch it, type into it or ask it more later: a reviewer we argue with, a pairing partner, a long job he'll check on. Research, searches, one-shot reviews and anything else that only hands back a result run as an Agent-tool subagent or through `pi-ask`, which keep their spend caps and return a clean answer.
 
 ## Where Claude runs
 
-- Greg drives Claude from Herdr, the desktop app or the TUI.
-- Claude runs in a Herdr pane, never straight in zellij: there Herdr can't see it and shows no working or idle state (2026-11-12). zellij sessions (`zj <name>`) no longer start Herdr on their own (2026-11-18). moria lists dungeon's workspaces too (`herdr machine add`).
+Greg drives Claude from T3 Code: the app on every host, and the Android app, which reaches the T3 servers on moria, dungeon and bree over the tailnet (`nixos/CLAUDE.md`, "T3 Code"). A T3 restart stops its running threads, so don't start a long run just before a deploy.
 
 ## Phone chats
 
-To start a session from the phone that other sessions can message, he makes a new space or tab in the Herdr phone app: `.zshrc` starts Claude there with Remote Control, named after the space (`docs/herdr-config.md`).
-
-A chat Greg starts fresh from the Claude app runs on moria in SDK mode (`entrypoint: sdk-cli` in its transcript), gets no title, and `/resume` hides it. One started with `claude` in a terminal on moria, then attached with `/remote-control`, shows up in `/resume` like any other. Point him at that when he asks how to continue a phone chat on the laptop (2026-11-08). SDK mode also drains the 5-hour window faster; see `claude-model-picking.md`.
+He starts a phone chat as a thread in the T3 Android app, on the host that holds the repo.
 
 Don't say a message reached another session until it says so. A headless session holds `SendMessage`, and Greg can't see or reach it; he prefers a session he can open (#674, gridkeep).
 
@@ -32,5 +29,4 @@ On citadel, his Mozilla laptop, agents never write to tickets or PRs. He wants t
 - From bree, `ssh moria` can hang while bree's ssh agent signs (it waits on a prompt on bree's
   screen). Use `ssh -o IdentityAgent=none -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519
   ghilston@100.115.155.85`.
-- A new Herdr tab on bree starts Claude, not a shell (2026-12-12): `/exit` before typing a command.
 - When another machine can't ssh to moria over Tailscale but `tailscale ping` answers, run `tailscale down; tailscale up` on moria (no sudo, no exit node); its extension stopped passing inbound TCP on 2026-11-17. moria's LAN address `192.168.1.31` is the fallback.
