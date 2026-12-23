@@ -6,6 +6,7 @@
     "removeAgentCreditsOnMerge": { "value": true, "locked": true },
     "branchNamingMode": { "value": "semantic", "locked": false },
     "promptSuggestionsEnabled": { "value": false, "locked": false },
-    "storageCleanup.worktreeOnMerge": { "value": true, "locked": false }
+    "storageCleanup.worktreeOnMerge": { "value": true, "locked": false },
+    "storageCleanup.worktreeSettledAfterDays": { "value": 0, "locked": false }
   }
 }
