@@ -396,6 +396,19 @@ in {
     };
   };
 
+  launchd.user.agents.immich-stats = {
+    serviceConfig = {
+      ProgramArguments = [
+        "/bin/bash"
+        "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/immich-stats.sh"
+      ];
+      RunAtLoad = true;
+      StartInterval = 60;
+      StandardOutPath = "/Users/${vars.user.name}/Library/Logs/immich-stats.log";
+      StandardErrorPath = "/Users/${vars.user.name}/Library/Logs/immich-stats.log";
+    };
+  };
+
   # Detect & auto-heal a gluetun tunnel that is broken while Docker insists it is healthy.
   #
   # Incident 2026-08-14: a mains blip took the WAN down; gluetun rode it out by cycling
