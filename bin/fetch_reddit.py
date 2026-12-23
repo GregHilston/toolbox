@@ -20,6 +20,7 @@ import urllib.request
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import TextIO
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 
@@ -65,6 +66,12 @@ class Comment:
 # ============================================================================
 
 
+def _stamp(lock: TextIO) -> None:
+    lock.truncate(0)
+    lock.write(str(time.time()))
+    lock.flush()
+
+
 def _get(url: str) -> dict:
     """One request, GAP_SECONDS after the last by any process on this host."""
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
@@ -75,14 +82,15 @@ def _get(url: str) -> dict:
         wait = float(lock.read() or 0) + GAP_SECONDS - time.time()
         if wait > 0:
             time.sleep(wait)
+        # First too: a killed request counts.
+        _stamp(lock)
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
                 raw = resp.read()
         except HTTPError as e:
             raw = e.read()
         finally:
-            lock.truncate(0)
-            lock.write(str(time.time()))
+            _stamp(lock)
     return json.loads(raw)
 
 

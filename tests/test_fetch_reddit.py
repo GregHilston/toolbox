@@ -125,6 +125,17 @@ class TestArctic(unittest.TestCase):
         self._call(b'{"data": []}')
         self.assertAlmostEqual(self.naps.call_args.args[0], 6, delta=1)
 
+    def test_a_call_killed_midway_still_spaces_the_next(self):
+        during = []
+
+        def killed(*_, **__):
+            during.append(fr.LOCK.read_text())
+            raise ConnectionResetError
+
+        with mock.patch.object(fr.urllib.request, "urlopen", side_effect=killed), self.assertRaises(fr.RedditError):
+            fr._arctic("/posts/search", query="x")
+        self.assertTrue(float(during[0]))
+
     def test_timeout_is_retried_once(self):
         slow = b'{"data": null, "error": "Timeout. Maybe slow down a bit"}'
         self.assertEqual(self._call(slow, b'{"data": [1]}'), [1])

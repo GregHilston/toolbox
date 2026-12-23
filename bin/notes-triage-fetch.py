@@ -124,10 +124,11 @@ def classify(url: str) -> str:
         return "instagram"
     if host == "news.ycombinator.com" and u.path == "/item":
         return "hn"
-    if host == "reddit.com" and "/comments/" in u.path:
+    # Never "article": that fetches reddit.com.
+    if host in ("reddit.com", "redd.it"):
         parts = [p for p in u.path.split("/") if p]
         # r/<sub>/comments/<post>/<slug>/<comment_id>
-        return "reddit-comment" if len(parts) >= 6 else "reddit"
+        return "reddit-comment" if "comments" in parts and len(parts) >= 6 else "reddit"
     return "article"
 
 
