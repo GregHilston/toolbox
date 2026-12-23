@@ -23,7 +23,9 @@ Read this before handing a multi-ticket plan to subagents while Greg is away.
 Keep it in a file every builder reads. A Claude subagent already inherits the global
 `CLAUDE.md`; a pi builder needs those rules spelled out too. Beyond them:
 
-- Fresh worktree off `origin/main`, never the main checkout; absolute paths.
+- Fresh worktree off `origin/main`, never the main checkout; absolute paths. Inside T3 the
+  worktree comes from T3 (`delegate_task` with isolation "worktree"), never a hand-run
+  `git worktree add`: `hooks/no-hand-made-worktrees.py` blocks it, and T3 cleans up only its own.
 - Never deploy, delete, or stop/start shared services; read-only `ssh` to dungeon is fine.
 - PR body: `Closes #n`, an ordered **Deploy** section and a **Test** section for Greg.
 - If the spec is wrong, pick the simplest sound option and say so.
@@ -37,8 +39,10 @@ Keep it in a file every builder reads. A Claude subagent already inherits the gl
   needless complexity, missing tests.
 - Name the exact things to check for this PR in its prompt: a generic review finds less.
 - Report a verdict and ranked findings, each with file:line and a fix.
-- Never `gh pr checkout` or switch a checkout's branch: use `git worktree add --detach`. A
-  reviewer switched toolbox's main checkout on 2026-12-12.
+- Never `gh pr checkout` or switch a checkout's branch. Inside T3 a reviewer reads the PR
+  with `gh pr diff` or `git show`, or runs in a T3 worktree (`delegate_task`, isolation
+  "worktree"); elsewhere `git worktree add --detach`. A reviewer switched toolbox's main
+  checkout on 2026-12-12.
 
 ## Lessons
 
@@ -57,6 +61,9 @@ Keep it in a file every builder reads. A Claude subagent already inherits the gl
 - One long T3 builder thread fails with "Prompt is too long". Send the next ticket with
   `freshContext: true`: on 2026-12-21 one lane's 457 turns re-read 256M cached tokens.
 - T3 can't make worktrees from a bare repo: point the project at an ordinary clone.
+- A helper in another repo is a new thread: `t3_thread_launch` with that `projectId` and
+  workspaceStrategy `worktree`, baseRef `origin/main`, startFromOrigin true. Greg OK'd this
+  without asking (2026-12-22). `delegate_task` can't: T3 rejects another local project.
 - Ask Codex for a code review in plain words. "Attack" or "forge" trips its safety filter.
 - After a second failed review of one design, ask for a simpler rule, not more patches: a
   landing check took about six rounds until it became "land only the approved commit".
