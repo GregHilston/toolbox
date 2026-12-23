@@ -683,10 +683,11 @@ shim (a newer version, defaulting to `~/.t3`). Never
 Settings bree and the Macs share are T3's managed policy, `config/t3code-policy.json`; a change
 needs a deploy, which restarts the T3 server and stops its running threads. citadel gets the
 settings but no server. Every hour T3 removes the worktrees
-in its worktrees folder whose thread has settled or whose PR merged to the default branch, with
-their ignored files (`.env` too). A thread settles when its PR merges into any branch, or after 7
-idle days even if nothing merged; pinning stops only that. Uncommitted changes and new files keep
-a worktree, branches always stay, and the next message rebuilds it. Never stow
+in its worktrees folder whose thread has settled or whose PR reached the default branch, with
+their ignored files (`.env` too). A thread settles when its PR merges into any branch or closes
+unmerged, or after 7 idle days; pinning it stops all three. Uncommitted changes, new files and
+running T3 work keep a worktree, but T3 can't see a build started elsewhere. Branches always stay,
+and the next message rebuilds the folder. Never stow
 `settings.json`: T3 writes project ids into it. Removing the policy from a Mac also means
 deleting `/Library/Application Support/T3Code/policy.json` by hand.
 
