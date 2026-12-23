@@ -89,7 +89,20 @@
           },
           {
             "type": "command",
+            "command": "~/.claude/hooks/no-hand-made-worktrees.py"
+          },
+          {
+            "type": "command",
             "command": "rtk hook claude"
+          }
+        ]
+      },
+      {
+        "matcher": "EnterWorktree|Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/no-hand-made-worktrees.py"
           }
         ]
       }
