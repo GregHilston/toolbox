@@ -680,6 +680,11 @@ that `t3` is the server's own nix build, ahead on `PATH` of the app's `~/.local/
 shim (a newer version, defaulting to `~/.t3`). Never
 `tailscale serve` it on 443: on dungeon that takes every `*.grehg2.xyz` route from Caddy.
 
+Settings every T3 server shares are T3's managed policy, `config/t3code-policy.json`; a change
+needs a deploy, which restarts the T3 server and stops its running threads. Never stow
+`settings.json`: T3 writes project ids into it. Removing the policy from a Mac also means
+deleting `/Library/Application Support/T3Code/policy.json` by hand.
+
 ## Common Mistakes to Avoid
 
 1. **Module imports**: Always use relative paths in module imports (e.g., `../../modules/home` not absolute paths)

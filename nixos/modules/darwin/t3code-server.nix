@@ -9,6 +9,8 @@
   home = "/Users/${vars.user.name}";
   t3 = lib.getExe' (pkgs.t3code.override {enableCodex = false;}) "t3";
 in {
+  imports = [./t3code-policy.nix];
+
   # CLI only: the cask owns the app.
   environment.systemPackages = [
     (pkgs.runCommand "t3" {} "mkdir -p $out/bin && ln -s ${t3} $out/bin/t3")
