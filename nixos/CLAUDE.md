@@ -680,7 +680,7 @@ that `t3` is the server's own nix build, ahead on `PATH` of the app's `~/.local/
 shim (a newer version, defaulting to `~/.t3`).
 Never `tailscale serve` it on 443: on dungeon that takes every `*.grehg2.xyz` route from Caddy.
 
-Greg opens agent sessions only in T3. `hc` stays on bree and dungeon for the auto-factory and
+Greg opens agent sessions only in T3. `hc` stays on bree, moria and dungeon for the auto-factory and
 dradis: it is hand-installed, so nothing here installs or removes it.
 
 Settings bree and the Macs share are T3's managed policy, `config/t3code-policy.json`; a change

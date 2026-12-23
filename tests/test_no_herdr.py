@@ -48,6 +48,9 @@ class NoHerdr(unittest.TestCase):
         self.assertEqual(tracked("claude/skills/*herdr*"), [])
         self.assertEqual(mentions(tracked("claude/skills/*/SKILL.md")), [])
 
+    def test_no_shell_startup_mentions_it(self) -> None:
+        self.assertEqual(mentions(tracked("dot/zsh/*", "nixos/modules/programs/tui/zsh/*")), [])
+
     def test_no_instruction_points_to_it(self) -> None:
         docs = tracked("CLAUDE.md", "*/CLAUDE.md", "claude/docs/*.md")
         self.assertEqual(mentions(docs), [])
