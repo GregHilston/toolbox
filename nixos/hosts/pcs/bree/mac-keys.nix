@@ -28,7 +28,7 @@ in {
       };
     # Shift carries through; Hyprland needs these.
     "meta+shift".q = "M-S-q";
-    # Herdr's pane keys, as on the Macs.
+    # Alt pane keys, as on the Macs.
     "meta+alt" = passThrough "M-A-";
     "meta+alt+shift" = passThrough "M-A-S-";
     "control+meta" = {

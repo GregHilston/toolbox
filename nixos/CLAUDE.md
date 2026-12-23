@@ -608,8 +608,8 @@ engine's `.venv` exists: build it on bree (`uv sync`), never copy moria's.
 - **Dolt listens on 127.0.0.1**, as on moria; the engine's `start-dolt` adds
   `tailscale serve --tcp 3307` (Greg is bree's tailscale operator) so workers reach it.
   3128 (egress proxy) binds bree's tailnet address and needs the `tailscale0` opening.
-- **Pushover** needs `just secrets` on bree; supervise needs Herdr running, which bree's
-  autologin provides.
+- **Pushover** needs `just secrets` on bree; supervise needs the hand-installed `hc`
+  server running, which bree's autologin provides.
 - **The timer is always on**: `factory supervise --once` does nothing off the hub, so
   bree and moria both supervise and `just hub-move` (auto-factory `docs/hosts.md`) swaps
   the hub with no deploy. `just down` stops the timer until `just up` or the next boot.
@@ -677,8 +677,11 @@ bree also run a server for the Android app on `http://<tailnet IP>:3773`, tailne
 `~/.t3-server`, not `~/.t3`, because the desktop app stops a server in its own home. Pair a
 phone on the host with `t3 pair --base-dir ~/.t3-server` (a 5-minute QR code). On the Macs
 that `t3` is the server's own nix build, ahead on `PATH` of the app's `~/.local/bin/t3`
-shim (a newer version, defaulting to `~/.t3`). Never
-`tailscale serve` it on 443: on dungeon that takes every `*.grehg2.xyz` route from Caddy.
+shim (a newer version, defaulting to `~/.t3`).
+Never `tailscale serve` it on 443: on dungeon that takes every `*.grehg2.xyz` route from Caddy.
+
+Greg opens agent sessions only in T3. `hc` stays on bree, moria and dungeon for the auto-factory and
+dradis: it is hand-installed, so nothing here installs or removes it.
 
 Settings bree and the Macs share are T3's managed policy, `config/t3code-policy.json`; a change
 needs a deploy, which restarts the T3 server and stops its running threads. citadel gets the
@@ -997,7 +1000,6 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
 - **A kernel oops in a file open SIGKILLs the process** (exit 137, no message) and can leave a
   stale empty `.git/index.lock`. Check `journalctl -k` before debugging git. Such a kernel can
   also hang shutdown: expect a hard reset.
-- **`op` with the 1Password app integration hangs inside Herdr.** It works in plain Ghostty. Cause unconfirmed (not reproducible without the app running); `OP_SERVICE_ACCOUNT_TOKEN` skips the app and works anywhere.
 - **When told a deploy is done, check the host's newest generation time first.** The wrong host
   has been deployed before.
 
