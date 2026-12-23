@@ -7,8 +7,8 @@ idle() {
   # A tree find can't read stays.
   recent=$(find "$1" -mmin -180 -print -quit) || return 1
   [ -z "$recent" ] || return 1
-  # Other users' processes make readlink fail.
-  cwds=$(readlink /proc/[0-9]*/cwd | sed 's|$|/|') || true
+  # Not readlink: uutils stops at foreign processes.
+  cwds=$(find /proc/[0-9]*/cwd -maxdepth 0 -printf '%l/\n' 2>/dev/null) || true
   [[ $'\n'$cwds != *$'\n'"$1"/* ]]
 }
 

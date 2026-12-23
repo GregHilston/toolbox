@@ -9,7 +9,7 @@
   scratch-sweep = pkgs.writeShellApplication {
     name = "scratch-sweep";
     # wt-done's env shebang needs bash.
-    runtimeInputs = with pkgs; [bash coreutils findutils gnused];
+    runtimeInputs = with pkgs; [bash findutils];
     text = builtins.readFile ./scratch-sweep.sh;
   };
 in {
