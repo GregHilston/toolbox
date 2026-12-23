@@ -19,7 +19,7 @@ alerted=$(cat "$state")
 if [ "$used" -ge 85 ]; then
   [ "$alerted" = 1 ] && exit 0
   next=1
-  message="$HOST: / is $used% full. /tmp/agent, agent worktrees (just worktree-sweep), ~/.local/share/Steam, nh clean all --keep 3"
+  message="$HOST: / is $used% full. /tmp/agent (sudo systemctl start scratch-sweep), agent worktrees, ~/.local/share/Steam, nh clean all --keep 3"
 else
   [ "$alerted" = 1 ] || exit 0
   next=0

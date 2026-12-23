@@ -1,10 +1,18 @@
-# Weekly housekeeping and switch diffs, shared by every NixOS host.
+# Housekeeping and switch diffs, shared by every NixOS host.
 {
   config,
   lib,
   pkgs,
+  vars,
   ...
-}: {
+}: let
+  scratch-sweep = pkgs.writeShellApplication {
+    name = "scratch-sweep";
+    # wt-done's env shebang needs bash.
+    runtimeInputs = with pkgs; [bash findutils];
+    text = builtins.readFile ./scratch-sweep.sh;
+  };
+in {
   # Plain prune is not enough: stopped builds keep every old image.
   virtualisation.docker.autoPrune = lib.mkIf config.virtualisation.docker.enable {
     enable = true;
@@ -13,7 +21,25 @@
   };
 
   # Agent scratch ages out; the rest of /tmp is live.
-  systemd.tmpfiles.rules = ["d /tmp/agent 1777 root root 7d"];
+  systemd.tmpfiles.rules = ["d /tmp/agent 1777 root root 2d"];
+
+  # Merged worktrees shouldn't wait for aging.
+  systemd.services.scratch-sweep = {
+    description = "Remove idle, merged worktrees under /tmp/agent";
+    # From the flake: agents can't edit it.
+    environment.WT_DONE = "${../../../bin/wt-done.sh}";
+    serviceConfig = {
+      Type = "oneshot";
+      # wt-done needs the user's gh login.
+      User = vars.user.name;
+      TimeoutStartSec = "30min";
+      ExecStart = "${scratch-sweep}/bin/scratch-sweep";
+    };
+  };
+  systemd.timers.scratch-sweep = {
+    wantedBy = ["timers.target"];
+    timerConfig.OnCalendar = "hourly";
+  };
 
   # A build must not die on a full disk; bree sets larger.
   nix.settings = {
