@@ -15,6 +15,7 @@
     # FluidVoice: Caps Lock dictates; Shift/Option pick Command/Write Mode.
     ../../../modules/darwin/fluidvoice.nix
     ../../../modules/darwin/hermes-desktop.nix
+    ../../../modules/darwin/t3code-policy.nix
   ];
 
   networking.hostName = "citadel";
