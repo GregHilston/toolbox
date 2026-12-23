@@ -103,16 +103,13 @@ Subdirectories group related scripts and are added to `$PATH` automatically via 
 
 ## Thread fetchers
 
-`reddit-search.py "<query>"` finds threads; `fetch-thread.py <url>` prints a Reddit or
+`reddit-search.py "<query>" -r <subreddit>` finds threads; `fetch-thread.py <url>` prints a Reddit or
 Hacker News thread as markdown (`--format json` for JSON); `-h` has the full reference.
 The `reddit` skill is the agent-facing entry.
 
-- **Reddit needs no login.** Both go through `fetch_reddit.py`, which reads Reddit's
-  `/svc/shreddit/` HTML partials; its docstring says why.
-- A thread's post text comes from RSS, which is tightly rate-limited, so a busy run can
-  return comments with the post text missing, and says so.
-- `tests/test_fetch_reddit_live.py` (opt-in, `REDDIT_LIVE=1`) is the check that Reddit
-  changed something.
+- **Never fetch reddit.com from our network.** Reddit blocks every host we own, so both go
+  through `fetch_reddit.py`, which reads the Arctic Shift archive. When it is down, wait.
+- `tests/test_fetch_reddit_live.py` (opt-in, `REDDIT_LIVE=1`) checks the archive still answers.
 - `reddit-cookie-sync.sh` now serves only pi's `reddit_*` tools.
 
 ## Diff viewers

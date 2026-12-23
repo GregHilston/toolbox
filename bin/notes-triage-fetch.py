@@ -117,17 +117,18 @@ def clean_url(url: str) -> str:
 
 def classify(url: str) -> str:
     u = urlparse(url)
-    host = u.netloc.lower().removeprefix("www.").removeprefix("old.").removeprefix("m.")
+    host = (u.hostname or "").rstrip(".").removeprefix("www.").removeprefix("old.").removeprefix("m.")
     if host in ("youtube.com", "youtu.be") and (u.path.startswith("/watch") or host == "youtu.be"):
         return "youtube"
     if host == "instagram.com" and u.path.startswith(("/reel/", "/reels/", "/p/")):
         return "instagram"
     if host == "news.ycombinator.com" and u.path == "/item":
         return "hn"
-    if host == "reddit.com" and "/comments/" in u.path:
+    # Never "article": that fetches reddit.com.
+    if re.search(r"(^|\.)(reddit\.com|redd\.it)$", host):
         parts = [p for p in u.path.split("/") if p]
         # r/<sub>/comments/<post>/<slug>/<comment_id>
-        return "reddit-comment" if len(parts) >= 6 else "reddit"
+        return "reddit-comment" if "comments" in parts and len(parts) >= 6 else "reddit"
     return "article"
 
 
@@ -194,7 +195,7 @@ def fetch_reddit_comment(it: Item) -> None:
     parts = [p for p in urlparse(it.url).path.split("/") if p]
     # r/<sub>/comments/<post>/<slug or "comment">/<comment>
     sub, post_id, cid = parts[1], parts[3], parts[5]
-    post, comments = fetch_reddit_thread(post_id, sub, comment_id=cid)
+    post, comments = fetch_reddit_thread(post_id, sub, limit=None)
     it.title = post.title or it.title
     it.meta = {"subreddit": sub, "post_url": post.url}
     it.body = format_thread(post, comment_context(comments, cid), mark=cid)

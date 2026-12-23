@@ -27,15 +27,13 @@ Local tickets, not in the repo:
 - **MicroVM agent sandbox on bree**: `bree-agent-microvm`.
 - **nixos-anywhere at the next install**: `nixos-anywhere-installs`.
 
-## Reddit fallback to Arctic Shift (#225)
+## Reddit through Arctic Shift (#225)
 
-**What.** `search()` and `fetch_thread()` in `bin/fetch_reddit.py` fall back to the
-Arctic Shift archive when Reddit answers 403 or 429. The Post and Comment shapes and CLI
-flags stay the same; the top and comments sorts happen client side.
+**What.** `search()` and `fetch_thread()` in `bin/fetch_reddit.py` read the Arctic Shift
+archive and never contact reddit.com.
 
-**Why.** Reddit returns 403 to dungeon and moria, so `reddit-search.py` and
-`fetch-thread.py` failed outright. Arctic Shift needs no key but lags Reddit, and its
-scores can be stale.
+**Why.** Reddit returns 403 to every host we own. Arctic Shift needs no key but lags
+Reddit, and its scores can be stale.
 
 **How.** `bin/fetch_reddit.py`, `tests/test_fetch_reddit.py` (offline, mocked). Usage is
 in `claude/skills/reddit/SKILL.md`.

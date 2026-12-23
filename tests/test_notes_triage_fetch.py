@@ -25,5 +25,15 @@ class TestCleanUrl(unittest.TestCase):
             self.assertEqual(fetch.clean_url(given), want)
 
 
+
+class TestClassify(unittest.TestCase):
+    def test_no_reddit_address_is_an_article(self):
+        for host in ("www.reddit.com", "www.reddit.com:443", "new.reddit.com", "Reddit.com.", "redd.it"):
+            self.assertEqual(fetch.classify(f"https://{host}/r/python/s/Abc123"), "reddit", host)
+        self.assertEqual(fetch.classify("https://notreddit.com/r/python/s/Abc123"), "article")
+
+    def test_a_saved_comment(self):
+        self.assertEqual(fetch.classify("https://old.reddit.com/r/x/comments/1/y/2/"), "reddit-comment")
+
 if __name__ == "__main__":
     unittest.main()
