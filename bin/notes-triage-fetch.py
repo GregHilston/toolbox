@@ -117,7 +117,7 @@ def clean_url(url: str) -> str:
 
 def classify(url: str) -> str:
     u = urlparse(url)
-    host = u.netloc.lower().removeprefix("www.").removeprefix("old.").removeprefix("m.")
+    host = (u.hostname or "").rstrip(".").removeprefix("www.").removeprefix("old.").removeprefix("m.")
     if host in ("youtube.com", "youtu.be") and (u.path.startswith("/watch") or host == "youtu.be"):
         return "youtube"
     if host == "instagram.com" and u.path.startswith(("/reel/", "/reels/", "/p/")):
@@ -125,7 +125,7 @@ def classify(url: str) -> str:
     if host == "news.ycombinator.com" and u.path == "/item":
         return "hn"
     # Never "article": that fetches reddit.com.
-    if host in ("reddit.com", "redd.it"):
+    if re.search(r"(^|\.)(reddit\.com|redd\.it)$", host):
         parts = [p for p in u.path.split("/") if p]
         # r/<sub>/comments/<post>/<slug>/<comment_id>
         return "reddit-comment" if "comments" in parts and len(parts) >= 6 else "reddit"
