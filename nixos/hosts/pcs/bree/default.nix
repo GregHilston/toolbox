@@ -13,6 +13,7 @@
     ./t3code-server.nix
     ./disko.nix
     ./factory-hub.nix
+    ./factory-services.nix
     ./hardware-configuration.nix
     ./harder-drive.nix
     ./hyprland.nix

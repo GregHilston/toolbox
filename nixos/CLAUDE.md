@@ -669,6 +669,22 @@ the VAE, no base model. About 16 GB of models plus 7 GB of venv on `/`.
 - `~/.codex/AGENTS.md` is a symlink to `claude/CLAUDE.md`, and repos' `CLAUDE.md` load as a
   fallback.
 - The Macs take it from numtide's cache, so it's never a Rust build.
+### The factory's services
+
+`hosts/pcs/bree/factory-services.nix` installs Dolt, the three loops and the factory's own T3 server as user
+units, switched off. The unit text is auto-factory's: nix links to `~/.auto-factory/engine/systemd`, so change a
+unit there, not here. What they do and how to switch them on: auto-factory `docs/services.md`.
+
+- **Before the first deploy with these,** auto-factory's release that has `systemd/` must be live on bree. Links to
+  missing files do no harm; the units just don't exist yet.
+- **After it,** run `just services-remove` in `~/.auto-factory/engine` if they were installed by hand, else the
+  copies in `~/.config` win over nix's.
+- **Before taking these units out of nix,** and before the deploy that does it, switch them off on bree:
+  `systemctl --user disable --now auto-factory.target auto-factory-t3.service`. Else the services run on with no
+  unit, and links in `~/.config` still start them at boot.
+- **T3 is pinned** in `t3-factory-package.nix` and named `t3-factory`. Greg's own server and `t3` stay on nixpkgs'
+  version, and `/upkeep` must not bump the pin: the factory uses an API that T3 may change.
+
 ## T3 Code
 
 Every host gets the app (nix on NixOS, the `t3-code` cask on macOS). moria, dungeon and
