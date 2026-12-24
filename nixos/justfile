@@ -442,9 +442,8 @@ moria-worker name="moria-worker" ref="main":
       --option extra-substituters https://cache.numtide.com \
       --option extra-trusted-public-keys niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
   }
-  if "$limactl" list -q | grep -qx {{name}}; then
-    rebuild switch
-  else
+  created=false
+  if ! "$limactl" list -q | grep -qx {{name}}; then
     # A half-made VM can't be updated: start over.
     trap '"$limactl" delete --force {{name}}' EXIT
     "$limactl" start --tty=false --name={{name}} hosts/vms/moria-worker/lima.yaml
@@ -457,14 +456,17 @@ moria-worker name="moria-worker" ref="main":
     guest rm /bin/bash
     "$limactl" stop {{name}}
     trap - EXIT
-    if [ {{name}} = moria-worker ]; then
-      launchctl kickstart "gui/$(id -u)/org.nixos.moria-worker"
-    else
-      "$limactl" start --tty=false {{name}}
-    fi
-    for i in {1..60}; do guest true 2>/dev/null && break; sleep 2; done
-    guest true || { echo "The VM did not boot: see ~/.lima/{{name}}/serialv.log" >&2; exit 1; }
+    created=true
   fi
+  # Both do nothing to a running VM.
+  if [ {{name}} = moria-worker ]; then
+    launchctl kickstart "gui/$(id -u)/org.nixos.moria-worker"
+  else
+    "$limactl" start --tty=false {{name}}
+  fi
+  for i in {1..60}; do guest true 2>/dev/null && break; sleep 2; done
+  guest true || { echo "The VM did not boot: see ~/.lima/{{name}}/serialv.log" >&2; exit 1; }
+  $created || rebuild switch
   # One line: `sudo -i` drops newlines.
   guest -iu ghilston sh -c '[ -d ~/Git/toolbox ] || git clone https://github.com/GregHilston/toolbox ~/Git/toolbox; git -C ~/Git/toolbox pull --ff-only'
   guest systemctl restart home-manager-ghilston

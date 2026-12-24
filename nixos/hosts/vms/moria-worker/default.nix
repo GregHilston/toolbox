@@ -34,6 +34,8 @@ in {
   services.openssh = {
     enable = true;
     openFirewall = false;
+    # A run must not add keys to its own login.
+    authorizedKeysInHomedir = false;
     settings = {
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;

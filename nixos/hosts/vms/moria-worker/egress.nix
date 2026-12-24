@@ -26,8 +26,8 @@ in {
           chain output {
             type filter hook output priority filter; policy accept;
             oifname "lo" accept
-            ct direction reply accept
             meta nfproto ipv6 reject with icmpx admin-prohibited
+            ct direction reply accept
             ip daddr ${gateway} udp dport { 53, 67 } accept
             ip daddr ${gateway} tcp dport 53 accept
             # ssh, egress proxy, Dolt.
