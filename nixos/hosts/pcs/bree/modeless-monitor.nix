@@ -22,13 +22,15 @@
     path = [pkgs.util-linux];
     serviceConfig.Restart = "on-failure";
     script = ''
+      declare -A dark
       while sleep 30; do
-        for c in /sys/class/drm/card*-*/; do
-          [ "$(cat "$c/status")" = connected ] && [ -z "$(cat "$c/modes")" ] || continue
-          echo detect > "$c/status"
-          [ -n "$(cat "$c/modes")" ] || continue
-          echo "''${c%/} has modes again"
+        for c in /sys/class/drm/card*-*; do
+          [ "$(cat "$c/status")" = connected ] || { unset "dark[$c]"; continue; }
+          [ -n "$(cat "$c/modes")" ] || { dark[$c]=1; echo detect > "$c/status"; }
+          [ -n "''${dark[$c]:-}" ] && [ -n "$(cat "$c/modes")" ] || continue
+          echo "$c has modes again"
           echo "change $(uuidgen) HOTPLUG=1" > "$c/device/uevent"
+          unset "dark[$c]"
         done
       done
     '';
