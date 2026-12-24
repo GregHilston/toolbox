@@ -293,7 +293,8 @@
   home-manager = {
     sharedModules = [inputs.plasma-manager.homeModules.plasma-manager];
     users.${vars.user.name} = {
-      imports = [./home.nix ./factory-worker.nix];
+      imports = [./home.nix ../../../modules/home/factory-worker.nix];
+      custom.programs.pi.machine = "bree";
     };
   };
 }

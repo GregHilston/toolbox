@@ -132,6 +132,12 @@ in {
       system = "aarch64-linux";
       modulePath = ../hosts/vms/mines;
     };
+
+    # The factory's Lima VM on moria.
+    moria-worker = mkNixos {
+      system = "aarch64-linux";
+      modulePath = ../hosts/vms/moria-worker;
+    };
   };
 
   flake.darwinConfigurations = {

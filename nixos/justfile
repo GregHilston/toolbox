@@ -427,6 +427,50 @@ pi-web-setup:
   pi-web doctor
   pi-web status
 
+# Run on moria, after `just deploy` there. An update restarts services under
+# live runs: first `factory host off moria-worker "update"`.
+# Create the factory's worker VM, or update it to GitHub's main.
+moria-worker name="moria-worker" ref="main":
+  #!/usr/bin/env bash
+  set -euo pipefail
+  # Homebrew's older limactl refuses this VM.
+  limactl=${LIMACTL:-/run/current-system/sw/bin/limactl}
+  guest() { "$limactl" shell --start=false --workdir / {{name}} sudo "$@"; }
+  rebuild() {
+    # Never the VM's own checkout: its user could edit root's config.
+    guest nixos-rebuild "$1" --refresh --flake "github:GregHilston/toolbox?dir=nixos&ref={{ref}}#moria-worker" \
+      --option extra-substituters https://cache.numtide.com \
+      --option extra-trusted-public-keys niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
+  }
+  created=false
+  if ! "$limactl" list -q | grep -qx {{name}}; then
+    # A half-made VM can't be updated: start over.
+    trap '"$limactl" delete --force {{name}}' EXIT
+    "$limactl" start --tty=false --name={{name}} hosts/vms/moria-worker/lima.yaml
+    # This flake keeps kernels off the small ESP.
+    guest umount /boot
+    guest mkdir -p /boot/efi
+    guest mount /dev/disk/by-label/ESP /boot/efi
+    rebuild boot
+    # Left in place, it fails every later switch.
+    guest rm /bin/bash
+    "$limactl" stop {{name}}
+    trap - EXIT
+    created=true
+  fi
+  # Both do nothing to a running VM.
+  if [ {{name}} = moria-worker ]; then
+    launchctl kickstart "gui/$(id -u)/org.nixos.moria-worker"
+  else
+    "$limactl" start --tty=false {{name}}
+  fi
+  for i in {1..60}; do guest true 2>/dev/null && break; sleep 2; done
+  guest true || { echo "The VM did not boot: see ~/.lima/{{name}}/serialv.log" >&2; exit 1; }
+  $created || rebuild switch
+  # One line: `sudo -i` drops newlines.
+  guest -iu ghilston sh -c '[ -d ~/Git/toolbox ] || git clone https://github.com/GregHilston/toolbox ~/Git/toolbox; git -C ~/Git/toolbox pull --ff-only'
+  guest systemctl restart home-manager-ghilston
+
 # Install or upgrade ComfyUI for the agent in modules/darwin/comfyui.nix, or on bree for its unit.
 # Not activation, for the same reason as pi-web-setup: it needs the network.
 # Re-running is the upgrade path; bump the pins in bin/comfyui-setup.sh first.
