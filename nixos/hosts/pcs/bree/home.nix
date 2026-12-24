@@ -52,7 +52,11 @@ in {
       ConditionPathExists = "%h/Git/toolbox/nixos/secrets/wayvnc.conf";
     };
     Service = {
-      ExecStart = "${lib.getExe pkgs.wayvnc} -C %h/Git/toolbox/nixos/secrets/wayvnc.conf -o DP-1";
+      # wayvnc exits when its -o monitor is missing.
+      ExecStart = pkgs.writeShellScript "wayvnc-start" ''
+        ${pkgs.gnugrep}/bin/grep -qs . /sys/class/drm/card*-DP-1/modes && set -- -o DP-1
+        exec ${lib.getExe pkgs.wayvnc} -C ~/Git/toolbox/nixos/secrets/wayvnc.conf "$@"
+      '';
       Restart = "on-failure";
       RestartSec = 10;
     };

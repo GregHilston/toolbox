@@ -934,6 +934,10 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
   `plasma-workspace.target` units are stopped and SDDM started again (2026-12-05).
 - **Hyprland 0.57 reads only `hyprland.lua`.** `hosts/pcs/bree/hyprland-home.nix` sets
   home-manager `configType = "lua"`; a hyprlang `hyprland.conf` is ignored without any error.
+- **A monitor can be connected yet list no modes, and Hyprland then aborts in a loop**
+  (bree's DP-3, 2026-12-24; hyprwm/Hyprland#16370). `hosts/pcs/bree/modeless-monitor.nix` patches
+  Aquamarine to skip it and re-probes it every 30 s. Check: `head /sys/class/drm/card*-*/modes` and
+  `journalctl -u modeless-monitor`.
 - **bree's Hyprland desktop is the Noctalia shell** (bar, dock, launcher, notifications, control
   center, lock, idle, screenshots), set in `hosts/pcs/bree/hyprland-home.nix` with Noctalia's
   documented Lua glue. Its settings app saves over the nix base in

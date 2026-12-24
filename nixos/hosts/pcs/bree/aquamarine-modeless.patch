@@ -1,0 +1,17 @@
+diff --git a/src/backend/drm/DRM.cpp b/src/backend/drm/DRM.cpp
+index 688ed97..2866f8b 100644
+--- a/src/backend/drm/DRM.cpp
++++ b/src/backend/drm/DRM.cpp
+@@ -2008,6 +2008,12 @@ void Aquamarine::SDRMConnector::connect(drmModeConnector* connector) {
+         return;
+     }
+ 
++    // compositors can't size an output without modes; a later hotplug retries
++    if (connector->count_modes == 0) {
++        backend->backend->log(AQ_LOG_ERROR, std::format("drm: Not connecting connector {} because it has no modes", szName));
++        return;
++    }
++
+     // max_bpc-less retry is per-sink and must not persist across hotplugs.
+     maxBpcFailed = false;
+ 
