@@ -79,6 +79,9 @@
       nix-tree
       lazydocker
       duf
+      # auto-factory's; bree shares this lock.
+      beads
+      dolt
     ];
 
     custom.programs.pi.machine = "moria";

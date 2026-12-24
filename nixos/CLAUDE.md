@@ -592,8 +592,11 @@ the shell route; it calls its native `image_generate` tool on a ComfyUI backend 
 ## Factory Dolt on bree
 
 bree hosts the auto-factory's Dolt ticket database on port 3307, open on `tailscale0` only.
-Its `dolt` (nixpkgs 2.7.x) and `bd` (`beads` 1.3.4, same as moria's Homebrew `bd`) come from
-nixpkgs. v2.7.7 has no storage-format change from 2.7.6, so moria's data downgrades safely.
+Its `dolt` and `bd` (`beads`) are nixpkgs', as on moria, so the two match when both hosts run the
+same main. On moria `/opt/homebrew/bin` sorts first on `PATH`, so a Homebrew copy hides nix's:
+after `just deploy` there, run `brew uninstall beads dolt`, which a deploy never does. Before moria
+is ever the hub again, auto-factory's `tools/com.auto-factory.supervise.plist` needs
+`/etc/profiles/per-user/ghilston/bin` on its `PATH`; it looks only in Homebrew.
 Nothing here starts the server: the factory's `just up` does.
 
 ## Factory hub on bree
