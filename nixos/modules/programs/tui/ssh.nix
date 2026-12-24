@@ -89,6 +89,8 @@ in {
           User = hosts.moria-worker.user;
           ServerAliveInterval = 30;
           IdentitiesOnly = true;
+          # The hub connects unattended; 1Password would prompt.
+          IdentityAgent = "none";
         };
         "rohan" = {
           HostName = hosts.rohan.lan;

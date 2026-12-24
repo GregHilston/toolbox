@@ -435,7 +435,7 @@ moria-worker name="moria-worker" ref="main":
   set -euo pipefail
   # Homebrew's older limactl refuses this VM.
   limactl=${LIMACTL:-/run/current-system/sw/bin/limactl}
-  guest() { "$limactl" shell --workdir / {{name}} sudo "$@"; }
+  guest() { "$limactl" shell --start=false --workdir / {{name}} sudo "$@"; }
   rebuild() {
     # Never the VM's own checkout: its user could edit root's config.
     guest nixos-rebuild "$1" --refresh --flake "github:GregHilston/toolbox?dir=nixos&ref={{ref}}#moria-worker" \
@@ -445,6 +445,8 @@ moria-worker name="moria-worker" ref="main":
   if "$limactl" list -q | grep -qx {{name}}; then
     rebuild switch
   else
+    # A half-made VM can't be updated: start over.
+    trap '"$limactl" delete --force {{name}}' EXIT
     "$limactl" start --tty=false --name={{name}} hosts/vms/moria-worker/lima.yaml
     # This flake keeps kernels off the small ESP.
     guest umount /boot
@@ -454,10 +456,15 @@ moria-worker name="moria-worker" ref="main":
     # Left in place, it fails every later switch.
     guest rm /bin/bash
     "$limactl" stop {{name}}
-    launchctl kickstart "gui/$(id -u)/org.nixos.{{name}}" 2>/dev/null || "$limactl" start --tty=false {{name}}
-    until guest true 2>/dev/null; do sleep 2; done
+    trap - EXIT
+    if [ {{name}} = moria-worker ]; then
+      launchctl kickstart "gui/$(id -u)/org.nixos.moria-worker"
+    else
+      "$limactl" start --tty=false {{name}}
+    fi
+    for i in {1..60}; do guest true 2>/dev/null && break; sleep 2; done
+    guest true || { echo "The VM did not boot: see ~/.lima/{{name}}/serialv.log" >&2; exit 1; }
   fi
-  # pi's extensions are stowed from it.
   # One line: `sudo -i` drops newlines.
   guest -iu ghilston sh -c '[ -d ~/Git/toolbox ] || git clone https://github.com/GregHilston/toolbox ~/Git/toolbox; git -C ~/Git/toolbox pull --ff-only'
   guest systemctl restart home-manager-ghilston
