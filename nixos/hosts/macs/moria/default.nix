@@ -30,6 +30,7 @@
     ../../../modules/darwin/t3code-server.nix
     # Strata — the heavy local model, Qwen3.8-Flash-Next, on :8080.
     ../../../modules/darwin/strata.nix
+    ../../../modules/darwin/moria-worker.nix
   ];
 
   networking.hostName = "moria";

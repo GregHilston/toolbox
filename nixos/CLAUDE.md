@@ -617,6 +617,23 @@ engine's `.venv` exists: build it on bree (`uv sync`), never copy moria's.
   bree and moria both supervise and `just hub-move` (auto-factory `docs/hosts.md`) swaps
   the hub with no deploy. `just down` stops the timer until `just up` or the next boot.
 
+## Factory worker VM on moria
+
+`hosts/vms/moria-worker/` is a NixOS guest in Lima that takes factory runs, so macOS never runs
+factory code. `modules/darwin/moria-worker.nix` starts it at login; `just moria-worker` creates
+it, and later updates it to GitHub's main. Log: `~/Library/Logs/moria-worker.log`.
+
+- **`egress.nix` is the boundary.** Without it the guest reaches moria's loopback and T3 server.
+  Only root changes it, so the guest's `ghilston` gets no wheel, docker, nix `trusted-users` or
+  tailscale operator, and root never builds from a path `ghilston` can write.
+- **Admin access** is `limactl shell moria-worker`, from moria, as `lima`, who has sudo. bree alone
+  may ssh in as `ghilston`.
+- **Update it whenever bree is deployed**, so `bd` and `dolt` match. Nothing updates it by itself.
+- **A deploy of moria that changes Lima or the agent restarts the VM** and ends its runs:
+  `factory host off moria-worker "deploy"` first.
+- Homebrew's `limactl` on moria is older and refuses this VM; use `/run/current-system/sw/bin/limactl`
+  until `brew uninstall lima`.
+
 ## ComfyUI on bree
 
 `hosts/pcs/bree/comfyui.nix` runs `comfyui.service` on bree's tailnet address, port 8188

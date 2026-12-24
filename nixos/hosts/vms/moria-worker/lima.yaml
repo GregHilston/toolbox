@@ -1,0 +1,22 @@
+# The factory's worker VM on moria. Create or update it: `just moria-worker`.
+minimumLimaVersion: 2.3.0
+vmType: vz
+arch: aarch64
+# Boots once; `just moria-worker` then installs this flake's system.
+images:
+  - location: https://github.com/nixos-lima/nixos-lima/releases/download/v0.2.2/nixos-lima-v0.2.2-aarch64.qcow2
+    arch: aarch64
+    digest: sha256:dc40482a45929e4cf86ad57425e1c6ac1b376fd81111cc93ba3c9b34e7f900b6
+cpus: 10
+memory: 24GiB
+disk: 200GiB
+plain: true
+mounts: []
+# Lima's sudo user, never the factory's ghilston.
+user:
+  name: lima
+  uid: 1001
+  home: /home/lima
+# Second lock behind the guest's firewall.
+networkOpts:
+  hostLoopback: false

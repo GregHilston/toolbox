@@ -84,6 +84,12 @@ in {
           IdentitiesOnly = true;
           ForwardAgent = true;
         };
+        "moria-worker" = {
+          HostName = "moria-worker.${tailnet}";
+          User = hosts.moria-worker.user;
+          ServerAliveInterval = 30;
+          IdentitiesOnly = true;
+        };
         "rohan" = {
           HostName = hosts.rohan.lan;
           User = hosts.rohan.user;

@@ -124,6 +124,10 @@ in {
         tailscale = "100.110.73.48";
         user = "ghilston";
       };
+      # Lima VM on moria; only bree may ssh in.
+      moria-worker = {
+        user = "ghilston";
+      };
       fob = {
         tailscale = "100.98.200.16";
         user = "pi";
