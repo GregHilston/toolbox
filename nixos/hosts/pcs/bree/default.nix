@@ -17,6 +17,7 @@
     ./hardware-configuration.nix
     ./harder-drive.nix
     ./hyprland.nix
+    ./modeless-monitor.nix
     ./llm.nix
     ./login-theme.nix
     ./mac-keys.nix

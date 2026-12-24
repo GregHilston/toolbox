@@ -1,0 +1,28 @@
+diff --git a/src/backend/drm/DRM.cpp b/src/backend/drm/DRM.cpp
+index 688ed97..fc58e71 100644
+--- a/src/backend/drm/DRM.cpp
++++ b/src/backend/drm/DRM.cpp
+@@ -1292,6 +1292,10 @@ void Aquamarine::CDRMBackend::scanConnectors() {
+ 
+         conn->status = drmConn->connection;
+ 
++        // no modes: free its CRTC, as if unplugged
++        if (drmConn->count_modes == 0)
++            conn->status = DRM_MODE_DISCONNECTED;
++
+         conn->maxMode = {};
+         for (int i = 0; i < drmConn->count_modes; ++i) {
+             conn->maxMode.x = std::max<double>(conn->maxMode.x, drmConn->modes[i].hdisplay);
+@@ -2008,6 +2012,12 @@ void Aquamarine::SDRMConnector::connect(drmModeConnector* connector) {
+         return;
+     }
+ 
++    // this probe can differ from scanConnectors'
++    if (connector->count_modes == 0) {
++        backend->backend->log(AQ_LOG_ERROR, std::format("drm: Not connecting connector {} because it has no modes", szName));
++        return;
++    }
++
+     // max_bpc-less retry is per-sink and must not persist across hotplugs.
+     maxBpcFailed = false;
+ 
