@@ -593,13 +593,10 @@ the shell route; it calls its native `image_generate` tool on a ComfyUI backend 
 
 bree hosts the auto-factory's Dolt ticket database on port 3307, open on `tailscale0` only.
 Its `dolt` and `bd` (`beads`) are nixpkgs', as on moria, so the two match when both hosts run the
-same main. On moria `/opt/homebrew/bin` sorts first on `PATH`, so a Homebrew copy hides nix's. To drop it:
-
-1. On moria, add `/etc/profiles/per-user/ghilston/bin` to the `PATH` in auto-factory's
-   `tools/com.auto-factory.supervise.plist` and reinstall that agent; it finds only Homebrew's today.
-2. After `just deploy` on moria, run `brew uninstall beads dolt` there. A deploy never does
-   it (`onActivation.cleanup = "none"`). Check: `which -a bd dolt` shows only the per-user profile.
-
+same main. On moria `/opt/homebrew/bin` sorts first on `PATH`, so a Homebrew copy hides nix's:
+after `just deploy` there, run `brew uninstall beads dolt`, which a deploy never does. Before moria
+is ever the hub again, auto-factory's `tools/com.auto-factory.supervise.plist` needs
+`/etc/profiles/per-user/ghilston/bin` on its `PATH`; it looks only in Homebrew.
 Nothing here starts the server: the factory's `just up` does.
 
 ## Factory hub on bree
