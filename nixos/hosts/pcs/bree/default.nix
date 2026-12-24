@@ -97,7 +97,7 @@
   # Compressed RAM swap: headroom when a 35 GB model shares RAM with a game.
   zramSwap.enable = true;
 
-  # Dedupe the store; the 250 GB disk also holds games and models.
+  # Dedupe the store; the OS disk also holds games and models.
   nix.optimise.automatic = true;
 
   # CUDA builds (llama.cpp, Sunshine) aren't on cache.nixos.org.
