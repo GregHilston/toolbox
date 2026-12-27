@@ -24,6 +24,7 @@
     ./rices.nix
     ./secure-boot.nix
     ./upkeep.nix
+    ./x-socket.nix
     ../../../modules/common
     ../../../modules/common/backup-home.nix
     ../../../modules/common/toolbox-deploy.nix

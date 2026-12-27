@@ -958,6 +958,10 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
   (bree's DP-3, 2026-12-24; hyprwm/Hyprland#16370). `hosts/pcs/bree/modeless-monitor.nix` patches
   Aquamarine to skip it and re-probes it every 30 s. Check: `head /sys/class/drm/card*-*/modes` and
   `journalctl -u modeless-monitor`.
+- **`Xvfb -displayfd` without a display number takes `:0` on bree** and deletes the desktop's X
+  socket on exit; Steam then says "Unable to open a connection to X" (2026-12-22 and 2026-12-27).
+  `hosts/pcs/bree/x-socket.nix` numbers every bare `Xvfb` and relinks a lost socket. Check:
+  `journalctl --user -u x-socket-heal`. By hand: `ln /tmp/.X11-unix/X0_ /tmp/.X11-unix/X0`.
 - **bree's Hyprland desktop is the Noctalia shell** (bar, dock, launcher, notifications, control
   center, lock, idle, screenshots), set in `hosts/pcs/bree/hyprland-home.nix` with Noctalia's
   documented Lua glue. Its settings app saves over the nix base in
