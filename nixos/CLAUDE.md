@@ -276,6 +276,10 @@ real script against a scratch defaults domain with `pgrep`/`osascript`/`pkill` s
   after a Command Mode run (hotkeys arrived, recording never started) and the deploy applied
   nothing. If it survives even SIGTERM, only the step that needed the quit is skipped, with a
   warning; `fluidvoice-ax` and the relaunch still run.
+- **Restarts FluidVoice when two copies run.** Its self-updater once left the old copy
+  running (citadel, 2026-12-28, 1.6.15 to 1.6.16, seconds after login). macOS then denied that
+  copy the hotkey, so Caps Lock did nothing. `~/Library/Logs/Fluid/Fluid.log` says "Failed to
+  create CGEvent tap"; `pgrep -x FluidVoice` prints two pids. Quit both, then reopen.
 - **Turns AI streaming off** (`EnableAIStreaming`, no UI toggle in v1.6.9). FluidVoice's
   streaming chat-completions parser keeps only `toolCalls.first` and concatenates every
   call's arguments regardless of `index`, so when Qwen makes two tool calls at once

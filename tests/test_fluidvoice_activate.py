@@ -34,7 +34,7 @@ STRINGS = "\n".join([
 DICTIONARY = [{"triggers": ["quinn"], "replacement": "Qwen"}, {"triggers": ["o mlx"], "replacement": "oMLX"}]
 
 STUBS = {
-    "pgrep": '[ -f "$FV_RUNNING" ]',
+    "pgrep": 'cat "$FV_RUNNING" 2>/dev/null',
     "osascript": 'echo osascript >> "$FV_CALLS"; [ -n "${FV_WEDGED:-}" ] || rm -f "$FV_RUNNING"',
     "pkill": 'echo pkill >> "$FV_CALLS"; [ -n "${FV_WEDGED:-}" ] || rm -f "$FV_RUNNING"',
 }
@@ -181,6 +181,26 @@ class TestFluidVoiceActivate(unittest.TestCase):
         r = self.run_script()
         self.assertNotIn("applying", r.stdout)
         self.assertFalse(self.quits(), "quit the app with nothing to change")
+
+    def test_a_copy_left_by_the_self_updater_is_restarted(self):
+        """Two copies: the stale one is denied the hotkey (citadel, 2026-12-28)."""
+        self.onboarded()
+        self.run_script()
+        self.scrub_key()
+        self.running.write_text("2802\n5389\n")
+        r = self.run_script()
+        self.assertIn("several copies running", r.stdout)
+        self.assertTrue(self.quits())
+        self.assertIn("LAUNCHED", r.stdout)
+
+    def test_one_copy_is_left_running(self):
+        self.onboarded()
+        self.run_script()
+        self.scrub_key()
+        self.running.write_text("5389\n")
+        r = self.run_script()
+        self.assertNotIn("several copies", r.stdout)
+        self.assertFalse(self.quits())
 
     def test_a_provider_added_in_the_app_is_kept_without_drift(self):
         self.onboarded()
