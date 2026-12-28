@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
-# aerospace-restore-state.sh — Restore AeroSpace window state after a restart.
+# aerospace-restore-state.sh — Restart an upgraded AeroSpace, then restore its windows.
 #
-# Reads the state files written by aerospace-save-state.sh and performs three
-# steps in order:
+# Homebrew upgrades AeroSpace.app under the running process, which then never
+# sees newly launched apps (upstream discussion #2480). So when the running
+# version differs from the installed one, restart it. If they match, nothing
+# was lost and no window is touched.
+#
+# From 0.23, AeroSpace restores its own layout (splits, sizes, monitors) when
+# quit with SIGTERM. The steps below add minimized windows, and workspaces when
+# the version being replaced is older:
 #
 #   Step 1: Re-minimize windows.
 #     Uses the macOS Accessibility API (System Events + AXMinimized) to push
@@ -38,17 +44,46 @@ STATE_FILE="$HOME/.aerospace-windows.json"
 MINIMIZED_FILE="$HOME/.aerospace-minimized.json"
 FOCUSED_FILE="${STATE_FILE%.json}-focused.txt"
 
-if [[ ! -f "$STATE_FILE" ]]; then
-  echo "[aerospace] no saved state found, skipping restore"
-  exit 0
-fi
-
 if ! command -v aerospace &>/dev/null; then
   echo "[aerospace] not found, skipping restore"
   exit 0
 fi
 
-# Wait for AeroSpace to be ready (it restarts during darwin-rebuild)
+VERSIONS=$(aerospace --version 2>/dev/null || true)
+INSTALLED=$(sed -n 's/.*client version: //p' <<<"$VERSIONS")
+RUNNING=$(sed -n 's/.*server version: //p' <<<"$VERSIONS")
+
+if [[ -z "$INSTALLED" || -z "$RUNNING" ]]; then
+  echo "[aerospace] not running, skipping restore"
+  rm -f "$STATE_FILE" "$MINIMIZED_FILE" "$FOCUSED_FILE"
+  exit 0
+fi
+
+if [[ "$INSTALLED" == "$RUNNING" ]]; then
+  echo "[aerospace] not upgraded, windows left alone"
+  rm -f "$STATE_FILE" "$MINIMIZED_FILE" "$FOCUSED_FILE"
+  exit 0
+fi
+
+echo "[aerospace] upgraded, restarting (${RUNNING%% *} -> ${INSTALLED%% *})"
+# SIGTERM: 0.23+ saves its layout first.
+pkill -x AeroSpace || true
+for _ in $(seq 20); do
+  pgrep -xq AeroSpace || break
+  sleep "${QUIT_POLL:-0.5}"
+done
+if pgrep -xq AeroSpace; then
+  echo "[aerospace] did not quit, restart it by hand" >&2
+  exit 0
+fi
+open -g -a AeroSpace
+
+if [[ ! -f "$STATE_FILE" ]]; then
+  echo "[aerospace] no saved state found, skipping restore"
+  exit 0
+fi
+
+# Wait for AeroSpace to answer
 MAX_WAIT=15
 for i in $(seq 1 "$MAX_WAIT"); do
   if aerospace list-windows --all &>/dev/null; then
@@ -62,7 +97,7 @@ for i in $(seq 1 "$MAX_WAIT"); do
 done
 
 # Give AeroSpace a moment to fully index all windows after startup
-sleep 2
+sleep "${SETTLE:-2}"
 
 # --- Step 1: Re-minimize windows that were minimized before ---
 MIN_RESTORED=0

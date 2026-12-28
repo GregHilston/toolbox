@@ -69,8 +69,9 @@ deploy mode="switch":
         switch)
           just prebuild "$host" {{flake_path}} || true
           ~/Git/toolbox/bin/aerospace-save-state.sh
+          # A failed rebuild may still upgrade AeroSpace.
+          trap '~/Git/toolbox/bin/aerospace-restore-state.sh || true' EXIT
           sudo darwin-rebuild switch --flake {{flake_path}}#"$host"
-          ~/Git/toolbox/bin/aerospace-restore-state.sh
           echo ""
           echo "Tip: Run 'just checklist' for post-deploy setup tasks"
           ;;
