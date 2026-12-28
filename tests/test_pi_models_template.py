@@ -66,6 +66,12 @@ class MachineProviders(unittest.TestCase):
         extra = re.findall(r'^    models\."([^"]+)" =', host, re.M)
         self.assertEqual([m["id"] for m in self.omlx["models"]], [light[1], *extra])
 
+    def test_citadel_loads_only_part_of_the_agent_suite(self) -> None:
+        # All of it brings a second, unsandboxed bash.
+        host = (ROOT / "nixos/hosts/macs/citadel/default.nix").read_text()
+        self.assertIn('source = "npm:pi-agent-suite";', host)
+        self.assertNotRegex(host, r'(?m)^\s+"npm:pi-agent-suite"$')
+
     def test_citadel_thinks_only_on_qwen(self) -> None:
         # pi.nix starts each reasoning model at medium.
         thinks = [m for m in self.omlx["models"] if m.get("reasoning")]

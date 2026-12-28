@@ -138,6 +138,12 @@ in {
       '';
     };
 
+    shellPath = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      description = "Shell for pi's bash tool. Null keeps pi's own choice.";
+    };
+
     # npm packages pi loads from ~/.pi/agent/npm, installed from the lock in
     # dot/pi/npm (see installPiPackages below). Local extensions live in
     # ~/.pi/agent/extensions/ managed by stow from dot/pi/.
@@ -255,7 +261,11 @@ in {
     };
 
     home.file.".pi/agent/settings.json" = {
-      text = builtins.toJSON {
+      text = builtins.toJSON (lib.filterAttrs (_: v: v != null) {
+        shellPath =
+          if cfg.shellPath == null
+          then null
+          else "${cfg.shellPath}";
         defaultProvider =
           if cfg.otari
           then "otari"
@@ -359,7 +369,7 @@ in {
             secondary = ["extension_statuses"];
           };
         };
-      };
+      });
     };
 
     assertions = [

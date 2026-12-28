@@ -647,9 +647,35 @@ keeping it off citadel is what keeps that path closed too.
 ### T3 Code on citadel
 
 Quit T3, then run `bin/t3-pi.py desktop --binary pi --apply`. T3 ignores `enabledModels` and lists
-all of Otari (373 models on 2026-12-28), so the command stars pi's shortlist as T3 favorites. An
-agent in T3 can hand a plan review to one with `delegate_task`. That pi has the rules above and
-no sandbox: open source repos only. `otari-ask.py` stays the fenced route for quick workers.
+all of Otari (373 models on 2026-12-28), so the command stars pi's shortlist as T3 favorites.
+`otari-ask.py` stays the route for quick workers and automatic reviews: it caps spend.
+
+### citadel's fence
+
+The path rules above leaked: on 2026-12-28 `grep -rn X .` and `cat config/*` printed fake secrets,
+since rules see a command's words, not what it opens. Two layers replaced them as the boundary.
+
+- **Sandbox, every model.** `pi-sandbox` runs the shell under macOS `sandbox-exec`, with
+  `nixos/hosts/macs/citadel/pi-sandbox.json`: the repo and a temp folder, no secret-named files,
+  listed sites only. It **fails open**, so `bin/pi-sandboxed-shell` refuses to run without it.
+  That script also adds back `.env` files that match the public branch exactly, so
+  blurts-server's unit tests run; one edited or committed only locally is hidden.
+- **Open pi at a repo's root.** The shell and file tools refuse the home folder and `~/Git`; in
+  a subfolder they see only that subfolder.
+- **Otari gate, Otari models only.** `extensions-available/otari-gate` lets Otari work only in
+  the public repos in `pi-otari-gate.json`, with read, edit, write and bash. A chat that used a
+  connector or any other tool, opened a file outside the repo, or was moved from another agent
+  is private: Otari is refused there until a new chat. Local models have no such limits.
+- **`connectorsApproved: true`** in that file opens Slack, Gmail and Jira to Otari models. Then
+  `just deploy` and restart T3 Code.
+- **No pi-fff or extra search tools on citadel.** They read files outside the sandbox, so one
+  call would make a chat private; `rg` in the shell does the job.
+- **A pi hook that throws does not stop the request.** The gate aborts and empties it instead.
+- **Known gaps.** Add-ons and connectors run outside the sandbox. The shell can read git objects,
+  so a stash holding a secret is readable, and `.env.example` is readable only by the read tool.
+
+`tests/test_pi_fence.py` proves both with the real pi and a scripted model. CI on Linux skips it:
+run it after upgrading pi, pi-sandbox or macOS.
 
 ### Do not `/login deepseek`
 

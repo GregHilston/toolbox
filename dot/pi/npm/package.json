@@ -9,6 +9,7 @@
     "pi-agent-suite": "2.24.1",
     "pi-mcp-adapter": "7.0.1",
     "pi-powerline-footer": "0.22.0",
-    "pi-reddit-research": "0.3.0"
+    "pi-reddit-research": "0.3.0",
+    "pi-sandbox": "0.9.2"
   }
 }
