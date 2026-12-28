@@ -296,20 +296,26 @@
     "omlx": {
       "baseUrl": "http://127.0.0.1:8000/v1",
       "api": "openai-completions",
-      "apiKey": "{{ op://Infra/oMLX/api_key }}",
+      "apiKey": "!/usr/bin/jq -r .auth.api_key \"$HOME/.omlx/settings.json\"",
       "compat": { "supportsDeveloperRole": false, "supportsReasoningEffort": false },
       "models": [
         {
-          "id": "Qwen3.6-35B-A3B-4bit",
-          "name": "Qwen 3.6 35B A3B 4-bit (MoE)",
-          "contextWindow": 262144,
-          "maxTokens": 81920,
+          "id": "Qwen4-35B-A3B-oQ3h-mtp",
+          "name": "local: Qwen4 35B",
+          "reasoning": true,
+          "thinkingLevelMap": { "minimal": null, "low": null, "medium": "medium", "high": null, "xhigh": null, "max": null },
+          "samplingParamsByThinkingLevel": {
+            "off": { "temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0, "presence_penalty": 1.5 }
+          },
+          "contextWindow": 65536,
+          "maxTokens": 32768,
           "input": ["text", "image"],
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+          "compat": { "thinkingFormat": "qwen-chat-template" }
         },
         {
-          "id": "Qwen3.6-35B-A3B-4bit:lab",
-          "name": "Qwen 3.6 35B A3B 4-bit, thinking off",
+          "id": "gemma-4-26b-a4b-it-4bit",
+          "name": "local: Gemma 4 26B, for writing",
           "contextWindow": 65536,
           "maxTokens": 32768,
           "input": ["text", "image"],

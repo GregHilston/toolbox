@@ -94,7 +94,9 @@ scp ghilston@moria.local:~/Git/toolbox/dot/omlx/.omlx/settings.json ~/Git/toolbo
 
 Then redeploy (`just deploy`) so the jq merge in the activation script succeeds.
 
-## 7. Pi Models (hosts with pi)
+## 7. Pi Models (moria and dungeon)
+
+Nix writes citadel's.
 
 `~/.pi/agent/models.json` is also generated from a 1Password template. Copy from an existing host if 1Password isn't available:
 

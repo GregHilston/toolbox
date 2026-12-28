@@ -58,6 +58,19 @@ class MachineProviders(unittest.TestCase):
 
     def test_citadel_keeps_its_own_omlx(self) -> None:
         self.assertEqual(self.omlx["baseUrl"], "http://127.0.0.1:8000/v1")
+        self.assertTrue(self.omlx["apiKey"].startswith("!/usr/bin/jq "))
+
+    def test_citadel_offers_only_the_models_nix_installs(self) -> None:
+        host = (ROOT / "nixos/hosts/macs/citadel/default.nix").read_text()
+        light = re.search(r'lightModel = \{\s+dir = "([^"]+)"', host)
+        extra = re.findall(r'^    models\."([^"]+)" =', host, re.M)
+        self.assertEqual([m["id"] for m in self.omlx["models"]], [light[1], *extra])
+
+    def test_citadel_thinks_only_on_qwen(self) -> None:
+        # pi.nix starts each reasoning model at medium.
+        thinks = [m for m in self.omlx["models"] if m.get("reasoning")]
+        self.assertEqual([m["id"] for m in thinks], ["Qwen4-35B-A3B-oQ3h-mtp"])
+        self.assertEqual(thinks[0]["thinkingLevelMap"]["medium"], "medium")
 
     def test_entries_name_their_machine(self) -> None:
         for name, p in self.machines.items():

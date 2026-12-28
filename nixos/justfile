@@ -313,10 +313,9 @@ secrets:
   fi
 
   op inject -f -i ../dot/omlx/.omlx/settings.json.tpl -o ../dot/omlx/.omlx/settings.json
-  # Only Macs read this file; elsewhere it holds no key.
+  # Only moria and dungeon read this file; elsewhere it holds no key.
   # Loopback outlives a Tailscale restart without internet.
   case "$(hostname -s)" in
-    citadel) models='.providers |= {omlx}' ;;
     moria|dungeon) models=".providers |= del(.omlx) | .providers.$(hostname -s).baseUrl = \"http://127.0.0.1:8000/v1\"" ;;
     *) models='.providers = {}' ;;
   esac

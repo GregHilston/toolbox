@@ -11,7 +11,7 @@ candidate must beat.
 |---|---|---|---|
 | **moria** | M4 Max, 128 GB | dev laptop, not always on | **light** (pi default) + **heavy** (hard-coding specialist) |
 | **dungeon** | M3 Pro, 36 GB | always-on server: Docker, Frigate, Hermes, Old Gregg | **light** only, as profile `:lab` (thinking off) |
-| **citadel** | M5 Pro, 48 GB | second Mac | **light** |
+| **citadel** | M5 Pro, 48 GB | second Mac | **light**, plus Gemma 4 for writing |
 
 Nix owns which model is where: `services.omlxDeploy.lightModel` (every oMLX host) and
 `services.omlxDeploy.models` (extras, per host) in `nixos/modules/darwin/omlx.nix`.

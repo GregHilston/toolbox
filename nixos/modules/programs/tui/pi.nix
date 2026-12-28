@@ -16,17 +16,16 @@
   npmManifest = builtins.fromJSON (builtins.readFile "${npmDir}/package.json");
 
   # Sources the manifest lacks, or pins differently.
-  unlockedPackages =
-    builtins.filter (source: let
-      m = builtins.match "npm:(@?[^@]+)(@(.+))?" source;
-      name = builtins.elemAt m 0;
-      pin = builtins.elemAt m 2;
-    in
-      m
-      == null
-      || !(npmManifest.dependencies ? ${name})
-      || (pin != null && npmManifest.dependencies.${name} != pin))
-    (map packageSource cfg.packages);
+  unlockedPackages = builtins.filter (source: let
+    m = builtins.match "npm:(@?[^@]+)(@(.+))?" source;
+    name = builtins.elemAt m 0;
+    pin = builtins.elemAt m 2;
+  in
+    m
+    == null
+    || !(npmManifest.dependencies ? ${name})
+    || (pin != null && npmManifest.dependencies.${name} != pin))
+  (map packageSource cfg.packages);
 
   # Shared with bin/otari-ask.py.
   otariModel = (builtins.fromJSON (builtins.readFile ../../../../bin/otari-model.json)).model;
@@ -64,7 +63,7 @@ in {
       default = true;
       description = ''
         Use the home lab's LiteLLM gateway. Off, pi uses only this host's own
-        oMLX, and `just secrets` leaves the gateway key out of models.json.
+        oMLX; pair it with `generateModelsJson`.
       '';
     };
 
@@ -119,7 +118,6 @@ in {
         # Takes low, high or max only.
         ${otariModel} = "high";
         "deepseek/deepseek-v4-pro" = "high";
-        "moonshotai/kimi-k3.1-pro" = "high";
       };
       description = "Otari model ids in the Ctrl+P cycle, each with its starting thinking level.";
     };
@@ -134,7 +132,8 @@ in {
         Generate ~/.pi/agent/models.json from dot/pi/.pi/agent/models.json.tpl:
         the `litellm` provider, with its key read from $LITELLM_API_KEY
         (nixos/secrets/.env) instead of injected, and the machines when
-        `machine` is set. When false,
+        `machine` is set. With `gateway` off, only this host's own `omlx`,
+        whose key is read from ~/.omlx/settings.json. When false,
         models.json is left to stow + `just secrets`.
       '';
     };
@@ -224,8 +223,11 @@ in {
     home.file.".pi/agent/models.json" = lib.mkIf cfg.generateModelsJson {
       text = builtins.toJSON {
         providers =
-          {litellm = modelsTemplate.providers.litellm // {apiKey = "$LITELLM_API_KEY";};}
-          // lib.genAttrs machines machineProvider;
+          if cfg.gateway
+          then
+            {litellm = modelsTemplate.providers.litellm // {apiKey = "$LITELLM_API_KEY";};}
+            // lib.genAttrs machines machineProvider
+          else {inherit (modelsTemplate.providers) omlx;};
       };
     };
 
@@ -283,6 +285,9 @@ in {
         defaultThinkingLevel = "off";
         modelThinkingLevels =
           lib.optionalAttrs (cfg.machine != null) {"moria/qwen3.8-flash-next-iq3_s" = "medium";}
+          # Off miscounts silently: dot/pi/CLAUDE.md.
+          // lib.optionalAttrs (!cfg.gateway) (lib.listToAttrs (map (m: lib.nameValuePair "omlx/${m.id}" "medium")
+              (builtins.filter (m: m.reasoning or false) modelsTemplate.providers.omlx.models)))
           // lib.optionalAttrs cfg.deepseek ({
               "deepseek/deepseek-flash" = "low";
               "deepseek/deepseek-v4-pro" = "high";

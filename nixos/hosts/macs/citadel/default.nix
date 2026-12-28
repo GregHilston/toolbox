@@ -138,6 +138,13 @@
     cacheSize = "2GB";
     memoryCeilingGB = 28;
     idleTimeoutSeconds = 1800;
+    # dungeon's build: moria's needs over 22 GB.
+    lightModel = {
+      dir = "Qwen4-35B-A3B-oQ3h-mtp";
+      repo = "Jundot/Qwen4-35B-A3B-oQ3h-mtp";
+    };
+    # Greg's pick for writing.
+    models."gemma-4-26b-a4b-it-4bit" = "mlx-community/gemma-4-26b-a4b-it-4bit";
   };
 
   # Yardstick (Grafana) IAP proxy on :3000.
@@ -166,6 +173,8 @@
     custom.programs.pi.deepseek = false;
     # Work machine: its own oMLX, never the home lab's gateway.
     custom.programs.pi.gateway = false;
+    # dot/pi is not stowed here.
+    custom.programs.pi.generateModelsJson = true;
     # Work's gateway: DeepSeek on Mozilla's bill. oMLX stays in Ctrl+P.
     custom.programs.pi.otari = true;
     custom.programs.pi.defaultModel = (builtins.fromJSON (builtins.readFile ../../../../bin/otari-model.json)).model;
