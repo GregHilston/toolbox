@@ -35,9 +35,20 @@ macOS stores the arrangement, not this repo. In System Settings, Displays:
 3. Right order and main: run `aerospace reload-config`, which `just deploy` also does. A pull alone does not.
 4. See the result with `aerospace list-workspaces --monitor <id>`.
 
+### Stale monitor after a swap
+
+Symptom: windows fill one corner of a bigger screen, or run off a smaller one, and windows from other workspaces show mid-screen.
+
+Since 0.22, AeroSpace only re-reads screen sizes when the number of monitors changes ([#2469](https://github.com/nikitabobko/AeroSpace/discussions/2469)). Going from laptop only to one monitor with the lid closed keeps the count at 1, so it keeps the laptop's size. `reload-config` does not help; a restart does, and 0.23 restores the layout.
+
+The launchd agent in `nixos/modules/darwin/aerospace.nix` runs `bin/aerospace-fix-stale-monitor.sh` when the screens change, and every 60 s. It restarts AeroSpace if a workspace sits on a monitor that is gone. Restarts are logged to `~/Library/Logs/aerospace-fix-stale-monitor.log`. It compares names, so it misses a resolution change on the same monitor: run `pkill -x AeroSpace; while pgrep -xq AeroSpace; do sleep 1; done; open -a AeroSpace`.
+
+Remove the agent and script once [PR #2405](https://github.com/nikitabobko/AeroSpace/pull/2405) ships.
+
 ## Known Limitation: No State Persistence
 
-AeroSpace does **not** persist window-to-workspace assignments across restarts. When
+From 0.23, AeroSpace restores its layout when quit with SIGTERM. Before that, or
+after a `kill -9`, it does **not** persist window-to-workspace assignments. When
 the process is killed and restarted (e.g. during `just deploy`), all windows lose
 their workspace assignments and pile onto the default workspace.
 

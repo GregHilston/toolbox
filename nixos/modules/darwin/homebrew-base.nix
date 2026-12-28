@@ -5,6 +5,8 @@
 # the lists). Only this module sets the non-list options (enable, onActivation)
 # and the oMLX launchd agent, so hosts never need to repeat them.
 {vars, ...}: {
+  imports = [./aerospace.nix];
+
   # Launch omlx LLM inference server at login so pi and other tools can connect.
   # Runs as a user agent (not a system daemon) so it has access to ~/models and ~/.omlx/.
   launchd.user.agents.omlx = {
