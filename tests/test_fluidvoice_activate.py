@@ -161,6 +161,21 @@ class TestFluidVoiceActivate(unittest.TestCase):
         self.assertIn("applying", r.stdout)
         self.assertEqual(self.models_for("custom:omlx"), PROVIDER["models"])
 
+    def test_a_new_host_model_replaces_the_saved_choice(self):
+        self.onboarded()
+        self.run_script()
+        self.scrub_key()
+        old, new = PROVIDER["models"][0], "Qwen4-35B-A3B-oQ3h-mtp"
+        switch = {"STRINGS": STRINGS.replace(old, new),
+                  "PROVIDER": json.dumps({**PROVIDER, "models": [new, f"{new}:lab"]})}
+        self.run_script(**switch)
+        self.assertEqual(self.read("RewriteModeSelectedModel"), f"{new}:lab")
+        self.assertEqual(self.read("CommandModeSelectedModel"), new)
+        self.assertEqual(self.read_data("SavedProviders")[0]["models"], [new, f"{new}:lab"])
+        self.assertTrue({new, f"{new}:lab"} <= set(self.models_for("custom:omlx")))
+        self.scrub_key()
+        self.assertNotIn("applying", self.run_script(**switch).stdout)
+
     def test_an_in_app_model_refresh_is_kept_without_drift(self):
         self.onboarded()
         self.run_script()
