@@ -87,10 +87,10 @@ class TestAerospaceRestoreState(unittest.TestCase):
         self.assertIn("aerospace workspace 8", calls)
         self.assertEqual(self.leftovers(), [])
 
-    def test_no_upgrade_touches_no_window(self):
+    def test_no_upgrade_only_reloads_config(self):
         self.server.write_text(NEW)
         _, calls = self.run_script()
-        self.assertEqual(calls, "")
+        self.assertEqual(calls, "aerospace reload-config\n")
         self.assertEqual(self.leftovers(), [])
 
     def test_an_upgrade_without_saved_state_still_restarts(self):

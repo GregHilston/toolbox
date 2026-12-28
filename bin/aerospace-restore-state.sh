@@ -60,7 +60,8 @@ if [[ -z "$INSTALLED" || -z "$RUNNING" ]]; then
 fi
 
 if [[ "$INSTALLED" == "$RUNNING" ]]; then
-  echo "[aerospace] not upgraded, windows left alone"
+  echo "[aerospace] not upgraded, reloading config"
+  aerospace reload-config || echo "[aerospace] config reload failed" >&2
   rm -f "$STATE_FILE" "$MINIMIZED_FILE" "$FOCUSED_FILE"
   exit 0
 fi

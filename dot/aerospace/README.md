@@ -2,6 +2,39 @@
 
 Tiling window manager config for macOS, managed via GNU Stow.
 
+## Monitor setups
+
+citadel and moria share one config. AeroSpace places each workspace on the first pattern in its list that matches a connected monitor, so changing location needs no edits.
+
+| Setup | 1-2 | 3-7 | 8-9 |
+|---|---|---|---|
+| Home, three monitors, lid closed | left | middle | right |
+| Office, one monitor, lid closed | monitor | monitor | monitor |
+| One monitor, laptop open on the right (coworking, or office with a stand) | laptop | monitor | monitor |
+| citadel open, moria as its AirPlay display | citadel | citadel | moria |
+
+What each pattern does:
+
+- `built-in` matches only when the lid is open.
+- `PA278CV` is the coworking monitor. Naming it means 3-9 land there even on a Mac where it is not main yet.
+- `main` is the macOS main display. A plain `2` would be the middle monitor at home but the laptop at coworking.
+- `3` exists only with three or more monitors.
+- `moria` matches the AirPlay display, "moria (AirPlay)".
+
+### Once per Mac, per new set of monitors
+
+macOS stores the arrangement, not this repo. In System Settings, Displays:
+
+1. Arrange the screens as they physically sit. With an open laptop, drag it to the right of the monitor.
+2. Set the monitor to "Main display". At home that is the middle one; for AirPlay it is citadel's own screen.
+
+### When workspaces land on the wrong screen
+
+1. Run `aerospace list-monitors --format '%{monitor-id} %{monitor-name} main=%{monitor-is-main}'`. Ids count from the left.
+2. Wrong order or main: fix the arrangement above.
+3. Right order and main: run `aerospace reload-config`, which `just deploy` also does. A pull alone does not.
+4. See the result with `aerospace list-workspaces --monitor <id>`.
+
 ## Known Limitation: No State Persistence
 
 AeroSpace does **not** persist window-to-workspace assignments across restarts. When
