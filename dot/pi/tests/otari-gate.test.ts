@@ -18,9 +18,9 @@ function repo(): string {
 	return dir;
 }
 
-function hooks(entries: unknown[], provider: string, cwd: string) {
+function hooks(entries: unknown[], provider: string, cwd: string, extra = {}) {
 	const agent = mkdtempSync(join(tmpdir(), "agent-"));
-	writeFileSync(join(agent, "otari-gate.json"), JSON.stringify(config));
+	writeFileSync(join(agent, "otari-gate.json"), JSON.stringify({ ...config, ...extra }));
 	process.env.PI_CODING_AGENT_DIR = agent;
 	const on: Record<string, (event: unknown, ctx: unknown) => any> = {};
 	otariGate({ on: (name: string, handler: any) => (on[name] = handler) });
@@ -67,6 +67,17 @@ test("files outside the repo, in .git or named like secrets are refused", () => 
 	for (const path of ["README.md", "src/new/file.ts", ".env.example", "src/environment.ts"]) {
 		assert.equal(fileProblem(path, cwd), undefined, path);
 	}
+});
+
+test("a public folder is readable from any repo, by read alone", () => {
+	const [cwd, skills] = [repo(), mkdtempSync(join(tmpdir(), "skills-"))];
+	writeFileSync(join(skills, "SKILL.md"), "x");
+	assert.equal(fileProblem(join(skills, "SKILL.md"), cwd, [skills]), undefined);
+	assert.ok(fileProblem(join(skills, "SKILL.md"), cwd));
+	assert.ok(fileProblem(join(skills, ".env"), cwd, [skills]));
+	const call = hooks([], "otari", cwd, { publicFolders: [skills] });
+	assert.equal(call("tool_call", { toolName: "read", input: { path: join(skills, "SKILL.md") } }), undefined);
+	assert.equal(call("tool_call", { toolName: "write", input: { path: join(skills, "SKILL.md") } }).block, true);
 });
 
 test("file tools stay out of the home folder, on any model", () => {

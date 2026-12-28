@@ -144,6 +144,15 @@ in {
       description = "Shell for pi's bash tool. Null keeps pi's own choice.";
     };
 
+    onlySkills = lib.mkOption {
+      type = lib.types.nullOr (lib.types.listOf lib.types.str);
+      default = null;
+      description = ''
+        Names from ~/.agents/skills that pi offers. Null offers them all, at
+        about 150 tokens each in every request.
+      '';
+    };
+
     # npm packages pi loads from ~/.pi/agent/npm, installed from the lock in
     # dot/pi/npm (see installPiPackages below). Local extensions live in
     # ~/.pi/agent/extensions/ managed by stow from dot/pi/.
@@ -316,7 +325,11 @@ in {
           };
 
         # Absolute path: oncall, triage, post-reboot from any cwd.
-        skills = ["${config.home.homeDirectory}/${vars.paths.homeLab}/.claude/skills"];
+        skills = let
+          agents = "${config.home.homeDirectory}/.agents/skills";
+        in
+          ["${config.home.homeDirectory}/${vars.paths.homeLab}/.claude/skills"]
+          ++ lib.optionals (cfg.onlySkills != null) (["!${agents}/**"] ++ map (name: "+${agents}/${name}") cfg.onlySkills);
 
         # pi-powerline-footer. This file is a read-only /nix/store symlink, so
         # its `/powerline` and `/vibe` slash commands cannot persist a change —

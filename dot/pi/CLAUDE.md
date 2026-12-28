@@ -668,6 +668,8 @@ since rules see a command's words, not what it opens. Two layers replaced them a
   is private: Otari is refused there until a new chat. Local models have no such limits.
 - **`connectorsApproved: true`** in that file opens Slack, Gmail and Jira to Otari models. Then
   `just deploy` and restart T3 Code.
+- **Small starting prompt.** In T3, Qwen4 began at 38k tokens: 100 T3 tools and 53 skills.
+  `t3-pi.py` now leaves out the T3 tools, and `onlySkills` keeps the few that work here.
 - **No pi-fff or extra search tools on citadel.** They read files outside the sandbox, so one
   call would make a chat private; `rg` in the shell does the job.
 - **A pi hook that throws does not stop the request.** The gate aborts and empties it instead.

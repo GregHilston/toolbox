@@ -203,6 +203,18 @@
       "npm:pi-sandbox"
     ];
 
+    # The rest call tools the sandbox blocks.
+    custom.programs.pi.onlySkills = [
+      "codebase-design"
+      "diagnosing-bugs"
+      "domain-modeling"
+      "grilling"
+      "prototype"
+      "tdd"
+      "teach"
+      "writing-for-agents"
+    ];
+
     # The fence: dot/pi/CLAUDE.md → "citadel's fence".
     custom.programs.pi.shellPath = ../../../../bin/pi-sandboxed-shell;
     home.file.".pi/agent/sandbox.json".source = ./pi-sandbox.json;
@@ -225,6 +237,7 @@
           external_directory_read = {
             "~/Git/*" = "allow";
             "~/.pi/agent/*" = "allow";
+            "~/.agents/skills/*" = "allow";
           };
           path =
             {"*" = "allow";}

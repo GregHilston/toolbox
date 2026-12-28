@@ -93,7 +93,9 @@
       "**/.env.example",
       "**/.env.local.example",
       ".env.example",
-      ".env.local.example"
+      ".env.local.example",
+      "~/.agents/skills",
+      "~/Git/toolbox/claude/skills"
     ],
     "allowWrite": [
       ".",

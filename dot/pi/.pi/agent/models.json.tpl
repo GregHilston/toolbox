@@ -307,7 +307,7 @@
           "samplingParamsByThinkingLevel": {
             "off": { "temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0, "presence_penalty": 1.5 }
           },
-          "contextWindow": 65536,
+          "contextWindow": 131072,
           "maxTokens": 32768,
           "input": ["text", "image"],
           "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },

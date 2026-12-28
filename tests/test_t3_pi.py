@@ -69,6 +69,7 @@ class T3Pi(unittest.TestCase):
             configure(self.home, "citadel", "desktop", "/bin/pi", True)
         data = json.loads(self.desktop.read_text())
         self.assertTrue(data["providerInstances"]["pi"]["enabled"])
+        self.assertIn("--exclude-tools", data["providerInstances"]["pi"]["config"]["launchArgs"])
         self.assertEqual(data["favorites"], [
             claude, {"provider": "pi", "model": "otari/flash"}, {"provider": "pi", "model": "omlx/local"}])
 

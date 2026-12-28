@@ -102,7 +102,7 @@ the hot cache off (`cacheSize = "0"`): at 2 GB the host swapped out ~3.5 GB a da
 `memoryCeilingGB = 27`: oMLX 0.7.0's default memory tier counts the OrbStack VM as
 taken and refuses the 20 GB model.
 
-**citadel runs dungeon's `Qwen4-35B-A3B-oQ3h-mtp`, plus `gemma-4-26b-a4b-it-4bit` for writing** (2026-12-28). moria's Qwen4 build holds about 22 GiB without its n-gram table, too close to the eviction line below. Only one of the two fits at a time.
+**citadel runs dungeon's `Qwen4-35B-A3B-oQ3h-mtp`, plus `gemma-4-26b-a4b-it-4bit` for writing** (2026-12-28). moria's Qwen4 build holds about 22 GiB without its n-gram table, too close to the eviction line below. Only one of the two fits at a time. pi's Qwen4 window is 131072: measured here on 2026-12-28 (oMLX 0.8.9), a cold 118k prompt took 56 s to the first token and peaked at 26 GB, 190k took 106 s and peaked at 28 GB, the ceiling. Follow-ups took 4 s, with no swap. **Keep Gemma at 65536**: its follow-up at 118k peaked at 42 GB, swapped 6 GB and was aborted by oMLX. It also slows as a chat grows, from 45 tokens/s at 8k to 14 at 50k.
 
 **citadel loads models on demand and unloads them after 30 min idle.** Its balanced tier refused the 20 GB Qwen3.6 with only 18 GB reclaimable beside Firefox, Slack and FluidVoice (2026-10-05), so it pins `memoryCeilingGB = 28`. A fixed ceiling never evicts for other apps' memory, only for oMLX's own (90% of the ceiling), so `idleTimeoutSeconds = 1800` hands the memory back instead of letting macOS swap. The ceiling counts the whole process, hence `cacheSize = "2GB"`: 20 + 2 stays under the 25.2 GB eviction line.
 

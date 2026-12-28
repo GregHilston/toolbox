@@ -10,6 +10,8 @@ import { basename, dirname, join, resolve, sep } from "node:path";
 
 export interface GateConfig {
 	publicRepos: string[];
+	/** Readable from any repo, such as public skills. */
+	publicFolders?: string[];
 	connectorsApproved: boolean;
 }
 
@@ -31,6 +33,7 @@ export function loadConfig(path: string): GateConfig {
 		const raw = JSON.parse(readFileSync(path, "utf8"));
 		return {
 			publicRepos: Array.isArray(raw.publicRepos) ? raw.publicRepos.map((r: string) => r.toLowerCase()) : [],
+			publicFolders: Array.isArray(raw.publicFolders) ? raw.publicFolders.map(String) : [],
 			connectorsApproved: raw.connectorsApproved === true,
 		};
 	} catch {
@@ -68,11 +71,12 @@ function realPath(path: string): string {
 }
 
 /** Why a file is off limits, if it is. */
-export function fileProblem(path: string, cwd: string): string | undefined {
+export function fileProblem(path: string, cwd: string, folders: string[] = []): string | undefined {
 	const clean = path.replace(/^@/, "").replace(/^~(?=$|\/)/, homedir());
-	const root = realPath(cwd);
 	const real = realPath(resolve(cwd, clean));
-	if (real !== root && !real.startsWith(root + sep)) return "it is outside this repo";
+	const roots = [cwd, ...folders.map((f) => f.replace(/^~(?=\/)/, homedir()))].map(realPath);
+	const root = roots.find((r) => real === r || real.startsWith(r + sep));
+	if (root === undefined) return "it is outside this repo";
 	const parts = real.slice(root.length).split(sep);
 	if (parts.includes("secrets")) return "it is in a secrets folder";
 	if (parts.includes(".git")) return "it belongs to git";
@@ -112,7 +116,7 @@ export function privateReason(entries: Entry[], cwd: string, config: GateConfig)
 			return `it used the ${name} tool`;
 		}
 		const path = paths.get(message.toolCallId ?? "");
-		if (FILE_TOOLS.has(name) && !message.isError && typeof path === "string" && fileProblem(path, cwd)) {
+		if (FILE_TOOLS.has(name) && !message.isError && typeof path === "string" && fileProblem(path, cwd, config.publicFolders)) {
 			return "it opened a private file";
 		}
 	}
@@ -182,7 +186,8 @@ export default function otariGate(pi: any) {
 		if (!CORE_TOOLS.has(name)) {
 			return { block: true, reason: `${REFUSED}${name} here. Tell the user to use a local model.` };
 		}
-		const problem = FILE_TOOLS.has(name) && fileProblem(String(event.input?.path ?? ""), ctx.cwd);
+		const folders = name === "read" ? config.publicFolders : [];
+		const problem = FILE_TOOLS.has(name) && fileProblem(String(event.input?.path ?? ""), ctx.cwd, folders);
 		return problem ? { block: true, reason: `Blocked: ${problem}. Carry on without it.` } : undefined;
 	});
 }

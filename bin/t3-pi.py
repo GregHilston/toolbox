@@ -11,6 +11,8 @@ from pathlib import Path
 
 MACHINES = {"bree", "moria", "dungeon"}
 WORK = "citadel"
+# About 20k tokens; the Otari gate refuses them anyway.
+WORK_ARGS = "--exclude-tools mcp__t3-code__*,mcp__t3_code__*"
 HOMES = {"desktop": ".t3", "server": ".t3-server"}
 
 
@@ -50,6 +52,7 @@ def configure(home, host, target, binary, apply):
     config["binaryPath"] = str(binary)
     # T3 lists all of Otari; favorites come first.
     if favorites:
+        config.setdefault("launchArgs", WORK_ARGS)
         kept = settings.get("favorites") or []
         new = [{"provider": "pi", "model": m} for m in favorites]
         settings["favorites"] = kept + [f for f in new if f not in kept]
