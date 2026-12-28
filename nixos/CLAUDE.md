@@ -727,7 +727,7 @@ dradis: it is hand-installed, so nothing here installs or removes it.
 
 Settings bree and the Macs share are T3's managed policy, `config/t3code-policy.json`; a change
 needs a deploy, which restarts the T3 server and stops its running threads. citadel gets the
-settings but no server. Every hour T3 removes the worktrees
+settings but no server; pi in its app: `dot/pi/CLAUDE.md` → "T3 Code on citadel". Every hour T3 removes the worktrees
 in its worktrees folder whose thread has settled or whose PR reached the default branch, with
 their ignored files (`.env` too). A thread settles when its PR merges into any branch or closes
 unmerged, or after 7 idle days; pinning it stops all three. Uncommitted changes, new files and
