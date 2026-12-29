@@ -39,6 +39,13 @@ paths=(
   "$HOME/.ollama/models"
   "$HOME/ComfyUI/models"
   "$HOME/ComfyUI/.venv"
+  "$HOME/Git/Strata-data"
+  "$HOME/mtplx-models"
+  "$HOME/.mtplx/session-bank"
+  "$HOME/qwen-image-bench/models"
+  "$HOME/qwen-image-bench/dt"
+  # Factory job scratch.
+  "$HOME/.auto-factory/tmp"
   "$HOME/Library/Application Support/Claude/vm_bundles"
   # Package and build caches.
   "$HOME/.cache"
@@ -54,13 +61,15 @@ paths=(
   "$HOME/Library/Containers/com.docker.docker"
   "$HOME/Virtual Machines.localized"
   "$HOME/Library/Application Support/Steam/steamapps"
+  # Logic Pro's sound library, from Apple.
+  "/Library/Application Support/Logic"
 )
 
 # Per-project dependency dirs under ~/Git.
 while IFS= read -r -d '' dir; do
   paths+=("$dir")
 done < <(find "$HOME/Git" -maxdepth 5 -type d \
-  \( -name node_modules -o -name .venv -o -name venv -o -name .direnv \) \
+  \( -name node_modules -o -name .venv -o -name venv -o -name .direnv -o -name .godot \) \
   -prune -print0)
 
 # Worktrees: their commits live in the main .git.
@@ -68,7 +77,7 @@ while IFS= read -r -d '' gitfile; do
   if grep -q '^gitdir: .*/worktrees/' "$gitfile"; then
     paths+=("${gitfile%/.git}")
   fi
-done < <(find "$HOME/Git" -maxdepth 4 -name .git -type f -print0)
+done < <(find "$HOME/Git" -maxdepth 5 -name .git -type f -print0)
 
 # What `tmutil addexclusion` writes; it takes 11 s a call.
 xattr_name=com.apple.metadata:com_apple_backup_excludeItem
