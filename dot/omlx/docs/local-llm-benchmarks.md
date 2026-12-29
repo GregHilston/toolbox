@@ -8,6 +8,35 @@ decoding, and long-context prefill.
 reproducible harness lives in `dot/omlx/bench/`; the earlier MoE-only speculative-decoding
 work is in `dot/omlx/speculative-decoding-findings.md`.
 
+## Glimmer's thinking level, Swift-Qwen4 and Splash (2026-12-29, day)
+
+The same six hard pi tasks as the overnight section below, models alternating on each task
+(Splash ran alone afterwards). One run per task and arm, everything passing all hidden tests
+except where shown.
+
+| | Passed | Minutes, six tasks | Output tokens | CRUD app, right with no hints |
+|---|---|---|---|---|
+| **Glimmer, low** | 6 of 6 | **20.7** | 30,783 | 5 of 6 |
+| Glimmer, medium | 6 of 6 | 36.2 | 56,960 | 6 of 6 |
+| Glimmer, low, on Splash 1.9.3 | 6 of 6 | 14.7 | 29,461 | not run |
+| Qwen4 (`moria fast`) | 6 of 6 | 51.3 | 267,335 | 0 of 3 (overnight) |
+| Swift-Qwen4 oQ4e, MTP on | 5 of 6 | 48.8 | 257,198 | not run |
+
+- **`moria code` starts at low.** It was faster than medium on every task. Its one CRUD miss was a
+  real bug (a boolean sent to SQLite), fixed on the first hint. Medium has more runs behind it
+  (12 of 12 with the overnight ones), so use it for unattended work and hard retries.
+- In one task low called a tool `bash.bash` eight times before recovering.
+- **Swift-Qwen4 was not adopted:** one failed check, and no real speed gain over Qwen4.
+- **Splash was not adopted yet.** Tasks took 29% less time and long-context decode was about 50%
+  faster, but a cold 30K or 60K prompt only 15% or 11% less. It ran Meta's INT4 GGUF, so
+  weights differ too, and it is a second engine that releases every few days. oMLX can launch
+  it (`omlx/engine/splash.py`); that route is untested.
+- GPT-6.3-Astra reviewed the raw runs, moved the default from medium to low, and found no
+  hollow passes.
+- **Grader trap:** `ui_test.js` picks the delete button with `/delete|remove/i`, so a row titled
+  "Delete Me" whose toggle is labelled "Toggle read for Delete Me" gets toggled, not deleted.
+  That cost one low run its `ui_delete` check.
+
 ## Glimmer 1.5 and NemoChonk against Qwen4, in pi (2026-12-29)
 
 Measured on moria (oMLX 0.8.9, pi 1.12.0 with its default tools only). GPT-6.3-Astra wrote the
@@ -41,9 +70,7 @@ stopped before all of Glimmer's runs and Qwen4's last two.
 - An easier suite came first. Qwen4 passed 7 of 8, running out of time on the last, so it could not rank the models.
 - GPT-6.3-Astra reviewed the raw runs: it agreed with this split and found no hollow pass in
   Glimmer's six (original tests intact, fixes substantive).
-- Next: five alternating repeats with temperatures logged, and Qwen4 with a 2K-4K thinking
-  budget, which might beat Glimmer on time.
-- Not tried: other effort levels, NemoChonk at low effort or on Strata, repeat runs.
+- Not tried: Qwen4 with a smaller thinking budget, NemoChonk at low effort or on Strata.
 - Suite and raw runs: notes vault, `llm/moria-model-bench-2026-12-29/`.
 
 ## pi's windows on moria (2026-12-21)

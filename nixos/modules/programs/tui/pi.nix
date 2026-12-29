@@ -306,7 +306,7 @@ in {
         modelThinkingLevels =
           lib.optionalAttrs (cfg.machine != null) {
             "moria/qwen3.8-flash-next-iq3_s" = "medium";
-            "moria/Muse-Glimmer-1.5-30B-oQ4e" = "medium";
+            "moria/Muse-Glimmer-1.5-30B-oQ4e" = "low";
           }
           # Off miscounts silently: dot/pi/CLAUDE.md.
           // lib.optionalAttrs (!cfg.gateway) (lib.listToAttrs (map (m: lib.nameValuePair "omlx/${m.id}" "medium")
