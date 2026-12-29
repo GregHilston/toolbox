@@ -234,6 +234,25 @@
           "compat": { "thinkingFormat": "qwen-chat-template" }
         },
         {
+          "id": "Muse-Glimmer-1.5-30B-oQ4e",
+          "name": "moria code: Muse Glimmer 1.5 30B",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": "low",
+            "medium": "medium",
+            "high": "high",
+            "xhigh": "xhigh",
+            "max": null
+          },
+          "contextWindow": 65536,
+          "maxTokens": 32768,
+          "input": ["text", "image"],
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+          "compat": { "supportsReasoningEffort": true }
+        },
+        {
           "id": "qwen3.8-flash-next-iq3_s",
           "name": "moria big: Qwen3.8 Flash-Next",
           "baseUrl": "http://100.115.155.85:8080/v1",
