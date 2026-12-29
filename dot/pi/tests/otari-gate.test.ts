@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 
 import otariGate, { fileProblem, privateReason, repoSlug, tooBroad } from "../extensions-available/otari-gate/index.ts";
@@ -81,7 +81,7 @@ test("a public folder is readable from any repo, by read alone", () => {
 });
 
 test("file tools stay out of the home folder, on any model", () => {
-	for (const cwd of [homedir(), join(homedir(), "Git"), "/", "/Users"]) {
+	for (const cwd of [homedir(), join(homedir(), "Git"), "/", dirname(homedir())]) {
 		assert.ok(tooBroad(cwd), cwd);
 		const call = hooks([], "omlx", cwd);
 		assert.equal(call("tool_call", { toolName: "write", input: { path: "x" } }).block, true, cwd);

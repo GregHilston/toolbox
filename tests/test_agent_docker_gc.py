@@ -49,6 +49,10 @@ def ago(days: float) -> str:
     return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S.123Z")
 
 
+GNU_DATE = subprocess.run(["date", "-d", "now"], capture_output=True).returncode == 0
+
+
+@unittest.skipUnless(GNU_DATE, "needs GNU date; the script runs only on bree")
 class AgentDockerGc(unittest.TestCase):
     def run_gc(self, containers: list[dict]) -> tuple[str, str]:
         with tempfile.TemporaryDirectory() as d:

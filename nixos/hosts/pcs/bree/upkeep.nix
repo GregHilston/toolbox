@@ -9,7 +9,7 @@
 
   agent-docker-gc = pkgs.writeShellApplication {
     name = "agent-docker-gc";
-    runtimeInputs = with pkgs; [docker coreutils findutils];
+    runtimeInputs = with pkgs; [docker coreutils findutils gawk];
     text = builtins.readFile ./agent-docker-gc.sh;
   };
 
