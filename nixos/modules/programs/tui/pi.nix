@@ -16,16 +16,17 @@
   npmManifest = builtins.fromJSON (builtins.readFile "${npmDir}/package.json");
 
   # Sources the manifest lacks, or pins differently.
-  unlockedPackages = builtins.filter (source: let
-    m = builtins.match "npm:(@?[^@]+)(@(.+))?" source;
-    name = builtins.elemAt m 0;
-    pin = builtins.elemAt m 2;
-  in
-    m
-    == null
-    || !(npmManifest.dependencies ? ${name})
-    || (pin != null && npmManifest.dependencies.${name} != pin))
-  (map packageSource cfg.packages);
+  unlockedPackages =
+    builtins.filter (source: let
+      m = builtins.match "npm:(@?[^@]+)(@(.+))?" source;
+      name = builtins.elemAt m 0;
+      pin = builtins.elemAt m 2;
+    in
+      m
+      == null
+      || !(npmManifest.dependencies ? ${name})
+      || (pin != null && npmManifest.dependencies.${name} != pin))
+    (map packageSource cfg.packages);
 
   # Shared with bin/otari-ask.py.
   otariModel = (builtins.fromJSON (builtins.readFile ../../../../bin/otari-model.json)).model;
@@ -303,7 +304,10 @@ in {
 
         defaultThinkingLevel = "off";
         modelThinkingLevels =
-          lib.optionalAttrs (cfg.machine != null) {"moria/qwen3.8-flash-next-iq3_s" = "medium";}
+          lib.optionalAttrs (cfg.machine != null) {
+            "moria/qwen3.8-flash-next-iq3_s" = "medium";
+            "moria/Muse-Glimmer-1.5-30B-oQ4e" = "low";
+          }
           # Off miscounts silently: dot/pi/CLAUDE.md.
           // lib.optionalAttrs (!cfg.gateway) (lib.listToAttrs (map (m: lib.nameValuePair "omlx/${m.id}" "medium")
               (builtins.filter (m: m.reasoning or false) modelsTemplate.providers.omlx.models)))

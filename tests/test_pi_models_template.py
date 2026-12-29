@@ -97,6 +97,7 @@ class MachineProviders(unittest.TestCase):
         bree = re.search(r"ctx-size = (\d+);", (ROOT / "nixos/hosts/pcs/bree/llm.nix").read_text())
         strata = re.search(r'"--max-context"\) as \$i \| \.\[\$i \+ 1\] = "(\d+)"', (ROOT / "bin/strata-setup.sh").read_text())
         self.assertLessEqual(self.window["Qwen4-35B-A3B-unsloth-MLX-4bit"], cap)
+        self.assertLessEqual(self.window["Muse-Glimmer-1.5-30B-oQ4e"], cap)
         # Past these, citadel runs out of memory.
         caps = {"Qwen4-35B-A3B-oQ3h-mtp": 131072, "gemma-4-26b-a4b-it-4bit": 65536}
         for m in self.omlx["models"]:

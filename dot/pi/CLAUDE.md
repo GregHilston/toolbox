@@ -31,7 +31,7 @@ answered is the gateway's business; home-lab's gateway config owns the routing.
 ### Picking a machine
 
 On moria, bree and dungeon, `/model` and Ctrl+P also offer each machine directly, without
-the gateway: `moria fast`, `moria big` (Strata, text only), `bree` (text only) and `dungeon`.
+the gateway: `moria fast`, `moria code` (Glimmer 1.5, best for coding), `moria big` (Strata, text only), `bree` (text only) and `dungeon`.
 `custom.programs.pi.machine` turns them on. Ids, windows and thinking levels live in
 `models.json.tpl`, and `tests/test_pi_models_template.py` holds each window to its server's cap.
 

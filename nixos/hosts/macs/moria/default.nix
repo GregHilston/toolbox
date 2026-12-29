@@ -108,6 +108,9 @@
     };
     # lightModel's DFlash drafter (model_settings.json).
     models."Qwen4-35B-A3B-DFlash2" = "incoai/Qwen4-35B-A3B-DFlash2";
+    # pi's `moria code`, and its DFlash drafter.
+    models."Muse-Glimmer-1.5-30B-oQ4e" = "mlx-community/Muse-Glimmer-1.5-30B-oQ4e";
+    models."Muse-Glimmer-1.5-30B-assistant" = "meta-models/Muse-Glimmer-1.5-30B-assistant";
   };
 
   services.fluidvoice.enable = true;

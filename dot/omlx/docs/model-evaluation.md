@@ -45,6 +45,7 @@ only after an oMLX upgrade, a harness change, or if a candidate's numbers look o
 |---|---|---|---|---|---|---|---|---|
 | light, moria | `Qwen3.6-35B-A3B-4bit` (temp 0.6, thinking on) | 1 of 3 | 0 of 3 | 3.4 min | 112 tok/s | 1,162 / 756 tok/s | 21 GB | 0 |
 | light, dungeon | `Qwen3.6-35B-A3B-4bit:lab` (thinking off) | 0 of 2 (both 15/16) | 0 of 2 | 3.6 min | 53 tok/s | not measured | 21 GB | flat under heavier load since the hot cache went off (+0.9 GB in one turn before) |
+| coding, moria | `Muse-Glimmer-1.5-30B-oQ4e` + DFlash (temp 1.0, effort low; measured 2026-12-29) | 5 of 5, plus one spoiled by the grader | 5 of 6 | 0.9 min | 82–90 tok/s | 182 / 153 tok/s (30K / 60K) | ~20 GB on disk | 0 |
 | heavy, moria | Qwen3.8-Flash-Next `GSQ-RCO-IQ3_S` on **Strata**, not oMLX (temp 1.0, effort medium; measured 2026-10-26) | 3 of 3 | 3 of 3 | 1.7 min | 41–43 tok/s (60 on a quiet machine) | 287 / 240 tok/s (317 / 287 quiet) | ~73 GB (55 GB mapped) | 0 |
 
 dungeon swapped during that eval: 1.0 → 1.9 GB in one turn, with its 56 containers up. Turning
@@ -68,6 +69,9 @@ plausibly changes the verdict, or a new build of it. Each row's dated section in
 
 | date | model | tried for | why not |
 |---|---|---|---|
+| 2026-12-29 | `mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp` (58 GB) | coding, moria | Correct on 4 of 4 hard pi tasks but twice Glimmer's time, and the laptop peaked at 94 GB. |
+| 2026-12-29 | `mlx-community/Swift-Qwen4-35B-A3B-oQ4e-mtp` (35 GB) | coding, moria | 5 of 6 hard pi tasks where plain Qwen4 passed 6, and no faster. |
+| 2026-12-29 | `seudonym/Muse-Glimmer-1.5-30B-QAD-INT4-MLX-4bit` | coding, moria | As correct as oQ4e, no faster. |
 | 2026-10-04 | `arkham00/Swift-Qwen3.8-Flash-Next-oQ3.5e-mtp` (89 GB) | heavy, moria | As correct as Swift-27B (3 of 3) and faster, but a hint every run (0 of 3 with none, Swift 2 of 3). Too big to sit beside the light model: each switch evicts one (~35 s reload). Too slow for light. |
 | 2026-10-02 | `sh0wie/Qwen3.8-Flash-Next-REAP-288-MLX-4bit` (69 GB) | heavy, moria | Not more reliable than Swift-27B (2 of 3) at 4× the memory. |
 | 2026-10-02 | base Qwen3.8-27B oQ4e | heavy, moria | Tied Swift on this task; Swift's published coding scores are higher at no extra cost. |
