@@ -30,8 +30,8 @@ in {
             ct direction reply accept
             ip daddr ${gateway} udp dport { 53, 67 } accept
             ip daddr ${gateway} tcp dport 53 accept
-            # ssh, egress proxy, Dolt.
-            ip daddr ${bree} tcp dport { 22, 3128, 3307 } accept
+            # ssh, both egress proxies, Dolt.
+            ip daddr ${bree} tcp dport { 22, 3128, 3129, 3307 } accept
             ip daddr @closed reject with icmpx admin-prohibited
           }
         '';
