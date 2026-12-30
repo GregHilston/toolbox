@@ -7,6 +7,7 @@
   hearts = lib.attrNames vars.factory.hearts;
   # Greg's machines that may ssh in.
   gregs = ["bree" "moria" "dungeon"];
+  gregKeys = [vars.sshKeys.bree vars.sshKeys.moria];
 in {
   imports = [
     ../lima/base.nix
@@ -25,8 +26,7 @@ in {
     sshFrom = lib.unique (hearts ++ map (n: vars.networking.hosts.${n}.tailscale) gregs);
   };
   users.users.${vars.user.name}.openssh.authorizedKeys.keys =
-    lib.unique (lib.attrValues vars.factory.hearts
-      ++ lib.filter (k: lib.any (n: lib.hasInfix " ${n}" k) gregs) vars.user.authorizedKeys);
+    lib.unique (lib.attrValues vars.factory.hearts ++ gregKeys);
   # A run must not add keys to its own login.
   services.openssh.authorizedKeysInHomedir = false;
 }
