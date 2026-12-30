@@ -450,10 +450,14 @@ lima-vm host name ref:
       --option extra-trusted-public-keys niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
   }
   created=false
-  if ! "$limactl" list -q | grep -qx {{name}}; then
+  # A failed listing is not an absence.
+  instances=$("$limactl" list -q)
+  if ! grep -qx {{name}} <<<"$instances"; then
+    # Refuses an existing name, deleting nothing.
+    "$limactl" create --tty=false --name={{name}} hosts/vms/lima/{{host}}.yaml
     # A half-made VM can't be updated: start over.
     trap '"$limactl" delete --force {{name}}' EXIT
-    "$limactl" start --tty=false --name={{name}} hosts/vms/lima/{{host}}.yaml
+    "$limactl" start --tty=false {{name}}
     # This flake keeps kernels off the small ESP.
     guest umount /boot
     guest mkdir -p /boot/efi
