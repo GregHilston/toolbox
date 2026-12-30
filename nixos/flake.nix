@@ -51,8 +51,6 @@
 
     # Claude Code for NixOS. No nixpkgs follows: keeps numtide cache hits.
     llm-agents.url = "github:numtide/llm-agents.nix";
-    # Hermes Desktop: no Linux release, only this flake.
-    hermes-agent.url = "github:NousResearch/hermes-agent";
 
     # crit: browser review of agent plans and diffs (not in nixpkgs)
     crit.url = "github:tomasz-tomczyk/crit";

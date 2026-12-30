@@ -63,8 +63,8 @@ class TestWeather(unittest.TestCase):
         self.assertIn("Sat Jan 10: Snow, high 21°F, low 4°F, 80% chance, 0.31 in", out)
         self.assertIn("Sun Jan 11: Unknown, high 25°F, low 9°F, dry", out)
 
-    def test_the_json_keys_the_digest_reads(self):
-        # home-lab's digest/weather.py parses these; renaming one drops its weather card.
+    def test_the_json_keys_stay_stable(self):
+        # Renaming one breaks `--json` readers.
         day = {"date", "high_f", "low_f", "precip_in", "precip_chance", "summary", "icon"}
         self.assertLessEqual({"location", "yesterday", "days", "hours"}, set(self.w))
         self.assertLessEqual(day, set(self.w["yesterday"]))

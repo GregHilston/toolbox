@@ -565,9 +565,7 @@ measurements: `docs/image-models.md`.
 
 Takes about 15 s per 1024² image. Claude Code and pi draw with it through
 `claude/skills/image-generate` (`bin/comfy-image.py`): the agent writes the prompt, and a follow-up
-edits it and keeps the seed. Hermes does not use the skill, because its local model kept faking
-the shell route; it calls its native `image_generate` tool on a ComfyUI backend instead
-(home-lab `hermes/README.md` → Images).
+edits it and keeps the seed.
 
 - **Setup is not activation**, the usual reason: it needs the network. Until it has
   run, the agent fails every 30 s (`ThrottleInterval`) with a missing `.venv` in

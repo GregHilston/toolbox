@@ -834,7 +834,7 @@ Every one of these produced a plausible, wrong result. Four needed permanent too
 which uses that model. It overlapped exactly one model's window — `Qwen3.6-27B-8bit`, which
 read **11.7 tok/s** contaminated versus **11.98 tok/s** in the final clean run.
 
-(An earlier draft blamed roger's *scheduled* digest agent. That was wrong and is worth
+(An earlier draft blamed another of roger's agents. That was wrong and is worth
 recording as its own lesson: that agent turned out to fail at Redis before ever reaching the
 LLM, so it cannot have been the source. A plausible-sounding culprit is not evidence — the
 log tells you *which model* was served, never *which process* asked for it.) Nothing in the benchmark output

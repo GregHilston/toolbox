@@ -5,9 +5,8 @@
 # ///
 """Current conditions and the forecast, from Open-Meteo. No key needed.
 
-The one weather client: Hermes bots run it, and the home-lab digest reads its
-`--json` output. It defaults to home (Sheldon, VT); `--place` geocodes any other
-town through Open-Meteo, so a US state after a comma may be abbreviated.
+The one weather client. It defaults to home (Sheldon, VT); `--place` geocodes any
+other town through Open-Meteo, so a US state after a comma may be abbreviated.
 
 Usage:
     weather.py
