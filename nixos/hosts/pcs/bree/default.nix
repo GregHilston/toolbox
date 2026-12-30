@@ -12,8 +12,7 @@
     ./comfyui.nix
     ./t3code-server.nix
     ./disko.nix
-    ./factory-hub.nix
-    ./factory-services.nix
+    ../../../modules/factory-heart
     ./hardware-configuration.nix
     ./harder-drive.nix
     ./hyprland.nix
@@ -90,8 +89,7 @@
   networking.firewall.interfaces.tailscale0.allowedUDPPorts = [28741];
 
   # 5900: wayvnc for macOS Screen Sharing; LAN is trusted already.
-  # 3307: the factory's Dolt server; 3128: its egress proxy.
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [5900 3307 3128];
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [5900];
 
   # The factory sends workers moria's /Users paths.
   systemd.tmpfiles.rules = ["L /Users - - - - /home"];

@@ -618,10 +618,11 @@ Nothing here starts the server: the factory's `just up` does.
 
 ## Factory hub on bree
 
-`hosts/pcs/bree/factory-hub.nix` declares the user units `auto-factory-supervise.service`
+`modules/factory-heart/` is everything a factory heart needs from NixOS, and any host may import
+it; bree does. It declares the user units `auto-factory-supervise.service`
 (oneshot: `factory supervise --once` from `~/.auto-factory/engine`, `Nice=10`, log in
 `~/.auto-factory/supervise.log`) and `.timer` (1 min after boot, then every 60 s), plus
-`linger` and `tailscale0` TCP 3128 (egress proxy; 3307 is Dolt). The unit's `PATH` has
+`linger` and `tailscale0` TCP 3128 (egress proxy), 3307 (Dolt) and 3774 (T3). The unit's `PATH` has
 `~/.local/bin` (`hc`), dolt, bd, just, uv, git, ssh, bwrap. The service skips until the
 engine's `.venv` exists: build it on bree (`uv sync`), never copy moria's.
 
@@ -708,7 +709,7 @@ the VAE, no base model. About 16 GB of models plus 7 GB of venv on `/`.
 - The Macs take it from numtide's cache, so it's never a Rust build.
 ### The factory's services
 
-`hosts/pcs/bree/factory-services.nix` installs Dolt, the three loops and the factory's own T3 server as user
+`modules/factory-heart/` also installs Dolt, the three loops and the factory's own T3 server as user
 units, switched off. The unit text is auto-factory's: nix links to `~/.auto-factory/engine/systemd`, so change a
 unit there, not here. What they do and how to switch them on: auto-factory `docs/services.md`.
 
@@ -719,7 +720,7 @@ unit there, not here. What they do and how to switch them on: auto-factory `docs
 - **Before taking these units out of nix,** and before the deploy that does it, switch them off on bree:
   `systemctl --user disable --now auto-factory.target auto-factory-t3.service`. Else the services run on with no
   unit, and links in `~/.config` still start them at boot.
-- **T3 is pinned** in `t3-factory-package.nix` and named `t3-factory`. Greg's own server and `t3` stay on nixpkgs'
+- **T3 is pinned** in the module's `t3-factory-package.nix` and named `t3-factory`. Greg's own server and `t3` stay on nixpkgs'
   version, and `/upkeep` must not bump the pin: the factory uses an API that T3 may change.
 
 ## T3 Code
