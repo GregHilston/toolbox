@@ -440,6 +440,11 @@ factory-heart name="factory-heart" ref="main": (lima-vm "factory-heart" name ref
 lima-vm host name ref:
   #!/usr/bin/env bash
   set -euo pipefail
+  # The other VM's name would swap roles.
+  case {{name}} in
+    moria-worker|factory-heart)
+      [ {{name}} = {{host}} ] || { echo "{{name}} is the other VM's name." >&2; exit 1; } ;;
+  esac
   # Homebrew's older limactl refuses this VM.
   limactl=${LIMACTL:-/run/current-system/sw/bin/limactl}
   guest() { "$limactl" shell --start=false --workdir / {{name}} sudo "$@"; }
