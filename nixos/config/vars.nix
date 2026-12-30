@@ -105,6 +105,8 @@ in rec {
       bree = {
         # NixOS on the gaming PC; Avahi publishes bree.local.
         lan = "bree.local";
+        # DHCP; if it moves, Tailscale relays.
+        lanAddress = "192.168.1.209";
         tailscale = "100.116.111.77";
         user = "ghilston";
       };
