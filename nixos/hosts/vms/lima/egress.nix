@@ -5,10 +5,15 @@
   ...
 }: let
   cfg = config.custom.limaVm;
-  # Lima's fixed user-mode gateway; it also serves DNS.
-  gateway = "192.168.5.2";
+  inherit (cfg) gateway;
 in {
   options.custom.limaVm = {
+    gateway = lib.mkOption {
+      type = lib.types.str;
+      default = "192.168.5.2";
+      readOnly = true;
+      description = "Lima's user-mode gateway: DNS, and limactl's ssh.";
+    };
     allowOut = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [];
