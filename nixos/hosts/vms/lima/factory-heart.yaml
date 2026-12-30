@@ -1,0 +1,5 @@
+# A factory heart. Create or update it: `just factory-heart`.
+base: base.yaml
+cpus: 2
+memory: 4GiB
+disk: 40GiB

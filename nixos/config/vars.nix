@@ -139,6 +139,7 @@ in rec {
       };
       pixel = {
         lan = "192.168.1.201";
+        tailscale = "100.115.22.92";
         user = "u0_a305";
         sshPort = 8022; # Termux sshd
       };
@@ -150,5 +151,7 @@ in rec {
     hearts = {
       ${networking.hosts.bree.tailscale} = breeKey;
     };
+    # Each needs a `tailscale` address above.
+    workers = ["bree" "moria-worker"];
   };
 }

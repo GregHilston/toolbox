@@ -430,7 +430,14 @@ pi-web-setup:
 # Run on moria, after `just deploy` there. An update restarts services under
 # live runs: first `factory host off moria-worker "update"`.
 # Create the factory's worker VM, or update it to GitHub's main.
-moria-worker name="moria-worker" ref="main":
+moria-worker name="moria-worker" ref="main": (lima-vm "moria-worker" name ref)
+
+# Run on the Mac that hosts it, with Lima 2.3+.
+# Create a factory heart VM, or update it to GitHub's main.
+factory-heart name="factory-heart" ref="main": (lima-vm "factory-heart" name ref)
+
+[private]
+lima-vm host name ref:
   #!/usr/bin/env bash
   set -euo pipefail
   # Homebrew's older limactl refuses this VM.
@@ -438,7 +445,7 @@ moria-worker name="moria-worker" ref="main":
   guest() { "$limactl" shell --start=false --workdir / {{name}} sudo "$@"; }
   rebuild() {
     # Never the VM's own checkout: its user could edit root's config.
-    guest nixos-rebuild "$1" --refresh --flake "github:GregHilston/toolbox?dir=nixos&ref={{ref}}#moria-worker" \
+    guest nixos-rebuild "$1" --refresh --flake "github:GregHilston/toolbox?dir=nixos&ref={{ref}}#{{host}}" \
       --option extra-substituters https://cache.numtide.com \
       --option extra-trusted-public-keys niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
   }
@@ -446,7 +453,7 @@ moria-worker name="moria-worker" ref="main":
   if ! "$limactl" list -q | grep -qx {{name}}; then
     # A half-made VM can't be updated: start over.
     trap '"$limactl" delete --force {{name}}' EXIT
-    "$limactl" start --tty=false --name={{name}} hosts/vms/lima/moria-worker.yaml
+    "$limactl" start --tty=false --name={{name}} hosts/vms/lima/{{host}}.yaml
     # This flake keeps kernels off the small ESP.
     guest umount /boot
     guest mkdir -p /boot/efi
