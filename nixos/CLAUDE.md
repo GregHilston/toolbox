@@ -645,8 +645,8 @@ it, and later updates it to GitHub's main. Log: `~/Library/Logs/moria-worker.log
 - **`lima/egress.nix` is the boundary.** Without it the guest reaches moria's loopback and T3 server.
   Only root changes it, so the guest's `ghilston` gets no wheel, docker, nix `trusted-users` or
   tailscale operator, and root never builds from a path `ghilston` can write.
-- **Admin access** is `limactl shell moria-worker`, from moria, as `lima`, who has sudo. bree alone
-  may ssh in as `ghilston`.
+- **Admin access** is `limactl shell moria-worker`, from moria, as `lima`, who has sudo. Only a
+  heart may ssh in as `ghilston`: `factory.hearts` in `config/vars.nix` lists them, one line each.
 - **x86_64 binaries run under qemu-user** (`game.nix`), to test-start a game's export. Nix there
   still builds nothing for x86_64.
 - **Update it whenever bree is deployed**, so `bd` and `dolt` match. Nothing updates it by itself.

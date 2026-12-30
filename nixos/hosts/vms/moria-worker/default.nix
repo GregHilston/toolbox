@@ -4,7 +4,7 @@
   vars,
   ...
 }: let
-  bree = vars.networking.hosts.bree.tailscale;
+  hearts = lib.attrNames vars.factory.hearts;
 in {
   imports = [
     ../lima/base.nix
@@ -14,13 +14,13 @@ in {
 
   networking.hostName = "moria-worker";
 
-  # Only bree: never moria, LAN, tailnet.
+  # Only a heart: never moria, LAN, tailnet.
   custom.limaVm = {
     # ssh, both egress proxies, Dolt.
-    allowOut = ["ip daddr ${bree} tcp dport { 22, 3128, 3129, 3307 } accept"];
-    sshFrom = [bree];
+    allowOut = map (h: "ip daddr ${h} tcp dport { 22, 3128, 3129, 3307 } accept") hearts;
+    sshFrom = hearts;
   };
-  users.users.${vars.user.name}.openssh.authorizedKeys.keys = lib.filter (lib.hasSuffix " bree") vars.user.authorizedKeys;
+  users.users.${vars.user.name}.openssh.authorizedKeys.keys = lib.attrValues vars.factory.hearts;
   # A run must not add keys to its own login.
   services.openssh.authorizedKeysInHomedir = false;
 }
