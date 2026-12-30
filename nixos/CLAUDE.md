@@ -720,7 +720,7 @@ unit there, not here. What they do and how to switch them on: auto-factory `docs
 - **Before taking these units out of nix,** and before the deploy that does it, switch them off on bree:
   `systemctl --user disable --now auto-factory.target auto-factory-t3.service`. Else the services run on with no
   unit, and links in `~/.config` still start them at boot.
-- **T3 is pinned** in the module's `t3-factory-package.nix` and named `t3-factory`. Greg's own server and `t3` stay on nixpkgs'
+- **T3 is pinned** in the module's `t3-factory-package.nix`, for x86_64 and aarch64, and named `t3-factory`. Greg's own server and `t3` stay on nixpkgs'
   version, and `/upkeep` must not bump the pin: the factory uses an API that T3 may change.
 
 ## T3 Code
