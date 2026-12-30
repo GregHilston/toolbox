@@ -672,7 +672,8 @@ hand for the first build.
   tailnet. Nothing here runs a server on 3773.
 - **ssh:** only bree and moria (and `limactl`) get a shell. Every other source, a run on the VM
   included, gets the gate script and nothing else, by the keys in `factory.gateKeys`. No key in a
-  home folder counts. bree is also a worker, so its gate key is held by its `command=` alone.
+  home folder counts. bree is also a worker, so its gate key is held by its `command=` alone. A
+  worker with a tailnet address and no gate key fails the evaluation.
 - **Log it in once:** `limactl shell factory-heart sudo tailscale up --accept-dns=false`.
 - **Give it its own gate key:** as `ghilston` in the VM, `ssh-keygen -t ed25519 -N "" -f
   ~/.ssh/factory_moria`, add the public half to `factory.gateKeys` as `factory-heart`, merge, and
