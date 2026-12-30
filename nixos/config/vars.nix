@@ -132,6 +132,7 @@ in rec {
       };
       # Lima VM on moria; hearts ssh in.
       moria-worker = {
+        tailscale = "100.103.52.37";
         user = "ghilston";
       };
       fob = {
