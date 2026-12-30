@@ -1,5 +1,9 @@
-# What proving a game export needs.
-{inputs, ...}: let
+# What proving and drawing a game needs.
+{
+  inputs,
+  pkgs,
+  ...
+}: let
   inherit (inputs.nixpkgs.legacyPackages.x86_64-linux) glibc;
 in {
   boot.binfmt = {
@@ -12,4 +16,7 @@ in {
   };
   # The loader those binaries ask for.
   systemd.tmpfiles.rules = ["L+ /lib64/ld-linux-x86-64.so.2 - - - - ${glibc}/lib/ld-linux-x86-64.so.2"];
+
+  # For art sheets.
+  environment.systemPackages = [pkgs.imagemagick];
 }
