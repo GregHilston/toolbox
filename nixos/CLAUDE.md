@@ -593,6 +593,21 @@ the shell route; it calls its native `image_generate` tool on a ComfyUI backend 
   after two minutes, so a 20+ step model takes minutes per image. Prefer few-step
   distilled models; see `docs/image-models.md` → "Re-evaluating".
 
+## Camera vision model on dungeon
+
+`modules/darwin/camera-vlm.nix`: `llama-server` (nixpkgs `llama-cpp`, from cache.nixos.org) with
+LFM3-VL-2B Q6 on `127.0.0.1:8077`, alias `lfm3-vl-2b`, for Frigate's descriptions when moria is
+away. Home-lab `docs/local-llms.md` has the numbers.
+
+- **Nothing compiles on dungeon.** Homebrew's `llama.cpp` bottle is macOS 27 only, so on dungeon
+  (macOS 15) brew would build it. Keep the nix package.
+- **The model files are `fetchurl`, pinned by hash** to a Hugging Face commit. Bump the commit
+  and both hashes together.
+- **Loopback only, no key.** Never bind it wider.
+- **A nightly restart (05:45) is the memory guard** and the log rotation. macOS has no process
+  memory cap. The memory-pressure alert is the second line.
+- `camera_vlm_up` and `camera_vlm_model_info` reach Prometheus through `bin/camera-vlm-textfile.sh`.
+
 ## Factory Dolt on bree
 
 bree hosts the auto-factory's Dolt ticket database on port 3307, open on `tailscale0` only.
