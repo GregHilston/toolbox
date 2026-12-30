@@ -14,6 +14,11 @@ in {
       default = [];
       description = "nftables rules accepted before private ranges are refused.";
     };
+    direct = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [];
+      description = "LAN addresses Tailscale may reach without a relay.";
+    };
     sshFrom = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [];
@@ -48,6 +53,7 @@ in {
             ip daddr ${gateway} udp dport { 53, 67 } accept
             ip daddr ${gateway} tcp dport 53 accept
             ${lib.concatStringsSep "\n" cfg.allowOut}
+            ${lib.concatMapStringsSep "\n" (a: "ip daddr ${a} udp dport 41641 accept") cfg.direct}
             ip daddr @closed reject with icmpx admin-prohibited
           }
         '';

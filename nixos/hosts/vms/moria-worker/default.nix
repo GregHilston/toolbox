@@ -16,10 +16,12 @@ in {
 
   networking.hostName = "moria-worker";
 
-  # Out: hearts only, never Greg's machines.
+  # Out to hearts only.
   custom.limaVm = {
     # ssh, both egress proxies, Dolt.
     allowOut = map (h: "ip daddr ${h} tcp dport { 22, 3128, 3129, 3307 } accept") hearts;
+    # Hearts on this home network.
+    direct = [vars.networking.hosts.bree.lanAddress];
     sshFrom = lib.unique (hearts ++ map (n: vars.networking.hosts.${n}.tailscale) gregs);
   };
   users.users.${vars.user.name}.openssh.authorizedKeys.keys =
