@@ -463,6 +463,9 @@ lima-vm host name ref:
     # A half-made VM can't be updated: start over.
     trap '"$limactl" delete --force {{name}}' EXIT
     "$limactl" start --tty=false {{name}}
+    # The image has no swap to build with.
+    guest sh -c 'modprobe zram && dev=$(zramctl -f -s 4G) && mkswap "$dev" && swapon "$dev"' \
+      || echo "No zram: building without it." >&2
     # This flake keeps kernels off the small ESP.
     guest umount /boot
     guest mkdir -p /boot/efi

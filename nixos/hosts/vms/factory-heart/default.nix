@@ -30,6 +30,8 @@ in {
   ];
 
   networking.hostName = "factory-heart";
+  # 4 GB is tight for a rebuild.
+  zramSwap.enable = true;
 
   custom.limaVm = {
     allowOut =
