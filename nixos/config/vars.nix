@@ -130,7 +130,7 @@ in rec {
         tailscale = "100.110.73.48";
         user = "ghilston";
       };
-      # Lima VM on moria; hearts ssh in.
+      # Lima VM on moria.
       moria-worker = {
         tailscale = "100.103.52.37";
         user = "ghilston";
