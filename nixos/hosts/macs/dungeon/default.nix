@@ -81,6 +81,23 @@
     };
   };
 
+  # A job from home-lab/scripts, never run on deploy.
+  mkScriptAgent = name: command: schedule: {
+    serviceConfig =
+      {
+        ProgramArguments =
+          [
+            "/bin/bash"
+            "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/${builtins.head command}"
+          ]
+          ++ builtins.tail command;
+        RunAtLoad = false;
+        StandardOutPath = "/Users/${vars.user.name}/Library/Logs/${name}.log";
+        StandardErrorPath = "/Users/${vars.user.name}/Library/Logs/${name}.log";
+      }
+      // schedule;
+  };
+
   # A Claude Remote Control server for one ~/Git repo, so the Claude app can
   # start sessions in it (toolbox bin/claude-rc.sh). KeepAlive because the
   # server exits when it has been offline for a while.
@@ -478,6 +495,36 @@ in {
     };
   };
 
+  launchd.user.agents.digest-morning = mkScriptAgent "digest-morning" ["digest-run.sh" "morning"] {
+    StartCalendarInterval = [
+      {
+        Hour = 4;
+        Minute = 15;
+      }
+    ];
+  };
+  launchd.user.agents.market-alert = mkScriptAgent "market-alert" ["digest-run.sh" "market-alert"] {
+    StartCalendarInterval = map (hour: {
+      Hour = hour;
+      Minute = 0;
+    }) (lib.range 7 22);
+  };
+  launchd.user.agents.lab-report = mkScriptAgent "lab-report" ["digest-run.sh" "lab"] {
+    StartCalendarInterval = [
+      {
+        Weekday = 0;
+        Hour = 6;
+        Minute = 30;
+      }
+    ];
+  };
+  launchd.user.agents.notes-pull = mkScriptAgent "notes-pull" ["notes-pull.sh"] {
+    StartInterval = 3600;
+  };
+  launchd.user.agents.alert-triage = mkScriptAgent "alert-triage" ["alert-triage.sh"] {
+    StartInterval = 300;
+  };
+
   # 8767: 8765 is OrbStack's. Never bind 0.0.0.0: the login header
   # is only trustworthy behind `tailscale serve`, which is a manual command (runbook).
   # PATH: the ingester shells out to `hc`, which lives in ~/.local/bin.
@@ -504,8 +551,10 @@ in {
         DRADIS_PUSHOVER_FILE = "/Users/${vars.user.name}/.config/dradis/pushover.json";
         DRADIS_VAULT = "/Users/${vars.user.name}/Git/notes";
         DRADIS_SERVICES_YAML = "/Users/${vars.user.name}/${vars.paths.homeLab}/homepage/services.yaml";
-        DRADIS_INTERESTS_FILE = "/Users/${vars.user.name}/home-lab-config/hermes/digest/state/interests.json";
-        DRADIS_TODAY_FILE = "/Users/${vars.user.name}/home-lab-config/hermes/digest/state/today.html";
+        DRADIS_INTERESTS_FILE = "/Users/${vars.user.name}/home-lab-config/digest/state/interests.json";
+        DRADIS_TODAY_FILE = "/Users/${vars.user.name}/home-lab-config/digest/state/today.html";
+        # Empty disables the form, which needs Hermes.
+        DRADIS_RESEARCH_CMD = "";
         DRADIS_GRAFANA_URL = "https://grafana.grehg2.xyz";
         PATH = "/Users/${vars.user.name}/.local/bin:/etc/profiles/per-user/${vars.user.name}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin";
       };
