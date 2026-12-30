@@ -661,7 +661,8 @@ it, and later updates it to GitHub's main. Log: `~/Library/Logs/moria-worker.log
 
 `hosts/vms/factory-heart/` is a factory heart in a Lima VM on a Mac: `modules/factory-heart/` on
 the worker VM's base. `just factory-heart` creates it, and later updates it to GitHub's main, on
-a Mac with Lima 2.3+. Nothing here starts it at login.
+a Mac with Lima 2.3+. Nothing here starts it at login. It has zram, and the recipe adds it by
+hand for the first build.
 
 - **Outbound:** the internet, ssh to `factory.workers` in `config/vars.nix`, the model gateway on
   443, and ComfyUI (8188) on bree and moria. A worker without a `tailscale` address there is left
