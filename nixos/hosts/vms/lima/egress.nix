@@ -58,7 +58,8 @@ in {
             ip daddr ${gateway} udp dport { 53, 67 } accept
             ip daddr ${gateway} tcp dport 53 accept
             ${lib.concatStringsSep "\n" cfg.allowOut}
-            ${lib.concatMapStringsSep "\n" (a: "ip daddr ${a} udp dport 41641 accept") cfg.direct}
+            # Root's sockets only: tailscaled's, not runs'.
+            ${lib.concatMapStringsSep "\n" (a: "meta skuid 0 ip daddr ${a} udp dport 41641 accept") cfg.direct}
             ip daddr @closed reject with icmpx admin-prohibited
           }
         '';

@@ -643,7 +643,8 @@ it, and later updates it to GitHub's main. Log: `~/Library/Logs/moria-worker.log
 `hosts/vms/lima/` holds what it shares with the heart VM: the guest, its base and its firewall.
 
 - **`lima/egress.nix` is the boundary.** Without it the guest reaches moria's loopback and T3 server.
-  One LAN exception: UDP 41641 to bree's `lanAddress`, so Tailscale needn't relay their traffic.
+  One LAN exception, for root's sockets alone: UDP 41641 to bree's `lanAddress`, so Tailscale needn't
+  relay their traffic.
   Only root changes it, so the guest's `ghilston` gets no wheel, docker, nix `trusted-users` or
   tailscale operator, and root never builds from a path `ghilston` can write.
 - **Admin access** is `limactl shell moria-worker`, from moria, as `lima`, who has sudo. As
