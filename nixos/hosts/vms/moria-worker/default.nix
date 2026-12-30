@@ -49,6 +49,16 @@ in {
     extraSetFlags = ["--accept-dns=false"];
   };
 
+  # timesyncd never catches up after moria sleeps.
+  services.chrony = {
+    enable = true;
+    servers = [];
+    extraConfig = ''
+      pool 2.nixos.pool.ntp.org iburst maxpoll 6
+      makestep 1 -1
+    '';
+  };
+
   nix.settings = {
     experimental-features = ["nix-command" "flakes"];
     connect-timeout = 5;
