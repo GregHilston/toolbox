@@ -14,7 +14,6 @@
     ../../../modules/darwin/omlx.nix
     # FluidVoice: Caps Lock dictates; Shift/Option pick Command/Write Mode.
     ../../../modules/darwin/fluidvoice.nix
-    ../../../modules/darwin/hermes-desktop.nix
     ../../../modules/darwin/t3code-policy.nix
   ];
 
@@ -165,8 +164,6 @@
   };
 
   services.fluidvoice.enable = true;
-
-  services.hermesDesktop.enable = true;
 
   home-manager.users.${vars.user.name} = {
     # Personal metered spend, never from work.

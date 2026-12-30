@@ -287,8 +287,6 @@
     qpwgraph
     pavucontrol
     gpu-screen-recorder-gtk
-    # ~3.5 GB closure: bundles the whole agent.
-    inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.desktop
   ];
 
   home-manager = {
