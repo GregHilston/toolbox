@@ -6,7 +6,7 @@
   vars,
   ...
 }: let
-  inherit (vars.networking) hosts tailnet;
+  inherit (vars.networking) hosts tailnet modelGateway;
   # One without a tailnet address waits.
   workers = lib.filter (n: hosts.${n} ? tailscale) vars.factory.workers;
   addresses = map (n: hosts.${n}.tailscale);
@@ -21,12 +21,21 @@ in {
   networking.hostName = "factory-heart";
 
   custom.limaVm = {
-    allowOut = map (a: "ip daddr ${a} tcp dport 22 accept") (addresses workers);
+    allowOut =
+      map (a: "ip daddr ${a} tcp dport 22 accept") (addresses workers)
+      # The proxy dials these for pi runs.
+      ++ [
+        "ip daddr ${modelGateway.tailscale} tcp dport 443 accept"
+        "ip daddr { ${lib.concatStringsSep ", " (addresses ["bree" "moria"])} } tcp dport 8188 accept"
+      ];
     # Workers ssh in too, for the gate.
     sshFrom = addresses (lib.unique (gregs ++ workers));
   };
   # No MagicDNS here, and ssh uses names.
-  networking.hosts = lib.listToAttrs (map (n: lib.nameValuePair hosts.${n}.tailscale ["${n}.${tailnet}"]) workers);
+  networking.hosts =
+    lib.listToAttrs (map (n: lib.nameValuePair hosts.${n}.tailscale ["${n}.${tailnet}"]) workers)
+    # Other DNS gives it a LAN address.
+    // {${modelGateway.tailscale} = [modelGateway.domain];};
   # The box proxy, and Greg's T3 server.
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [3129 3773];
 

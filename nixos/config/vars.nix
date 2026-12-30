@@ -54,6 +54,11 @@ in rec {
   networking = {
     # MagicDNS suffix: <tailscale node name>.<tailnet>.
     tailnet = "tail1b9d9.ts.net";
+    # The model gateway, by tailnet address.
+    modelGateway = {
+      domain = "llm.grehg2.xyz";
+      tailscale = "100.103.22.125";
+    };
     hosts = {
       unraid = {
         lan = "192.168.1.2";
