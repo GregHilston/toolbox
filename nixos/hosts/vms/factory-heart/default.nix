@@ -21,7 +21,8 @@
     text = lib.concatMapStrings (n: gateLine n + "\n") names;
   };
   # Workers Greg doesn't also sit at.
-  pureWorkers = lib.filter (n: gateKeys ? ${n}) (lib.subtractLists gregs workers);
+  pureWorkers = lib.subtractLists gregs workers;
+  keyless = lib.filter (n: !(gateKeys ? ${n})) workers;
   admins = addresses gregs ++ [config.custom.limaVm.gateway];
 in {
   imports = [
@@ -30,6 +31,13 @@ in {
   ];
 
   networking.hostName = "factory-heart";
+  # It could try every other worker's key.
+  assertions = [
+    {
+      assertion = keyless == [];
+      message = "factory.gateKeys lacks: ${toString keyless}";
+    }
+  ];
   # 4 GB is tight for a rebuild.
   zramSwap.enable = true;
 
