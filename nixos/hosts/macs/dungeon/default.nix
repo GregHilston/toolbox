@@ -81,23 +81,6 @@
     };
   };
 
-  # A job from home-lab/scripts, never run on deploy.
-  mkScriptAgent = name: command: schedule: {
-    serviceConfig =
-      {
-        ProgramArguments =
-          [
-            "/bin/bash"
-            "/Users/${vars.user.name}/${vars.paths.homeLab}/scripts/${builtins.head command}"
-          ]
-          ++ builtins.tail command;
-        RunAtLoad = false;
-        StandardOutPath = "/Users/${vars.user.name}/Library/Logs/${name}.log";
-        StandardErrorPath = "/Users/${vars.user.name}/Library/Logs/${name}.log";
-      }
-      // schedule;
-  };
-
   # A Claude Remote Control server for one ~/Git repo, so the Claude app can
   # start sessions in it (toolbox bin/claude-rc.sh). KeepAlive because the
   # server exits when it has been offline for a while.
@@ -493,36 +476,6 @@ in {
       StandardOutPath = "/Users/${vars.user.name}/Library/Logs/arr-language-check.log";
       StandardErrorPath = "/Users/${vars.user.name}/Library/Logs/arr-language-check.log";
     };
-  };
-
-  launchd.user.agents.digest-morning = mkScriptAgent "digest-morning" ["digest-run.sh" "morning"] {
-    StartCalendarInterval = [
-      {
-        Hour = 4;
-        Minute = 15;
-      }
-    ];
-  };
-  launchd.user.agents.market-alert = mkScriptAgent "market-alert" ["digest-run.sh" "market-alert"] {
-    StartCalendarInterval = map (hour: {
-      Hour = hour;
-      Minute = 0;
-    }) (lib.range 7 22);
-  };
-  launchd.user.agents.lab-report = mkScriptAgent "lab-report" ["digest-run.sh" "lab"] {
-    StartCalendarInterval = [
-      {
-        Weekday = 0;
-        Hour = 6;
-        Minute = 30;
-      }
-    ];
-  };
-  launchd.user.agents.notes-pull = mkScriptAgent "notes-pull" ["notes-pull.sh"] {
-    StartInterval = 3600;
-  };
-  launchd.user.agents.alert-triage = mkScriptAgent "alert-triage" ["alert-triage.sh"] {
-    StartInterval = 300;
   };
 
   # 8767: 8765 is OrbStack's. Never bind 0.0.0.0: the login header
