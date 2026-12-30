@@ -640,7 +640,7 @@ engine's `.venv` exists: build it on bree (`uv sync`), never copy moria's.
 `hosts/vms/moria-worker/` is a NixOS guest in Lima that takes factory runs, so macOS never runs
 factory code. `modules/darwin/moria-worker.nix` starts it at login; `just moria-worker` creates
 it, and later updates it to GitHub's main. Log: `~/Library/Logs/moria-worker.log`.
-`hosts/vms/lima/` holds what factory VMs share: the guest, its base and its firewall.
+`hosts/vms/lima/` holds what it shares with the heart VM: the guest, its base and its firewall.
 
 - **`lima/egress.nix` is the boundary.** Without it the guest reaches moria's loopback and T3 server.
   Only root changes it, so the guest's `ghilston` gets no wheel, docker, nix `trusted-users` or
@@ -654,6 +654,22 @@ it, and later updates it to GitHub's main. Log: `~/Library/Logs/moria-worker.log
   `factory host off moria-worker "deploy"` first.
 - Homebrew's `limactl` on moria is older and refuses this VM; use `/run/current-system/sw/bin/limactl`
   until `brew uninstall lima`.
+
+## Factory heart VM
+
+`hosts/vms/factory-heart/` is a factory heart in a Lima VM on a Mac: `modules/factory-heart/` on
+the worker VM's base. `just factory-heart` creates it, and later updates it to GitHub's main, on
+a Mac with Lima 2.3+. Nothing here starts it at login.
+
+- **Outbound:** the internet, and ssh to `factory.workers` in `config/vars.nix`. A worker without a
+  `tailscale` address there is left out until it has one.
+- **Inbound:** ssh from Greg's machines and the workers; 3307, 3128, 3129, 3774 and 3773 on the
+  tailnet. Nothing here runs a server on 3773.
+- **Log it in once:** `limactl shell factory-heart sudo tailscale up --accept-dns=false`.
+- **Then let workers answer it:** add its address and key to `factory.hearts` and update moria's
+  VM. bree doesn't read that list: give it the key by hand.
+- **No sudo for `ghilston`,** and no tailscale operator: `factory-dolt-serve.service` shares
+  Dolt's port for it.
 
 ## ComfyUI on bree
 
