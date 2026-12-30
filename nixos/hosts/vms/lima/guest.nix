@@ -9,7 +9,7 @@ in {
   imports = [(modulesPath + "/profiles/qemu-guest.nix")];
 
   boot = {
-    # Shows up in moria's ~/.lima/moria-worker/serialv.log.
+    # Shows up in ~/.lima/<vm>/serialv.log on host.
     kernelParams = ["console=hvc0"];
     growPartition = true;
     # The image's 250 MB ESP holds two kernels.
