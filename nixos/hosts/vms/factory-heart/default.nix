@@ -40,8 +40,7 @@ in {
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [3129 3773];
 
   # Gate keys also land in ~/.ssh/authorized_keys.
-  users.users.${vars.user.name}.openssh.authorizedKeys.keys =
-    lib.filter (k: lib.any (n: lib.hasInfix " ${n}" k) gregs) vars.user.authorizedKeys;
+  users.users.${vars.user.name}.openssh.authorizedKeys.keys = [vars.sshKeys.bree vars.sshKeys.moria];
 
   # Dolt's unit can't: the user isn't operator.
   systemd.services.factory-dolt-serve = {
