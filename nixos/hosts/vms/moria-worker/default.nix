@@ -10,6 +10,7 @@
 in {
   imports = [
     ./egress.nix
+    ./game.nix
     ./lima-guest.nix
     ../../../modules/common/upkeep.nix
     ../../../modules/codex.nix
