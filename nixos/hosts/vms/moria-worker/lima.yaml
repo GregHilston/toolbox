@@ -8,7 +8,7 @@ images:
     arch: aarch64
     digest: sha256:dc40482a45929e4cf86ad57425e1c6ac1b376fd81111cc93ba3c9b34e7f900b6
 cpus: 10
-memory: 24GiB
+memory: 64GiB
 disk: 200GiB
 plain: true
 mounts: []
