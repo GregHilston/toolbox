@@ -661,8 +661,9 @@ it, and later updates it to GitHub's main. Log: `~/Library/Logs/moria-worker.log
 the worker VM's base. `just factory-heart` creates it, and later updates it to GitHub's main, on
 a Mac with Lima 2.3+. Nothing here starts it at login.
 
-- **Outbound:** the internet, and ssh to `factory.workers` in `config/vars.nix`. A worker without a
-  `tailscale` address there is left out until it has one.
+- **Outbound:** the internet, ssh to `factory.workers` in `config/vars.nix`, the model gateway on
+  443, and ComfyUI (8188) on bree and moria. A worker without a `tailscale` address there is left
+  out until it has one. `/etc/hosts` pins the gateway's name to its tailnet address.
 - **Inbound:** ssh from Greg's machines and the workers; 3307, 3128, 3129, 3774 and 3773 on the
   tailnet. Nothing here runs a server on 3773.
 - **Log it in once:** `limactl shell factory-heart sudo tailscale up --accept-dns=false`.
