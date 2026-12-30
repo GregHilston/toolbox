@@ -1,10 +1,27 @@
-# What the VM may reach: the internet and bree, never moria, the LAN or the tailnet.
-{vars, ...}: let
-  bree = vars.networking.hosts.bree.tailscale;
+# The internet, plus what each VM names.
+{
+  config,
+  lib,
+  ...
+}: let
+  cfg = config.custom.limaVm;
   # Lima's fixed user-mode gateway; it also serves DNS.
   gateway = "192.168.5.2";
 in {
-  networking = {
+  options.custom.limaVm = {
+    allowOut = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [];
+      description = "nftables rules accepted before private ranges are refused.";
+    };
+    sshFrom = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [];
+      description = "Addresses that may ssh in, besides Lima.";
+    };
+  };
+
+  config.networking = {
     useNetworkd = true;
     useDHCP = true;
 
@@ -30,17 +47,15 @@ in {
             ct direction reply accept
             ip daddr ${gateway} udp dport { 53, 67 } accept
             ip daddr ${gateway} tcp dport 53 accept
-            # ssh, both egress proxies, Dolt.
-            ip daddr ${bree} tcp dport { 22, 3128, 3129, 3307 } accept
+            ${lib.concatStringsSep "\n" cfg.allowOut}
             ip daddr @closed reject with icmpx admin-prohibited
           }
         '';
       };
     };
 
-    # ssh: bree, and Lima from moria.
     firewall.extraInputRules = ''
-      ip saddr { ${gateway}, ${bree} } tcp dport 22 accept
+      ip saddr { ${lib.concatStringsSep ", " ([gateway] ++ cfg.sshFrom)} } tcp dport 22 accept
     '';
   };
 }

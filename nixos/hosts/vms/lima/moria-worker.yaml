@@ -1,0 +1,5 @@
+# The factory's worker VM on moria. Create or update it: `just moria-worker`.
+base: base.yaml
+cpus: 10
+memory: 64GiB
+disk: 200GiB

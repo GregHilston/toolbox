@@ -446,7 +446,7 @@ moria-worker name="moria-worker" ref="main":
   if ! "$limactl" list -q | grep -qx {{name}}; then
     # A half-made VM can't be updated: start over.
     trap '"$limactl" delete --force {{name}}' EXIT
-    "$limactl" start --tty=false --name={{name}} hosts/vms/moria-worker/lima.yaml
+    "$limactl" start --tty=false --name={{name}} hosts/vms/lima/moria-worker.yaml
     # This flake keeps kernels off the small ESP.
     guest umount /boot
     guest mkdir -p /boot/efi
