@@ -645,6 +645,8 @@ it, and later updates it to GitHub's main. Log: `~/Library/Logs/moria-worker.log
   tailscale operator, and root never builds from a path `ghilston` can write.
 - **Admin access** is `limactl shell moria-worker`, from moria, as `lima`, who has sudo. bree alone
   may ssh in as `ghilston`.
+- **x86_64 binaries run under qemu-user** (`game.nix`), to test-start a game's export. Nix there
+  still builds nothing for x86_64.
 - **Update it whenever bree is deployed**, so `bd` and `dolt` match. Nothing updates it by itself.
 - **A deploy of moria that changes Lima or the agent restarts the VM** and ends its runs:
   `factory host off moria-worker "deploy"` first.
