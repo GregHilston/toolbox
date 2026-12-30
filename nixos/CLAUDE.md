@@ -666,9 +666,15 @@ a Mac with Lima 2.3+. Nothing here starts it at login.
 - **Outbound:** the internet, ssh to `factory.workers` in `config/vars.nix`, the model gateway on
   443, and ComfyUI (8188) on bree and moria. A worker without a `tailscale` address there is left
   out until it has one. `/etc/hosts` pins the gateway's name to its tailnet address.
-- **Inbound:** ssh from bree and moria, and from the workers for the gate; 3307, 3128, 3129, 3774 and 3773 on the
+- **Inbound:** ssh from bree, moria and the workers; 3307, 3128, 3129, 3774 and 3773 on the
   tailnet. Nothing here runs a server on 3773.
+- **ssh:** only bree and moria (and `limactl`) get a shell. Every other source, a run on the VM
+  included, gets the gate script and nothing else, by the keys in `factory.gateKeys`. No key in a
+  home folder counts. bree is also a worker, so its gate key is held by its `command=` alone.
 - **Log it in once:** `limactl shell factory-heart sudo tailscale up --accept-dns=false`.
+- **Give it its own gate key:** as `ghilston` in the VM, `ssh-keygen -t ed25519 -N "" -f
+  ~/.ssh/factory_moria`, add the public half to `factory.gateKeys` as `factory-heart`, merge, and
+  run `just factory-heart` again. Its own runs need it.
 - **Then let workers answer it:** add its address and key to `factory.hearts` and update moria's
   VM. bree doesn't read that list: give it the key by hand.
 - **No sudo for `ghilston`,** and no tailscale operator: `factory-dolt-serve.service` shares

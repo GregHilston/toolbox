@@ -164,5 +164,10 @@ in rec {
     };
     # Each needs a `tailscale` address above.
     workers = ["bree" "moria-worker"];
+    # Public gate keys, by machine name.
+    gateKeys = {
+      bree = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKsLPLeTdR9FEBTKeKyxJfUEzsdEpLVUdFVgOZB5a6zU factory_moria@bree";
+      moria-worker = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC19FVyROFqwxlLli/Z7mDcDKg5wu6PZlNyStgxG1vxc factory_moria@moria-worker";
+    };
   };
 }
