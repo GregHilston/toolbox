@@ -42,6 +42,8 @@ LAUNCHCTL = """PID\tStatus\tLabel
 30\t-15\tcom.example.reporter
 40\t0\tapplication.com.example.Editor.123.456
 -\t0\torg.nixos.idle-job
+60\t0\torg.nixos.worker alpha
+70\t0\torg.nixos.worker beta
 """
 
 NAMED_PS = """  20     1 /opt/venv/bin/python
@@ -53,11 +55,13 @@ NAMED_PS = """  20     1 /opt/venv/bin/python
   40     1 /usr/local/bin/python3.11
   41    40 /bin/sh
   50     1 /usr/local/bin/node
+  60     1 /opt/venv/bin/python
+  70     1 /opt/venv/bin/python
 """
 
 # A power of two each, so every sum is unambiguous.
 NAMED_TOP = "PID MEM CMPRS\n" + "".join(
-    f"{pid} {100 << i}M 0B\n" for i, pid in enumerate((20, 30, 31, 32, 33, 34, 40, 41, 50))
+    f"{pid} {100 << i}M 0B\n" for i, pid in enumerate((20, 30, 31, 32, 33, 34, 40, 41, 50, 60, 70))
 )
 
 
@@ -173,6 +177,8 @@ class TestMacMemoryTextfile(unittest.TestCase):
             "python3.11": 6400,  # application.* labels are ignored
             "sh": 12800,
             "node": 25600,
+            "worker alpha": 51200,
+            "worker beta": 102400,
         }
         for app, mib in sizes.items():
             self.assertIn(f'mac_process_memory_bytes{{app="{app}"}} {mib << 20}\n', prom)

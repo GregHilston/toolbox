@@ -49,7 +49,8 @@ by_app="$(awk '
   }
   src == "launchd" {
     # application.* labels change on every launch.
-    if ($1 ~ /^[0-9]+$/ && $3 !~ /^application\./) { sub(/^org\.nixos\./, "", $3); job[$1] = $3 }
+    label = $0; sub(/^[^\t]*\t[^\t]*\t/, "", label)
+    if ($1 ~ /^[0-9]+$/ && label !~ /^application\./) { sub(/^org\.nixos\./, "", label); job[$1] = label }
     next
   }
   src == "ps" {
