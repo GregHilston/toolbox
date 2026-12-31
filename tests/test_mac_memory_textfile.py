@@ -57,11 +57,14 @@ NAMED_PS = """  20     1 /opt/venv/bin/python
   50     1 /usr/local/bin/node
   60     1 /opt/venv/bin/python
   70     1 /opt/venv/bin/python
+  71    20 /bin/dash
+  72    20 /opt/venv/bin/python3.13t
+  73    20 /usr/bin/ssh
 """
 
 # A power of two each, so every sum is unambiguous.
 NAMED_TOP = "PID MEM CMPRS\n" + "".join(
-    f"{pid} {100 << i}M 0B\n" for i, pid in enumerate((20, 30, 31, 32, 33, 34, 40, 41, 50, 60, 70))
+    f"{pid} {100 << i}M 0B\n" for i, pid in enumerate((20, 30, 31, 32, 33, 34, 40, 41, 50, 60, 70, 71, 72, 73))
 )
 
 
@@ -171,7 +174,7 @@ class TestMacMemoryTextfile(unittest.TestCase):
         rc, prom = run("exit 1", ps=cat(NAMED_PS), top=cat(NAMED_TOP))
         self.assertEqual(rc, 0)
         sizes = {
-            "weather-bot": 100 + 800 + 1600,  # itself and two shells under it
+            "weather-bot": 100 + 800 + 1600 + 204800 + 409600,  # itself and its interpreters
             "com.example.reporter": 200 + 400,
             "helperd": 3200,  # only interpreters take a label
             "python3.11": 6400,  # application.* labels are ignored
@@ -179,6 +182,7 @@ class TestMacMemoryTextfile(unittest.TestCase):
             "node": 25600,
             "worker alpha": 51200,
             "worker beta": 102400,
+            "ssh": 819200,
         }
         for app, mib in sizes.items():
             self.assertIn(f'mac_process_memory_bytes{{app="{app}"}} {mib << 20}\n', prom)

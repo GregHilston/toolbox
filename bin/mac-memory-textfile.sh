@@ -58,7 +58,7 @@ by_app="$(awk '
     if (c ~ /\/claude\/versions\//) g = "claude"
     else if (match(c, /[^\/]+\.app\//)) g = substr(c, RSTART, RLENGTH - 5)
     else { n = split(c, p, "/"); g = p[n] }
-    if (g ~ /^([Pp]ython[0-9.]*|node|-?(ba|z)?sh)$/)
+    if (g ~ /^(python.*|Python|node|-?(ba|z|da|k|c|tc|fi)?sh)$/)
       g = pid in job ? job[pid] : parent in job ? job[parent] : g
     gsub(/["\\]/, "", g); app[pid] = g; next
   }
