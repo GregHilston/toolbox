@@ -16,26 +16,29 @@ OUT="$TEXTFILE_DIR/memory.prom"
 TMP="$OUT.$$"
 trap 'rm -f "$TMP"' EXIT
 
+# A hung step must not hold the counters.
+bounded() { perl -e 'alarm shift; exec @ARGV or exit 127' "${MAC_MEMORY_STEP_TIMEOUT:-5}" "$@"; }
+
 vm="$(vm_stat)"
 page="$(printf '%s\n' "$vm" | sed -n 's/.*page size of \([0-9]*\) bytes.*/\1/p')"
 count() { printf '%s\n' "$vm" | awk -v k="$1" '$0 ~ "^"k":" {gsub(/\./, "", $NF); print $NF}'; }
 swapins=$(( $(count Swapins) * page ))
 swapouts=$(( $(count Swapouts) * page ))
-level="$(sysctl -n kern.memorystatus_vm_pressure_level || true)"
-free_pct="$(memory_pressure -Q 2>/dev/null | sed -n 's/.*percentage: \([0-9]*\)%.*/\1/p' || true)"
+level="$(bounded sysctl -n kern.memorystatus_vm_pressure_level || true)"
+free_pct="$(bounded memory_pressure -Q 2>/dev/null | sed -n 's/.*percentage: \([0-9]*\)%.*/\1/p' || true)"
 throttled=0
-[ -f "$OMLX_LOG" ] && throttled="$(grep -c adaptive_prefill_throttle "$OMLX_LOG" || true)"
+[ -f "$OMLX_LOG" ] && throttled="$(bounded grep -c adaptive_prefill_throttle "$OMLX_LOG" || true)"
 
 # top's MEM is the phys footprint: it counts Metal buffers and the
 # OrbStack VM, which RSS misses. Grouped by app, so a pid's restart keeps its series.
 # Listed first: a later exit keeps its name.
-job_list="$(launchctl list 2>/dev/null || true)"
-procs="$(ps -axo pid=,ppid=,comm= 2>/dev/null || true)"
-top_out="$(top -l 1 -stats pid,mem,cmprs 2>/dev/null || true)"
+job_list="$(bounded launchctl list 2>/dev/null || true)"
+procs="$(bounded ps -axo pid=,ppid=,comm= 2>/dev/null || true)"
+top_out="$(bounded top -l 1 -stats pid,mem,cmprs 2>/dev/null || true)"
 
 # top rounds big sizes to whole GiB.
 exact="$(printf '%s\n' "$top_out" | awk '$1 ~ /^[0-9]+$/ && $2 ~ /G/ {print $1}' |
-  "$PYTHON" -I -S -c '
+  bounded "$PYTHON" -I -S -c '
 import ctypes, sys
 
 libproc = ctypes.CDLL("/usr/lib/libproc.dylib")

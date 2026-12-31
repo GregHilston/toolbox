@@ -81,6 +81,7 @@ def run(
     log: str | None = None,
     grep: str | None = None,
     sysctl: str = "echo 2",
+    step_timeout: str = "5",
 ) -> tuple[int, str]:
     with tempfile.TemporaryDirectory() as tmp:
         stubs = Path(tmp, "stubs")
@@ -105,9 +106,10 @@ def run(
             (stubs / name).chmod(0o755)
         out = Path(tmp, "out")
         env = {"PATH": f"{stubs}:{os.environ['PATH']}", "HOME": tmp, "NODE_EXPORTER_TEXTFILE_DIR": str(out)}
+        env["MAC_MEMORY_STEP_TIMEOUT"] = step_timeout
         if python is not None:
             env["MAC_MEMORY_PYTHON"] = str(stubs / "python")
-        rc = subprocess.run(["bash", str(SCRIPT)], env=env, capture_output=True).returncode
+        rc = subprocess.run(["bash", str(SCRIPT)], env=env, capture_output=True, timeout=30).returncode
         prom = out / "memory.prom"
         leftovers = [p.name for p in out.iterdir() if p.name != "memory.prom"]
         return rc, (prom.read_text() if prom.exists() else "") + "".join(leftovers)
@@ -218,6 +220,13 @@ class TestMacMemoryTextfile(unittest.TestCase):
         rc, prom = run("exit 1", sysctl="exit 1")
         self.assertSwapCounters(rc, prom)
         self.assertNotIn("mac_memory_pressure_level", prom)
+
+    def test_hung_steps_keep_the_swap_counters(self):
+        hang = "exec sleep 60"
+        rc, prom = run(
+            hang, top=hang, ps=hang, launchctl=hang, python=hang, grep=hang, sysctl=hang, log="x\n", step_timeout="1"
+        )
+        self.assertSwapCounters(rc, prom)
 
     def test_an_uncountable_log_keeps_the_swap_counters(self):
         rc, prom = run("exit 1", log="x\n", grep="exit 2")
