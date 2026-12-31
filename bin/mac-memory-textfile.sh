@@ -21,7 +21,7 @@ page="$(printf '%s\n' "$vm" | sed -n 's/.*page size of \([0-9]*\) bytes.*/\1/p')
 count() { printf '%s\n' "$vm" | awk -v k="$1" '$0 ~ "^"k":" {gsub(/\./, "", $NF); print $NF}'; }
 swapins=$(( $(count Swapins) * page ))
 swapouts=$(( $(count Swapouts) * page ))
-level="$(sysctl -n kern.memorystatus_vm_pressure_level)"
+level="$(sysctl -n kern.memorystatus_vm_pressure_level || true)"
 free_pct="$(memory_pressure -Q 2>/dev/null | sed -n 's/.*percentage: \([0-9]*\)%.*/\1/p' || true)"
 throttled=0
 [ -f "$OMLX_LOG" ] && throttled="$(grep -c adaptive_prefill_throttle "$OMLX_LOG" || true)"
@@ -87,9 +87,11 @@ by_app="$(awk '
      src=top <(printf '%s\n' "$top_out") || true)"
 
 {
-  echo "# HELP mac_memory_pressure_level Kernel memory pressure: 1 normal, 2 warning, 4 critical."
-  echo "# TYPE mac_memory_pressure_level gauge"
-  echo "mac_memory_pressure_level ${level}"
+  [ -n "$level" ] && {
+    echo "# HELP mac_memory_pressure_level Kernel memory pressure: 1 normal, 2 warning, 4 critical."
+    echo "# TYPE mac_memory_pressure_level gauge"
+    echo "mac_memory_pressure_level ${level}"
+  }
   echo "# HELP mac_memory_swapins_bytes_total Bytes swapped in since boot (vm_stat Swapins)."
   echo "# TYPE mac_memory_swapins_bytes_total counter"
   echo "mac_memory_swapins_bytes_total ${swapins}"

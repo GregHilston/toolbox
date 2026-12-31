@@ -73,6 +73,7 @@ def run(
     python: str | None = "exit 1",
     log: str | None = None,
     grep: str | None = None,
+    sysctl: str = "echo 2",
 ) -> tuple[int, str]:
     with tempfile.TemporaryDirectory() as tmp:
         stubs = Path(tmp, "stubs")
@@ -83,7 +84,7 @@ def run(
             path.write_text(log)
         bodies = {
             "vm_stat": cat(VM_STAT),
-            "sysctl": "echo 2",
+            "sysctl": sysctl,
             "memory_pressure": memory_pressure,
             "ps": ps,
             "top": top,
@@ -202,6 +203,11 @@ class TestMacMemoryTextfile(unittest.TestCase):
         self.assertSwapCounters(rc, prom)
         self.assertIn('mac_process_memory_bytes{app="omlx-server"} 22548578304\n', prom)
         self.assertIn('mac_process_memory_bytes{app="claude"} 2209715200\n', prom)
+
+    def test_a_failed_sysctl_keeps_the_swap_counters(self):
+        rc, prom = run("exit 1", sysctl="exit 1")
+        self.assertSwapCounters(rc, prom)
+        self.assertNotIn("mac_memory_pressure_level", prom)
 
     def test_an_uncountable_log_keeps_the_swap_counters(self):
         rc, prom = run("exit 1", log="x\n", grep="exit 2")
