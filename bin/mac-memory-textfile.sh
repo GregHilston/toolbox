@@ -10,6 +10,7 @@ IFS=$'\n\t'
 
 TEXTFILE_DIR="${NODE_EXPORTER_TEXTFILE_DIR:-$HOME/.local/state/node_exporter}"
 OMLX_LOG="${OMLX_LOG:-$HOME/Library/Logs/omlx.log}"
+PYTHON="${MAC_MEMORY_PYTHON:-/usr/bin/python3}"
 mkdir -p "$TEXTFILE_DIR"
 OUT="$TEXTFILE_DIR/memory.prom"
 TMP="$OUT.$$"
@@ -27,20 +28,35 @@ throttled=0
 
 # top's MEM is the phys footprint: it counts Metal buffers and the
 # OrbStack VM, which RSS misses. Grouped by app, so a pid's restart keeps its series.
+top_out="$(top -l 1 -stats pid,mem,cmprs 2>/dev/null || true)"
+
+# top rounds big sizes to whole GiB.
+exact="$(printf '%s\n' "$top_out" | awk '$1 ~ /^[0-9]+$/ && $2 ~ /G/ {print $1}' |
+  "$PYTHON" -I -S -c '
+import ctypes, sys
+
+libproc = ctypes.CDLL("/usr/lib/libproc.dylib")
+buf = ctypes.create_string_buffer(96)  # rusage_info_v0
+for pid in map(int, sys.stdin):
+    if libproc.proc_pid_rusage(pid, 0, buf) == 0:
+        print(pid, ctypes.c_uint64.from_buffer(buf, 72).value)  # ri_phys_footprint
+' 2>/dev/null || true)"
+
 by_app="$(awk '
   function bytes(s,   u) {
     sub(/[+-]$/, "", s); u = substr(s, length(s))
     return substr(s, 1, length(s) - 1) * (u == "G" ? 1073741824 : u == "M" ? 1048576 : u == "K" ? 1024 : 1)
   }
-  NR == FNR {
+  src == "ps" {
     pid = $1; sub(/^ *[0-9]+ /, ""); c = $0
     if (c ~ /\/claude\/versions\//) g = "claude"
     else if (match(c, /[^\/]+\.app\//)) g = substr(c, RSTART, RLENGTH - 5)
     else { n = split(c, p, "/"); g = p[n] }
     gsub(/["\\]/, "", g); app[pid] = g; next
   }
+  src == "exact" { exact[$1] = $2; next }
   $1 in app {
-    m = bytes($2)
+    m = $1 in exact ? exact[$1] : bytes($2)
     u = m - bytes($3)
     mem[app[$1]] += m
     uncompressed[app[$1]] += u > 0 ? u : 0
@@ -58,7 +74,9 @@ by_app="$(awk '
     }
     family("mac_process_memory_bytes", "Phys footprint (top MEM) summed per app; apps under 50 MB are other.", all)
     family("mac_process_uncompressed_bytes", "Estimated footprint without compressed pages (MEM minus CMPRS), not an exact resident size.", live)
-  }' <(ps -axo pid=,comm= 2>/dev/null) <(top -l 1 -stats pid,mem,cmprs 2>/dev/null) || true)"
+  }' src=ps <(ps -axo pid=,comm= 2>/dev/null) \
+     src=exact <(printf '%s\n' "$exact") \
+     src=top <(printf '%s\n' "$top_out") || true)"
 
 {
   echo "# HELP mac_memory_pressure_level Kernel memory pressure: 1 normal, 2 warning, 4 critical."

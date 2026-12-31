@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -43,6 +44,8 @@ def cat(text: str) -> str:
 def run(
     memory_pressure: str,
     top: str = cat(TOP),
+    ps: str = cat(PS),
+    python: str | None = "exit 1",
     log: str | None = None,
     grep: str | None = None,
 ) -> tuple[int, str]:
@@ -57,8 +60,9 @@ def run(
             "vm_stat": cat(VM_STAT),
             "sysctl": "echo 2",
             "memory_pressure": memory_pressure,
-            "ps": cat(PS),
+            "ps": ps,
             "top": top,
+            "python": python or "",
         }
         if grep is not None:
             bodies["grep"] = grep
@@ -67,6 +71,8 @@ def run(
             (stubs / name).chmod(0o755)
         out = Path(tmp, "out")
         env = {"PATH": f"{stubs}:{os.environ['PATH']}", "HOME": tmp, "NODE_EXPORTER_TEXTFILE_DIR": str(out)}
+        if python is not None:
+            env["MAC_MEMORY_PYTHON"] = str(stubs / "python")
         rc = subprocess.run(["bash", str(SCRIPT)], env=env, capture_output=True).returncode
         prom = out / "memory.prom"
         leftovers = [p.name for p in out.iterdir() if p.name != "memory.prom"]
@@ -115,6 +121,26 @@ class TestMacMemoryTextfile(unittest.TestCase):
         # 512K of MEM against 1M compressed.
         self.assertIn('mac_process_uncompressed_bytes{app="other"} 0\n', prom)
 
+    def test_a_size_in_g_is_read_exactly(self):
+        # Answers for the G pids it was asked about, and no others.
+        rc, prom = run("exit 1", python='while read -r pid; do echo "$pid 2000000000$pid"; done')
+        self.assertEqual(rc, 0)
+        self.assertIn('mac_process_memory_bytes{app="omlx-server"} 200000000013\n', prom)
+        self.assertIn('mac_process_uncompressed_bytes{app="omlx-server"} 199463129101\n', prom)
+        self.assertIn('mac_process_memory_bytes{app="claude"} 200209715212\n', prom)
+        self.assertIn('mac_process_memory_bytes{app="OrbStack"} 10214178816\n', prom)
+
+    def test_a_failed_exact_read_keeps_tops_value(self):
+        rc, prom = run("exit 1", python="exit 1")
+        self.assertSwapCounters(rc, prom)
+        self.assertIn('mac_process_memory_bytes{app="omlx-server"} 22548578304\n', prom)
+        self.assertIn('mac_process_uncompressed_bytes{app="omlx-server"} 22011707392\n', prom)
+
+    def test_a_failed_ps_keeps_the_swap_counters(self):
+        rc, prom = run("exit 1", ps="exit 1")
+        self.assertSwapCounters(rc, prom)
+        self.assertNotIn("mac_process_", prom)
+
     def test_cmprs_in_g_is_subtracted_and_never_goes_negative(self):
         top = "PID MEM CMPRS\n13 21G 12G\n14 10G 11G\n"
         rc, prom = run("exit 1", top=cat(top))
@@ -122,10 +148,38 @@ class TestMacMemoryTextfile(unittest.TestCase):
         self.assertIn('mac_process_uncompressed_bytes{app="omlx-server"} 9663676416\n', prom)
         self.assertIn('mac_process_uncompressed_bytes{app="bluetoothd"} 0\n', prom)
 
+    def test_a_process_gone_before_the_exact_read_keeps_tops_value(self):
+        # Answers for 12 only, as if 13 had exited.
+        rc, prom = run("exit 1", python='echo "12 2000000000"')
+        self.assertSwapCounters(rc, prom)
+        self.assertIn('mac_process_memory_bytes{app="omlx-server"} 22548578304\n', prom)
+        self.assertIn('mac_process_memory_bytes{app="claude"} 2209715200\n', prom)
+
     def test_an_uncountable_log_keeps_the_swap_counters(self):
         rc, prom = run("exit 1", log="x\n", grep="exit 2")
         self.assertSwapCounters(rc, prom)
         self.assertNotIn("omlx_prefill_throttled_total", prom)
+
+    @unittest.skipUnless(sys.platform == "darwin", "needs libproc")
+    def test_libproc_reads_a_real_footprint(self):
+        pid = os.getpid()
+        rc, prom = run(
+            "exit 1",
+            ps=f"echo '{pid} probe'",
+            top=f"echo '{pid} 1G 0B'",
+            python=None,
+        )
+        self.assertEqual(rc, 0)
+        line = next(x for x in prom.splitlines() if x.startswith("mac_process_memory_bytes{"))
+        app, value = line.split()
+        self.assertNotEqual(int(value), 1 << 30)
+        self.assertTrue(1 << 20 < int(value) < 1 << 30, line)
+
+    @unittest.skipUnless(sys.platform == "darwin", "needs libproc")
+    def test_libproc_failing_on_a_missing_pid_keeps_tops_value(self):
+        rc, prom = run("exit 1", ps="echo '999999 gone'", top="echo '999999 1G 0B'", python=None)
+        self.assertSwapCounters(rc, prom)
+        self.assertIn('mac_process_memory_bytes{app="gone"} 1073741824\n', prom)
 
 
 if __name__ == "__main__":
