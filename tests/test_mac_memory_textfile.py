@@ -29,6 +29,7 @@ PS = """  10     1 /Applications/OrbStack.app/Contents/Frameworks/OrbStack Helpe
 """
 
 TOP = """Processes: 5 total
+
 PID    MEM   CMPRS
 10     9741M 1024M
 11     200M+ 50M-
@@ -227,6 +228,13 @@ class TestMacMemoryTextfile(unittest.TestCase):
             hang, top=hang, ps=hang, launchctl=hang, python=hang, grep=hang, sysctl=hang, log="x\n", step_timeout="1"
         )
         self.assertSwapCounters(rc, prom)
+
+    def test_output_cut_off_by_the_time_limit_is_discarded(self):
+        for step, rows in (("top", TOP), ("ps", PS)):
+            part = "".join(rows.splitlines(keepends=True)[:4])
+            rc, prom = run("exit 1", step_timeout="1", **{step: f"{cat(part)}\nexec sleep 60"})
+            self.assertSwapCounters(rc, prom)
+            self.assertNotIn("mac_process_", prom, step)
 
     def test_an_uncountable_log_keeps_the_swap_counters(self):
         rc, prom = run("exit 1", log="x\n", grep="exit 2")

@@ -32,9 +32,10 @@ throttled=0
 # top's MEM is the phys footprint: it counts Metal buffers and the
 # OrbStack VM, which RSS misses. Grouped by app, so a pid's restart keeps its series.
 # Listed first: a later exit keeps its name.
-job_list="$(bounded launchctl list 2>/dev/null || true)"
-procs="$(bounded ps -axo pid=,ppid=,comm= 2>/dev/null || true)"
-top_out="$(bounded top -l 1 -stats pid,mem,cmprs 2>/dev/null || true)"
+# A cut-off list would give wrong totals.
+job_list="$(bounded launchctl list 2>/dev/null)" || job_list=""
+procs="$(bounded ps -axo pid=,ppid=,comm= 2>/dev/null)" || procs=""
+top_out="$(bounded top -l 1 -stats pid,mem,cmprs 2>/dev/null)" || top_out=""
 
 # top rounds big sizes to whole GiB.
 exact="$(printf '%s\n' "$top_out" | awk '$1 ~ /^[0-9]+$/ && $2 ~ /G/ {print $1}' |
@@ -59,7 +60,7 @@ by_app="$(awk '
     if ($1 ~ /^[0-9]+$/ && label !~ /^application\./) { sub(/^org\.nixos\./, "", label); job[$1] = label }
     next
   }
-  src == "ps" {
+  src == "ps" && NF {
     pid = $1; parent = $2; sub(/^ *[0-9]+ +[0-9]+ /, ""); c = $0
     if (c ~ /\/claude\/versions\//) g = "claude"
     else if (match(c, /[^\/]+\.app\//)) g = substr(c, RSTART, RLENGTH - 5)
