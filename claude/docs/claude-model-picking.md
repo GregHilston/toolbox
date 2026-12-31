@@ -24,7 +24,7 @@ codex exec -m gpt-6.3-astra -c model_reasoning_effort=xhigh -c approval_policy=n
 
 ## Headless Claude costs more quota
 
-`claude -p` and Agent SDK sessions (`entrypoint: sdk-cli`/`sdk-ts`) use up the 5-hour window 1.8-2.9x faster than an interactive session for the same tokens, by several independent A/B tests in anthropics/claude-code#97074 (open on 2026-11-08). Prefer a pi worker or an interactive Remote Control session over a Claude `-p` worker.
+`claude -p` and Agent SDK sessions (`entrypoint: sdk-cli`/`sdk-ts`) use up the 5-hour window 1.8-2.9x faster than an interactive session for the same tokens, by several independent A/B tests in anthropics/claude-code#97074 (open on 2026-11-08). Prefer a pi worker over a Claude `-p` worker. A T3 thread is the session Greg can watch, but T3 runs Claude through the SDK, so it drains the window the same way.
 
 ## DeepSeek and the gateway
 
