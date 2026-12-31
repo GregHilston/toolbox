@@ -16,9 +16,8 @@ Fetches a YouTube video's title and full transcript by pulling captions via `yt-
 
 ## Usage
 
-One command, already on `PATH`. Run it in your shell (the `terminal` tool in
-Hermes, Bash in Claude Code, `bash` in pi) exactly as shown: no `python3` in
-front and no directory.
+One command, already on `PATH`. Run it in your shell (Bash in Claude Code,
+`bash` in pi) exactly as shown: no `python3` in front and no directory.
 
 ```bash
 youtube-transcript.py "<youtube_url>"

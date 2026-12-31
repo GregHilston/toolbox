@@ -6,9 +6,8 @@ license: MIT
 
 # OpenAI image generation
 
-One command, already on `PATH`. Run it in your shell (the `terminal` tool in
-Hermes, Bash in Claude Code, `bash` in pi) exactly as shown: no `python3` in
-front and no directory.
+One command, already on `PATH`. Run it in your shell (Bash in Claude Code,
+`bash` in pi) exactly as shown: no `python3` in front and no directory.
 
 ```bash
 openai-image.py 'PROMPT'                                        # medium, 1536x1024
@@ -49,7 +48,6 @@ text itself. This passed: "one chunky toy crossbow, fat rounded stock, short
 thick bow arms, fat rubber string, big foam dart with a suction cup tip resting
 on top".
 
-The output has one `MEDIA:` line per image. In Hermes, end your reply with
-those lines as printed; in Claude Code, read the PNGs to see them; in pi, give
-the paths. Do not use `curl`, a web search or the ChatGPT Plus endpoint
-instead.
+The output has one `MEDIA:` line per image. In Claude Code, read the PNGs to
+see them; in pi, give the paths. Do not use `curl`, a web search or the ChatGPT
+Plus endpoint instead.

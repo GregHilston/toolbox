@@ -240,7 +240,7 @@ def chat(messages: list[dict], model: str) -> str:
         raise RuntimeError(f"gateway unreachable: {e}") from None
 
 
-# Hermes kills a terminal command at 300 s; debrief gets half, local keeps the rest.
+# Debrief gets half; local keeps the rest.
 TERMINAL_LIMIT = 300.0
 DEBRIEF_DEADLINE = 150.0
 MIN_FALLBACK_BUDGET = 90.0

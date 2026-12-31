@@ -6,9 +6,9 @@ license: MIT
 
 # Hacker News
 
-Two commands, already on `PATH`. Run them in your shell (the `terminal` tool in
-Hermes, Bash in Claude Code, `bash` in pi) exactly as shown: no `python3` in
-front and no directory. They are not tools themselves.
+Two commands, already on `PATH`. Run them in your shell (Bash in Claude Code,
+`bash` in pi) exactly as shown: no `python3` in front and no directory. They are
+not tools themselves.
 
 ```bash
 hn-search.py "<query>"                                          # stories: points, comments, thread link

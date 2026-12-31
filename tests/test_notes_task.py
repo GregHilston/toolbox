@@ -89,7 +89,7 @@ class EndToEndTest(unittest.TestCase):
         self.origin = self.tmp / "origin.git"
         self.vault = self.tmp / "vault"
         self.env = {**os.environ, "GIT_CONFIG_GLOBAL": str(gitconfig), "GIT_CONFIG_NOSYSTEM": "1",
-                    "NOTES_DIR": str(self.vault), "NOTES_SYNC": str(self.tmp / "absent.sh")}
+                    "NOTES_DIR": str(self.vault)}
         self.git(self.tmp, "init", "-q", "--bare", str(self.origin))
         self.git(self.tmp, "clone", "-q", str(self.origin), str(self.vault))
         (self.vault / "quick-todo.md").write_text(NOTE)
@@ -132,18 +132,6 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("not pushed", proc.stdout)
         self.assertIn("#watch", self.git(self.vault, "log", "-1", "--format=%s"))
-
-    def test_hermes_sync_script_does_the_git_work(self):
-        hook = self.tmp / "notes-sync.sh"
-        hook.write_text('#!/bin/sh\necho "$NOTES_VAULT|$1|$2" > "$NOTES_VAULT/../called"\n')
-        hook.chmod(0o755)
-        proc = self.run_task("todo", "plug in detectors")
-        self.assertIn("pushed", proc.stdout)  # sanity: the default path still works
-        self.env["NOTES_SYNC"] = str(hook)
-        proc = self.run_task("todo", "feed the cat")
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual((self.tmp / "called").read_text().strip(),
-                         f"{self.vault}|push|docs(tasks): add #todo feed the cat")
 
     def test_rejects_bad_input_without_writing(self):
         proc = self.run_task("todo", "ping #watch")

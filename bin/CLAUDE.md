@@ -57,21 +57,10 @@ a new terminal.
 2. Make it executable (`chmod +x`)
 3. Optionally add a convenience alias in `dot/zsh/.zshrc`
 
-### Hermes can run these
+### Agent tools
 
-Scripts here are the tools dungeon's Hermes runs, so write generic agent tools here
-rather than in `home-lab/hermes/scripts/`. A tool only the lab uses goes in
-`home-lab/bin/`, which is on `PATH` and mounted the same way. A bot uses one only if a skill it has been
-granted names it: `claude/skills/README.md` → Who gets which skill.
-
-A new script needs a `docker restart hermes` on dungeon. It mounts `bin/` at
-`/toolbox/bin`, and Hermes resets the tool `PATH` to `/usr/local/bin:/usr/bin:/bin`,
-so `home-lab/hermes/cont-init/04-toolbox-path` links every top-level executable
-here and in `home-lab/bin/` into `/usr/local/bin` on each start. Scripts in subdirectories are not linked.
-
-For an agent tool, prefer the standard library (a PEP 723 dependency makes `uv`
-download it inside dungeon's container), print plain text, and make each error
-say what broke.
+A tool only the lab uses goes in `home-lab/bin/`. For an agent tool, prefer the
+standard library, print plain text, and make each error say what broke.
 
 ### Tests
 

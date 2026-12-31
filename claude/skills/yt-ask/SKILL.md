@@ -18,8 +18,8 @@ the answer comes from:
 
 The transcript never enters your context.
 
-Run it in your shell (the `terminal` tool in Hermes, Bash in Claude Code, `bash`
-in pi) exactly as shown: no `python3` in front and no directory.
+Run it in your shell (Bash in Claude Code, `bash` in pi) exactly as shown: no
+`python3` in front and no directory.
 
 ```bash
 yt-ask.py "<youtube_url_or_id>" "<question>"

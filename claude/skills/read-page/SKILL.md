@@ -6,9 +6,9 @@ license: MIT
 
 # Read a web page
 
-One command, already on `PATH`. Run it in your shell (the `terminal` tool in
-Hermes, Bash in Claude Code, `bash` in pi) exactly as shown: no `python3` in
-front and no directory. It is not a tool itself.
+One command, already on `PATH`. Run it in your shell (Bash in Claude Code,
+`bash` in pi) exactly as shown: no `python3` in front and no directory. It is
+not a tool itself.
 
 ```bash
 read-page.py "<url>"                  # the page's title and main text as markdown
