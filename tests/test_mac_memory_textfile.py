@@ -28,12 +28,12 @@ PS = """  10 /Applications/OrbStack.app/Contents/Frameworks/OrbStack Helper.app/
 """
 
 TOP = """Processes: 5 total
-PID    MEM
-10     9741M
-11     200M+
-12     1G
-13     21G
-14     512K
+PID    MEM   CMPRS
+10     9741M 1024M
+11     200M+ 50M-
+12     1G    0B
+13     21G   512M
+14     512K  1M
 """
 
 def cat(text: str) -> str:
@@ -105,6 +105,22 @@ class TestMacMemoryTextfile(unittest.TestCase):
     def test_a_failed_top_keeps_the_swap_counters(self):
         rc, prom = run("exit 1", top="exit 1")
         self.assertSwapCounters(rc, prom)
+
+    def test_uncompressed_is_mem_minus_cmprs_and_never_negative(self):
+        rc, prom = run("exit 1")
+        self.assertEqual(rc, 0)
+        self.assertIn('mac_process_uncompressed_bytes{app="OrbStack"} 9140436992\n', prom)
+        self.assertIn('mac_process_uncompressed_bytes{app="claude"} 1231028224\n', prom)
+        self.assertIn('mac_process_uncompressed_bytes{app="omlx-server"} 22011707392\n', prom)
+        # 512K of MEM against 1M compressed.
+        self.assertIn('mac_process_uncompressed_bytes{app="other"} 0\n', prom)
+
+    def test_cmprs_in_g_is_subtracted_and_never_goes_negative(self):
+        top = "PID MEM CMPRS\n13 21G 12G\n14 10G 11G\n"
+        rc, prom = run("exit 1", top=cat(top))
+        self.assertSwapCounters(rc, prom)
+        self.assertIn('mac_process_uncompressed_bytes{app="omlx-server"} 9663676416\n', prom)
+        self.assertIn('mac_process_uncompressed_bytes{app="bluetoothd"} 0\n', prom)
 
     def test_an_uncountable_log_keeps_the_swap_counters(self):
         rc, prom = run("exit 1", log="x\n", grep="exit 2")

@@ -4,7 +4,7 @@
 # oMLX mmapping model weights), so it reads high even when nothing swaps. The true
 # swap traffic comes from vm_stat, and the kernel's own verdict from sysctl. Also counts
 # oMLX's prefill throttling, its first reaction to a full machine, and each app's
-# footprint. Run every 60s.
+# footprint, with and without compressed pages. Run every 60s.
 set -euo pipefail
 IFS=$'\n\t'
 
@@ -28,6 +28,10 @@ throttled=0
 # top's MEM is the phys footprint: it counts Metal buffers and the
 # OrbStack VM, which RSS misses. Grouped by app, so a pid's restart keeps its series.
 by_app="$(awk '
+  function bytes(s,   u) {
+    sub(/[+-]$/, "", s); u = substr(s, length(s))
+    return substr(s, 1, length(s) - 1) * (u == "G" ? 1073741824 : u == "M" ? 1048576 : u == "K" ? 1024 : 1)
+  }
   NR == FNR {
     pid = $1; sub(/^ *[0-9]+ /, ""); c = $0
     if (c ~ /\/claude\/versions\//) g = "claude"
@@ -36,14 +40,25 @@ by_app="$(awk '
     gsub(/["\\]/, "", g); app[pid] = g; next
   }
   $1 in app {
-    m = $2; sub(/[+-]$/, "", m); u = substr(m, length(m)); v = substr(m, 1, length(m) - 1)
-    b[app[$1]] += v * (u == "G" ? 1073741824 : u == "M" ? 1048576 : u == "K" ? 1024 : 1)
+    m = bytes($2)
+    u = m - bytes($3)
+    mem[app[$1]] += m
+    uncompressed[app[$1]] += u > 0 ? u : 0
+  }
+  function family(name, help, v,   k) {
+    printf "# HELP %s %s\n# TYPE %s gauge\n", name, help, name
+    for (k in v) printf "%s{app=\"%s\"} %.0f\n", name, k, v[k]
   }
   END {
-    if (!length(b)) exit
-    for (g in b) if (b[g] >= 52428800) printf "mac_process_memory_bytes{app=\"%s\"} %.0f\n", g, b[g]; else rest += b[g]
-    printf "mac_process_memory_bytes{app=\"other\"} %.0f\n", rest
-  }' <(ps -axo pid=,comm= 2>/dev/null) <(top -l 1 -stats pid,mem 2>/dev/null) || true)"
+    if (!length(mem)) exit
+    all["other"] = 0; live["other"] = 0
+    for (g in mem) {
+      k = mem[g] >= 52428800 ? g : "other"
+      all[k] += mem[g]; live[k] += uncompressed[g]
+    }
+    family("mac_process_memory_bytes", "Phys footprint (top MEM) summed per app; apps under 50 MB are other.", all)
+    family("mac_process_uncompressed_bytes", "Estimated footprint without compressed pages (MEM minus CMPRS), not an exact resident size.", live)
+  }' <(ps -axo pid=,comm= 2>/dev/null) <(top -l 1 -stats pid,mem,cmprs 2>/dev/null) || true)"
 
 {
   echo "# HELP mac_memory_pressure_level Kernel memory pressure: 1 normal, 2 warning, 4 critical."
@@ -65,10 +80,6 @@ by_app="$(awk '
     echo "# TYPE omlx_prefill_throttled_total counter"
     echo "omlx_prefill_throttled_total ${throttled}"
   }
-  [ -n "$by_app" ] && {
-    echo "# HELP mac_process_memory_bytes Phys footprint (top MEM) summed per app; apps under 50 MB are other."
-    echo "# TYPE mac_process_memory_bytes gauge"
-    printf '%s\n' "$by_app"
-  }
+  [ -n "$by_app" ] && printf '%s\n' "$by_app"
 } > "$TMP"
 mv -f "$TMP" "$OUT"
