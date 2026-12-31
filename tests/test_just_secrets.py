@@ -65,8 +65,9 @@ class JustSecrets(unittest.TestCase):
             for name in MACHINES:
                 self.assertEqual("127.0.0.1" in providers[name]["baseUrl"], name == host, f"{name} on {host}")
 
-    def test_citadel_gets_only_its_own_omlx(self) -> None:
-        self.assertEqual(set(self.render("citadel")[1]), {"omlx"})
+    def test_citadel_gets_no_providers(self) -> None:
+        # Nix writes citadel's models.json.
+        self.assertEqual(self.render("citadel")[1], {})
 
     def test_an_unknown_host_gets_no_gateway_key(self) -> None:
         keys, providers = self.render("renamed")

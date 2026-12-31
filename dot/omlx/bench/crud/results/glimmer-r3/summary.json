@@ -1,0 +1,62 @@
+{
+ "model": "Muse-Glimmer-1.5-30B-oQ4e",
+ "arm": "glimmer-r3",
+ "host": "moria",
+ "extra": {},
+ "settings": {
+  "temperature": 1.0,
+  "top_p": 0.95,
+  "top_k": 64,
+  "chat_template_kwargs": {
+   "reasoning_effort": "medium"
+  },
+  "dflash_enabled": true,
+  "dflash_draft_model": "Muse-Glimmer-1.5-30B-assistant"
+ },
+ "rounds": [
+  {
+   "round": 0,
+   "score": 16,
+   "of": 16,
+   "checks": {
+    "server_starts": true,
+    "list": true,
+    "create": true,
+    "get_one": true,
+    "update": true,
+    "validation_400": true,
+    "not_found_404": true,
+    "delete": true,
+    "persists_restart": true,
+    "db_file": true,
+    "client_build": true,
+    "ui_list": true,
+    "ui_create": true,
+    "ui_toggle": true,
+    "ui_edit": true,
+    "ui_delete": true
+   },
+   "files": [
+    "server/package.json",
+    "server/index.js",
+    "client/package.json",
+    "client/vite.config.js",
+    "client/index.html",
+    "client/src/main.jsx",
+    "client/src/App.jsx",
+    "client/src/index.css",
+    "README.md"
+   ],
+   "finish": "stop",
+   "completion_tokens": 5366,
+   "reasoning_tokens": 1627,
+   "prompt_tokens": 520,
+   "wall_s": 101.5,
+   "ttft_s": 7.4,
+   "decode_tps": 57.0,
+   "swap_start_mb": 0.0,
+   "swap_peak_mb": 0.0,
+   "swap_growth_mb": 0.0
+  }
+ ]
+}

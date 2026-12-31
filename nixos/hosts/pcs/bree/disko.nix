@@ -1,7 +1,7 @@
 {
   disko.devices.disk.main = {
     type = "disk";
-    device = "/dev/disk/by-id/ata-Samsung_SSD_860_EVO_250GB_S5B4NS0N923359Y";
+    device = "/dev/disk/by-id/ata-SanDisk_SDSSDH3_500G_215106803746";
     content = {
       type = "gpt";
       partitions = {

@@ -24,12 +24,12 @@
     # PI WEB — supervise pi sessions from a browser. moria only: it is the
     # 128GB box and already runs oMLX, so sessions and inference stay together.
     ../../../modules/darwin/pi-web.nix
-    ../../../modules/darwin/hermes-desktop.nix
     # ComfyUI — image generation on this GPU, behind comfy.grehg2.xyz.
     ../../../modules/darwin/comfyui.nix
     ../../../modules/darwin/t3code-server.nix
     # Strata — the heavy local model, Qwen3.8-Flash-Next, on :8080.
     ../../../modules/darwin/strata.nix
+    ../../../modules/darwin/moria-worker.nix
   ];
 
   networking.hostName = "moria";
@@ -79,6 +79,9 @@
       nix-tree
       lazydocker
       duf
+      # auto-factory's; bree shares this lock.
+      beads
+      dolt
     ];
 
     custom.programs.pi.machine = "moria";
@@ -104,11 +107,12 @@
     };
     # lightModel's DFlash drafter (model_settings.json).
     models."Qwen4-35B-A3B-DFlash2" = "incoai/Qwen4-35B-A3B-DFlash2";
+    # pi's `moria code`, and its DFlash drafter.
+    models."Muse-Glimmer-1.5-30B-oQ4e" = "mlx-community/Muse-Glimmer-1.5-30B-oQ4e";
+    models."Muse-Glimmer-1.5-30B-assistant" = "meta-models/Muse-Glimmer-1.5-30B-assistant";
   };
 
   services.fluidvoice.enable = true;
-
-  services.hermesDesktop.enable = true;
 
   # Keep pi's Reddit session cookie current by copying it out of Firefox.
   #
@@ -165,8 +169,8 @@
 
   # 128 GB box serving two models at once. macOS would cap the GPU at 96 GB
   # (its 75% default) while oMLX budgets against ~107 GB, so the kernel wall is
-  # one oMLX cannot see. 16 GB back is generous because this host also runs the
-  # Hermes desktop app, a browser and terminals.
+  # one oMLX cannot see. 16 GB back is generous because this host also runs a
+  # browser and terminals.
   custom.system.gpuWiredLimit = {
     enable = true;
     reserveGb = 16;

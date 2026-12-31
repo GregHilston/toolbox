@@ -276,6 +276,10 @@ real script against a scratch defaults domain with `pgrep`/`osascript`/`pkill` s
   after a Command Mode run (hotkeys arrived, recording never started) and the deploy applied
   nothing. If it survives even SIGTERM, only the step that needed the quit is skipped, with a
   warning; `fluidvoice-ax` and the relaunch still run.
+- **Restarts FluidVoice when two copies run.** Its self-updater once left the old copy
+  running (citadel, 2026-12-28, 1.6.15 to 1.6.16, seconds after login). macOS then denied that
+  copy the hotkey, so Caps Lock did nothing. `~/Library/Logs/Fluid/Fluid.log` says "Failed to
+  create CGEvent tap"; `pgrep -x FluidVoice` prints two pids. Quit both, then reopen.
 - **Turns AI streaming off** (`EnableAIStreaming`, no UI toggle in v1.6.9). FluidVoice's
   streaming chat-completions parser keeps only `toolCalls.first` and concatenates every
   call's arguments regardless of `index`, so when Qwen makes two tool calls at once
@@ -561,9 +565,7 @@ measurements: `docs/image-models.md`.
 
 Takes about 15 s per 1024² image. Claude Code and pi draw with it through
 `claude/skills/image-generate` (`bin/comfy-image.py`): the agent writes the prompt, and a follow-up
-edits it and keeps the seed. Hermes does not use the skill, because its local model kept faking
-the shell route; it calls its native `image_generate` tool on a ComfyUI backend instead
-(home-lab `hermes/README.md` → Images).
+edits it and keeps the seed.
 
 - **Setup is not activation**, the usual reason: it needs the network. Until it has
   run, the agent fails every 30 s (`ThrottleInterval`) with a missing `.venv` in
@@ -589,30 +591,97 @@ the shell route; it calls its native `image_generate` tool on a ComfyUI backend 
   after two minutes, so a 20+ step model takes minutes per image. Prefer few-step
   distilled models; see `docs/image-models.md` → "Re-evaluating".
 
+## Camera vision model on dungeon
+
+`modules/darwin/camera-vlm.nix`: `llama-server` (nixpkgs `llama-cpp`, from cache.nixos.org) with
+LFM3-VL-2B Q6 on `127.0.0.1:8077`, alias `lfm3-vl-2b`, for Frigate's descriptions when moria is
+away. Home-lab `docs/local-llms.md` has the numbers.
+
+- **Nothing compiles on dungeon.** Homebrew's `llama.cpp` bottle is macOS 27 only, so on dungeon
+  (macOS 15) brew would build it. Keep the nix package.
+- **The model files are `fetchurl`, pinned by hash** to a Hugging Face commit. Bump the commit
+  and both hashes together.
+- **Loopback only, no key.** Never bind it wider.
+- **A nightly restart (05:45) is the memory guard** and the log rotation. macOS has no process
+  memory cap. The memory-pressure alert is the second line.
+- `camera_vlm_up` and `camera_vlm_model_info` reach Prometheus through `bin/camera-vlm-textfile.sh`.
+
 ## Factory Dolt on bree
 
 bree hosts the auto-factory's Dolt ticket database on port 3307, open on `tailscale0` only.
-Its `dolt` (nixpkgs 2.7.x) and `bd` (`beads` 1.3.4, same as moria's Homebrew `bd`) come from
-nixpkgs. v2.7.7 has no storage-format change from 2.7.6, so moria's data downgrades safely.
+Its `dolt` and `bd` (`beads`) are nixpkgs', as on moria, so the two match when both hosts run the
+same main. On moria `/opt/homebrew/bin` sorts first on `PATH`, so a Homebrew copy hides nix's:
+after `just deploy` there, run `brew uninstall beads dolt`, which a deploy never does. Before moria
+is ever the hub again, auto-factory's `tools/com.auto-factory.supervise.plist` needs
+`/etc/profiles/per-user/ghilston/bin` on its `PATH`; it looks only in Homebrew.
 Nothing here starts the server: the factory's `just up` does.
 
 ## Factory hub on bree
 
-`hosts/pcs/bree/factory-hub.nix` declares the user units `auto-factory-supervise.service`
+`modules/factory-heart/` is everything a factory heart needs from NixOS, and any host may import
+it; bree does. It declares the user units `auto-factory-supervise.service`
 (oneshot: `factory supervise --once` from `~/.auto-factory/engine`, `Nice=10`, log in
 `~/.auto-factory/supervise.log`) and `.timer` (1 min after boot, then every 60 s), plus
-`linger` and `tailscale0` TCP 3128 (egress proxy; 3307 is Dolt). The unit's `PATH` has
+`linger` and `tailscale0` TCP 3128 (egress proxy), 3307 (Dolt) and 3774 (T3). The unit's `PATH` has
 `~/.local/bin` (`hc`), dolt, bd, just, uv, git, ssh, bwrap. The service skips until the
 engine's `.venv` exists: build it on bree (`uv sync`), never copy moria's.
 
 - **Dolt listens on 127.0.0.1**, as on moria; the engine's `start-dolt` adds
   `tailscale serve --tcp 3307` (Greg is bree's tailscale operator) so workers reach it.
   3128 (egress proxy) binds bree's tailnet address and needs the `tailscale0` opening.
-- **Pushover** needs `just secrets` on bree; supervise needs Herdr running, which bree's
-  autologin provides.
+- **Pushover** needs `just secrets` on bree; supervise needs the hand-installed `hc`
+  server running, which bree's autologin provides.
 - **The timer is always on**: `factory supervise --once` does nothing off the hub, so
   bree and moria both supervise and `just hub-move` (auto-factory `docs/hosts.md`) swaps
   the hub with no deploy. `just down` stops the timer until `just up` or the next boot.
+
+## Factory worker VM on moria
+
+`hosts/vms/moria-worker/` is a NixOS guest in Lima that takes factory runs, so macOS never runs
+factory code. `modules/darwin/moria-worker.nix` starts it at login; `just moria-worker` creates
+it, and later updates it to GitHub's main. Log: `~/Library/Logs/moria-worker.log`.
+`hosts/vms/lima/` holds what it shares with the heart VM: the guest, its base and its firewall.
+
+- **`lima/egress.nix` is the boundary.** Without it the guest reaches moria's loopback and T3 server.
+  One LAN exception, for root's sockets alone: UDP 41641 to bree's `lanAddress`, so Tailscale needn't
+  relay their traffic.
+  Only root changes it, so the guest's `ghilston` gets no wheel, docker, nix `trusted-users` or
+  tailscale operator, and root never builds from a path `ghilston` can write.
+- **Admin access** is `limactl shell moria-worker`, from moria, as `lima`, who has sudo. As
+  `ghilston`, hearts and Greg's machines (bree, moria, dungeon) may ssh in: `ssh moria-worker`.
+  `factory.hearts` in `config/vars.nix` lists the hearts, one line each.
+- **x86_64 binaries run under qemu-user** (`game.nix`), to test-start a game's export. Nix there
+  still builds nothing for x86_64.
+- **Update it whenever bree is deployed**, so `bd` and `dolt` match. Nothing updates it by itself.
+- **A deploy of moria that changes Lima or the agent restarts the VM** and ends its runs:
+  `factory host off moria-worker "deploy"` first.
+- Homebrew's `limactl` on moria is older and refuses this VM; use `/run/current-system/sw/bin/limactl`
+  until `brew uninstall lima`.
+
+## Factory heart VM
+
+`hosts/vms/factory-heart/` is a factory heart in a Lima VM on a Mac: `modules/factory-heart/` on
+the worker VM's base. `just factory-heart` creates it, and later updates it to GitHub's main, on
+a Mac with Lima 2.3+. Nothing here starts it at login. It has zram, and the recipe adds it by
+hand for the first build.
+
+- **Outbound:** the internet, ssh to `factory.workers` in `config/vars.nix`, the model gateway on
+  443, and ComfyUI (8188) on bree and moria. A worker without a `tailscale` address there is left
+  out until it has one. `/etc/hosts` pins the gateway's name to its tailnet address.
+- **Inbound:** ssh from bree, moria and the workers; 3307, 3128, 3129, 3774 and 3773 on the
+  tailnet. Nothing here runs a server on 3773.
+- **ssh:** only bree and moria (and `limactl`) get a shell. Every other source, a run on the VM
+  included, gets the gate script and nothing else, by the keys in `factory.gateKeys`. No key in a
+  home folder counts. bree is also a worker, so its gate key is held by its `command=` alone. A
+  worker with a tailnet address and no gate key fails the evaluation.
+- **Log it in once:** `limactl shell factory-heart sudo tailscale up --accept-dns=false`.
+- **Give it its own gate key:** as `ghilston` in the VM, `ssh-keygen -t ed25519 -N "" -f
+  ~/.ssh/factory_moria`, add the public half to `factory.gateKeys` as `factory-heart`, merge, and
+  run `just factory-heart` again. Its own runs need it.
+- **Then let workers answer it:** add its address and key to `factory.hearts` and update moria's
+  VM. bree doesn't read that list: give it the key by hand.
+- **No sudo for `ghilston`,** and no tailscale operator: `factory-dolt-serve.service` shares
+  Dolt's port for it.
 
 ## ComfyUI on bree
 
@@ -669,6 +738,22 @@ the VAE, no base model. About 16 GB of models plus 7 GB of venv on `/`.
 - `~/.codex/AGENTS.md` is a symlink to `claude/CLAUDE.md`, and repos' `CLAUDE.md` load as a
   fallback.
 - The Macs take it from numtide's cache, so it's never a Rust build.
+### The factory's services
+
+`modules/factory-heart/` also installs Dolt, the three loops and the factory's own T3 server as user
+units, switched off. The unit text is auto-factory's: nix links to `~/.auto-factory/engine/systemd`, so change a
+unit there, not here. What they do and how to switch them on: auto-factory `docs/services.md`.
+
+- **Before the first deploy with these,** auto-factory's release that has `systemd/` must be live on bree. Links to
+  missing files do no harm; the units just don't exist yet.
+- **After it,** run `just services-remove` in `~/.auto-factory/engine` if they were installed by hand, else the
+  copies in `~/.config` win over nix's.
+- **Before taking these units out of nix,** and before the deploy that does it, switch them off on bree:
+  `systemctl --user disable --now auto-factory.target auto-factory-t3.service`. Else the services run on with no
+  unit, and links in `~/.config` still start them at boot.
+- **T3 is pinned** in the module's `t3-factory-package.nix`, for x86_64 and aarch64, and named `t3-factory`. Greg's own server and `t3` stay on nixpkgs'
+  version, and `/upkeep` must not bump the pin: the factory uses an API that T3 may change.
+
 ## T3 Code
 
 Every host gets the app (nix on NixOS, the `t3-code` cask on macOS). moria, dungeon and
@@ -677,12 +762,17 @@ bree also run a server for the Android app on `http://<tailnet IP>:3773`, tailne
 `~/.t3-server`, not `~/.t3`, because the desktop app stops a server in its own home. Pair a
 phone on the host with `t3 pair --base-dir ~/.t3-server` (a 5-minute QR code). On the Macs
 that `t3` is the server's own nix build, ahead on `PATH` of the app's `~/.local/bin/t3`
-shim (a newer version, defaulting to `~/.t3`). Never
-`tailscale serve` it on 443: on dungeon that takes every `*.grehg2.xyz` route from Caddy.
+shim (a newer version, defaulting to `~/.t3`).
+Never `tailscale serve` it on 443: on dungeon that takes every `*.grehg2.xyz` route from Caddy.
+Each server keeps its own project list: `t3-sync-projects.sh`, run on any of the three, clones
+and registers on every host what the others have.
+
+Greg opens agent sessions only in T3. `hc` stays on bree, moria and dungeon for the auto-factory and
+dradis: it is hand-installed, so nothing here installs or removes it.
 
 Settings bree and the Macs share are T3's managed policy, `config/t3code-policy.json`; a change
 needs a deploy, which restarts the T3 server and stops its running threads. citadel gets the
-settings but no server. Every hour T3 removes the worktrees
+settings but no server; pi in its app: `dot/pi/CLAUDE.md` → "T3 Code on citadel". Every hour T3 removes the worktrees
 in its worktrees folder whose thread has settled or whose PR reached the default branch, with
 their ignored files (`.env` too). A thread settles when its PR merges into any branch or closes
 unmerged, or after 7 idle days; pinning it stops all three. Uncommitted changes, new files and
@@ -913,6 +1003,14 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
   `plasma-workspace.target` units are stopped and SDDM started again (2026-12-05).
 - **Hyprland 0.57 reads only `hyprland.lua`.** `hosts/pcs/bree/hyprland-home.nix` sets
   home-manager `configType = "lua"`; a hyprlang `hyprland.conf` is ignored without any error.
+- **A monitor can be connected yet list no modes, and Hyprland then aborts in a loop**
+  (bree's DP-3, 2026-12-24; hyprwm/Hyprland#16370). `hosts/pcs/bree/modeless-monitor.nix` patches
+  Aquamarine to skip it and re-probes it every 30 s. Check: `head /sys/class/drm/card*-*/modes` and
+  `journalctl -u modeless-monitor`.
+- **`Xvfb -displayfd` without a display number takes `:0` on bree** and deletes the desktop's X
+  socket on exit; Steam then says "Unable to open a connection to X" (2026-12-22 and 2026-12-27).
+  `hosts/pcs/bree/x-socket.nix` numbers every bare `Xvfb` and relinks a lost socket. Check:
+  `journalctl --user -u x-socket-heal`. By hand: `ln /tmp/.X11-unix/X0_ /tmp/.X11-unix/X0`.
 - **bree's Hyprland desktop is the Noctalia shell** (bar, dock, launcher, notifications, control
   center, lock, idle, screenshots), set in `hosts/pcs/bree/hyprland-home.nix` with Noctalia's
   documented Lua glue. Its settings app saves over the nix base in
@@ -997,7 +1095,6 @@ find ~ -maxdepth 3 -name '*.backup' -exec mv {} ~/.hm-stale-backups-.../ \;
 - **A kernel oops in a file open SIGKILLs the process** (exit 137, no message) and can leave a
   stale empty `.git/index.lock`. Check `journalctl -k` before debugging git. Such a kernel can
   also hang shutdown: expect a hard reset.
-- **`op` with the 1Password app integration hangs inside Herdr.** It works in plain Ghostty. Cause unconfirmed (not reproducible without the app running); `OP_SERVICE_ACCOUNT_TOKEN` skips the app and works anywhere.
 - **When told a deploy is done, check the host's newest generation time first.** The wrong host
   has been deployed before.
 

@@ -45,6 +45,7 @@
 
       # Other
       "flux-app"
+      "mactoy"
       "steam"
     ];
   };

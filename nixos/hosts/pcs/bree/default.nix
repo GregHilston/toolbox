@@ -12,16 +12,18 @@
     ./comfyui.nix
     ./t3code-server.nix
     ./disko.nix
-    ./factory-hub.nix
+    ../../../modules/factory-heart
     ./hardware-configuration.nix
     ./harder-drive.nix
     ./hyprland.nix
+    ./modeless-monitor.nix
     ./llm.nix
     ./login-theme.nix
     ./mac-keys.nix
     ./rices.nix
     ./secure-boot.nix
     ./upkeep.nix
+    ./x-socket.nix
     ../../../modules/common
     ../../../modules/common/backup-home.nix
     ../../../modules/common/toolbox-deploy.nix
@@ -87,8 +89,7 @@
   networking.firewall.interfaces.tailscale0.allowedUDPPorts = [28741];
 
   # 5900: wayvnc for macOS Screen Sharing; LAN is trusted already.
-  # 3307: the factory's Dolt server; 3128: its egress proxy.
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [5900 3307 3128];
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [5900];
 
   # The factory sends workers moria's /Users paths.
   systemd.tmpfiles.rules = ["L /Users - - - - /home"];
@@ -96,7 +97,7 @@
   # Compressed RAM swap: headroom when a 35 GB model shares RAM with a game.
   zramSwap.enable = true;
 
-  # Dedupe the store; the 250 GB disk also holds games and models.
+  # Dedupe the store; the OS disk also holds games and models.
   nix.optimise.automatic = true;
 
   # CUDA builds (llama.cpp, Sunshine) aren't on cache.nixos.org.
@@ -284,14 +285,13 @@
     qpwgraph
     pavucontrol
     gpu-screen-recorder-gtk
-    # ~3.5 GB closure: bundles the whole agent.
-    inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.desktop
   ];
 
   home-manager = {
     sharedModules = [inputs.plasma-manager.homeModules.plasma-manager];
     users.${vars.user.name} = {
-      imports = [./home.nix ./factory-worker.nix];
+      imports = [./home.nix ../../../modules/home/factory-worker.nix];
+      custom.programs.pi.machine = "bree";
     };
   };
 }

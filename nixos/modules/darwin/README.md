@@ -14,9 +14,9 @@ mv ~/.zshrc ~/.zshrc.pre-stow
 cd ~/Git/toolbox/nixos && just deploy
 ```
 
-Use `just deploy` rather than a bare `darwin-rebuild switch` — the recipe also saves and
-restores the AeroSpace window layout around the rebuild, which a raw `darwin-rebuild`
-skips. It does need to run from `nixos/`, where the justfile lives; the equivalent from
+Use `just deploy` rather than a bare `darwin-rebuild switch`: when Homebrew upgrades
+AeroSpace, the recipe also restarts it and restores the window layout, even if the rebuild
+fails. A raw `darwin-rebuild` leaves the old AeroSpace running, blind to new apps. It does need to run from `nixos/`, where the justfile lives; the equivalent from
 anywhere is `sudo darwin-rebuild switch --flake ~/Git/toolbox/nixos#<host>` (without the
 AeroSpace handling).
 
@@ -94,7 +94,9 @@ scp ghilston@moria.local:~/Git/toolbox/dot/omlx/.omlx/settings.json ~/Git/toolbo
 
 Then redeploy (`just deploy`) so the jq merge in the activation script succeeds.
 
-## 7. Pi Models (hosts with pi)
+## 7. Pi Models (moria and dungeon)
+
+Nix writes citadel's.
 
 `~/.pi/agent/models.json` is also generated from a 1Password template. Copy from an existing host if 1Password isn't available:
 

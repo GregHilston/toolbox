@@ -43,6 +43,12 @@ if [ ! -d "$APP" ]; then
   exit 0
 fi
 
+# Its self-updater can leave the old copy.
+if [ "$(pgrep -x FluidVoice | wc -l)" -gt 1 ]; then
+  echo "fluidvoice: several copies running, restarting"
+  quit_app FluidVoice FluidVoice || true
+fi
+
 if ! defaults read "$DOMAIN" PrimaryDictationShortcuts >/dev/null 2>&1; then
   # A running app ignores new defaults.
   if quit_app FluidVoice FluidVoice; then

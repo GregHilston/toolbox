@@ -17,6 +17,18 @@
       "dflash_enabled": true,
       "dflash_draft_model": "Qwen4-35B-A3B-DFlash2"
     },
+    "Muse-Glimmer-1.5-30B-oQ4e": {
+      "description": "pi's `moria code` since 2026-12-29 (services.omlxDeploy.models on moria). Dense 30B, 20 GB. Passed all 6 hard multi-file pi tasks at low (3.5 min each) and medium (6 min), where Qwen4 took 8.6. Weak spot: slow prefill. Write-up: dot/omlx/docs/local-llm-benchmarks.md, 2026-12-29.",
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 64,
+      "chat_template_kwargs": {
+        "reasoning_effort": "low"
+      },
+      "_comment_reasoning_effort": "The template defaults to xhigh. Low passed the same tasks as medium in 43% less time.",
+      "dflash_enabled": true,
+      "dflash_draft_model": "Muse-Glimmer-1.5-30B-assistant"
+    },
     "Qwen4-35B-A3B-oQ3h-mtp": {
       "description": "dungeon's one model since 2026-12-18 (services.omlxDeploy.lightModel on dungeon), used through its :lab profile. Jundot's oQ3h trellis 3-bit with the n-gram table on SSD: 17.8 GiB loaded vs Qwen3.6's 20.0. Trial on dungeon (oMLX 0.8.7, containers up): tool calls 18/20 vs 14/20, coding 26/29 vs 24/29, Frigate replay 10/10 valid JSON for both; but about half the speed (Frigate 38 s vs 22 s per review) and peak swap 7.7 vs 5.4 GB. Write-up: dot/omlx/docs/local-llm-benchmarks.md.",
       "temperature": 1.0,
@@ -86,6 +98,12 @@
       "_comment_thinking": "Cap thinking tokens to prevent infinite reasoning loops. Qwen3.6-35B-A3B is prone to these — see https://www.reddit.com/r/LocalLLaMA/comments/1spdvpo/ and https://itayinbarr.substack.com/p/honey-i-shrunk-the-coding-agent (little-coder used 2048; we use 8192 for more headroom on complex tasks).",
       "thinking_budget_enabled": true,
       "thinking_budget_tokens": 8192
+    },
+    "gemma-4-26b-a4b-it-4bit": {
+      "description": "citadel's writing model, kept by Greg's choice on 2026-12-28 beside Qwen4-35B-A3B-oQ3h-mtp. Plain post-training 4-bit; the -qat- build below is the canonical one elsewhere. Google's own sampling, which suits prose better than the QAT entry's summarization temperature.",
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 64
     },
     "gemma-4-26b-a4b-it-qat-4bit": {
       "description": "dungeon's agent model since 2026-09-04: Hermes (hermes/config.yaml) and Old Gregg's ROGER_MODEL. Canonical gemma — QAT (quantization-aware-trained) 4-bit. Same ~15GB footprint and decode speed as a naive post-training 4-bit quant, better quality at low bit-width (Google simulates quantization during training to minimize error). Tuned for summarization/RAG: low temp reduces hallucination, thinking disabled (wasted compute for non-reasoning tasks). Sources: mlx-community/gemma-4-26B-A4B-it-qat-4bit, https://blog.google/innovation-and-ai/technology/developers-tools/quantization-aware-training-gemma-4/. Tool calls verified clean on oMLX 0.6.4, 40 tok/s decode on the M3 Pro; fits beside Qwen3-VL-4B-Instruct-4bit only (see home-lab hermes/README.md). ttl_seconds 300 hands the memory back to Frigate between conversations at the cost of a ~12 s reload.",

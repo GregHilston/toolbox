@@ -133,11 +133,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/herdr-subagent.sh start",
-            "async": true
-          },
-          {
-            "type": "command",
             "command": "~/.claude/hooks/dradis-hook.sh SubagentStart",
             "timeout": 2,
             "async": true
@@ -150,11 +145,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/herdr-subagent.sh stop",
-            "async": true
-          },
-          {
-            "type": "command",
             "command": "~/.claude/hooks/dradis-hook.sh SubagentStop",
             "timeout": 2,
             "async": true
@@ -165,10 +155,6 @@
     "SessionEnd": [
       {
         "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/hooks/herdr-subagent.sh end"
-          },
           {
             "type": "command",
             "command": "~/.claude/hooks/dradis-hook.sh SessionEnd",

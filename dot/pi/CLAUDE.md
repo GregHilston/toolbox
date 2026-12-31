@@ -31,7 +31,7 @@ answered is the gateway's business; home-lab's gateway config owns the routing.
 ### Picking a machine
 
 On moria, bree and dungeon, `/model` and Ctrl+P also offer each machine directly, without
-the gateway: `moria fast`, `moria big` (Strata, text only), `bree` (text only) and `dungeon`.
+the gateway: `moria fast`, `moria code` (Glimmer 1.5, best for coding), `moria big` (Strata, text only), `bree` (text only) and `dungeon`.
 `custom.programs.pi.machine` turns them on. Ids, windows and thinking levels live in
 `models.json.tpl`, and `tests/test_pi_models_template.py` holds each window to its server's cap.
 
@@ -44,7 +44,9 @@ the gateway: `moria fast`, `moria big` (Strata, text only), `bree` (text only) a
 - **The keys are `!with-secrets …` commands**, so pi reads them per request and no child
   process inherits them.
 - **bree's LLM is often off.** pi says so and names `llm on`; it never starts it.
-- The `omlx` provider in the template is citadel's.
+- The `omlx` provider in the template is citadel's: Qwen4, and Gemma 4 for writing.
+  Qwen4 starts at `medium` there: on a CSV-sum task thinking off was right 3 of 8 times, `medium`
+  7 of 8, for about twice the time; coding tied at 14/15 (2026-12-28). moria is untested with it off.
 
 ### T3 Code
 
@@ -60,7 +62,7 @@ dungeon when bree's LLM is off. The Macs' generated profile can already contain
 the gateway master key, so even plain `pi` can offer cloud models there. Choosing
 `--binary pi-with-secrets` passes the gateway and DeepSeek keys to Pi and its children.
 Neither choice enforces local-only access. The setup command writes only the binary
-path and enablement to T3. The phone connects to the server and needs no Pi keys.
+path and enablement to T3, plus favorites on citadel. The phone connects to the server and needs no Pi keys.
 
 ## Running pi on dungeon
 
@@ -70,14 +72,14 @@ Greg runs `pi` over ssh on dungeon when moria is off; the gateway is local there
 
 ## Secret Management
 
-`models.json` holds the gateway's master key (`op://Infra/LiteLLM/master_key`)
-and, on citadel, its oMLX key, generated from `models.json.tpl` via `just secrets`
-(1Password `op inject`). `settings.json` is managed by home-manager (pi.nix) and
+`models.json` holds the gateway's master key (`op://Infra/LiteLLM/master_key`),
+generated from `models.json.tpl` via `just secrets` (1Password `op inject`). `settings.json` is managed by home-manager (pi.nix) and
 contains no secrets.
 
 rohan, foundation and bree take no stowed `models.json`: pi.nix writes it from the same
 template (`generateModelsJson`) with the key as `$LITELLM_API_KEY`, which pi
-expands at request time from `nixos/secrets/.env`.
+expands at request time from `nixos/secrets/.env`. citadel's is written the same way with
+only the `omlx` provider, whose key pi reads from `~/.omlx/settings.json`.
 
 Nothing else here holds a secret. The Reddit session cookie for
 pi-reddit-research lives outside 1Password on purpose: `reddit-research.json` is
@@ -635,13 +637,47 @@ else, the key starts being injected there silently — the failure mode is quiet
 so check it if you rename the machine.
 
 citadel does not use the home lab's LiteLLM gateway at all: `custom.programs.pi.gateway
-= false` makes its pi start on its own oMLX, and `just secrets` deletes the `litellm`
-provider from its `models.json`. The gateway's master key can reach DeepSeek, so
+= false` leaves only its own `omlx` in the `models.json` nix writes. The gateway's master key can reach DeepSeek, so
 keeping it off citadel is what keeps that path closed too.
 
 ### citadel starts on Otari instead
 
 `custom.programs.pi.otari = true` (citadel only) loads Mozilla.ai's `@mozilla-ai/pi-otari` and starts pi on the Otari model pinned in `bin/otari-model.json` (shared with `otari-ask.py`; a test bans the id anywhere else) at thinking `high`, on Mozilla's bill. The bare `deepseek-v4.1-flash` id is the older 2026-09-10 build. The dated Flash builds (1017, 1214) take only `low`, `high` and `max`, so pi's `medium` and `xhigh` may be refused. pi compacts it at about 800k (`reserveTokens` 200000), near DeepSeek's own 786k. A stale `~/.pi/agent/models-store.json` can show the pinned model as 128k with no reasoning (pi-otari's fallbacks); open `/model` to refresh it, or pi sends no effort and DeepInfra then returns no reasoning. `otariModels` in pi.nix lists the Ctrl+P models; the package's `/scoped-models` step is declared there because `settings.json` is read-only. The key is a one-time `/login otari`, stored in `auth.json`, which is gitignored and exists only on citadel. That is not the DeepSeek `/login` trap below: this key has no other home. The package also brings Otari-run web search and `.otari/guardrails.yml` hooks (only when the `otari` CLI is on `PATH`). pi has no OS sandbox here, so whatever it reads goes to Otari. citadel's own `pi-permission-system` rules (in its host file, since `dot/pi` is not stowed there) deny secret paths to every tool and to bash, and ask before commits, pushes, GitHub and MCP writes, and launching `claude`, `omp` or `pi`. They passed a canary on 2026-11-19, after a Flash session in omp printed `auth.json`. They are a tripwire, not a fence: a script the model writes and runs can still read anything.
+
+### T3 Code on citadel
+
+Quit T3, then run `bin/t3-pi.py desktop --binary pi --apply`. T3 ignores `enabledModels` and lists
+all of Otari (373 models on 2026-12-28), so the command stars pi's shortlist as T3 favorites.
+`otari-ask.py` stays the route for quick workers and automatic reviews: it caps spend.
+
+### citadel's fence
+
+The path rules above leaked: on 2026-12-28 `grep -rn X .` and `cat config/*` printed fake secrets,
+since rules see a command's words, not what it opens. Two layers replaced them as the boundary.
+
+- **Sandbox, every model.** `pi-sandbox` runs the shell under macOS `sandbox-exec`, with
+  `nixos/hosts/macs/citadel/pi-sandbox.json`: the repo and a temp folder, no secret-named files,
+  listed sites only. It **fails open**, so `bin/pi-sandboxed-shell` refuses to run without it.
+  That script also adds back `.env` files that match the public branch exactly, so
+  blurts-server's unit tests run; one edited or committed only locally is hidden.
+- **Open pi at a repo's root.** The shell and file tools refuse the home folder and `~/Git`; in
+  a subfolder they see only that subfolder.
+- **Otari gate, Otari models only.** `extensions-available/otari-gate` lets Otari work only in
+  the public repos in `pi-otari-gate.json`, with read, edit, write and bash. A chat that used a
+  connector or any other tool, opened a file outside the repo, or was moved from another agent
+  is private: Otari is refused there until a new chat. Local models have no such limits.
+- **`connectorsApproved: true`** in that file opens Slack, Gmail and Jira to Otari models. Then
+  `just deploy` and restart T3 Code.
+- **Small starting prompt.** In T3, Qwen4 began at 38k tokens: 100 T3 tools and 53 skills.
+  `t3-pi.py` now leaves out the T3 tools, and `onlySkills` keeps the few that work here.
+- **No pi-fff or extra search tools on citadel.** They read files outside the sandbox, so one
+  call would make a chat private; `rg` in the shell does the job.
+- **A pi hook that throws does not stop the request.** The gate aborts and empties it instead.
+- **Known gaps.** Add-ons and connectors run outside the sandbox. The shell can read git objects,
+  so a stash holding a secret is readable, and `.env.example` is readable only by the read tool.
+
+`tests/test_pi_fence.py` proves both with the real pi and a scripted model. CI on Linux skips it:
+run it after upgrading pi, pi-sandbox or macOS.
 
 ### Do not `/login deepseek`
 

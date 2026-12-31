@@ -132,6 +132,18 @@ in {
       system = "aarch64-linux";
       modulePath = ../hosts/vms/mines;
     };
+
+    # A factory heart, in a Lima VM.
+    factory-heart = mkNixos {
+      system = "aarch64-linux";
+      modulePath = ../hosts/vms/factory-heart;
+    };
+
+    # The factory's Lima VM on moria.
+    moria-worker = mkNixos {
+      system = "aarch64-linux";
+      modulePath = ../hosts/vms/moria-worker;
+    };
   };
 
   flake.darwinConfigurations = {

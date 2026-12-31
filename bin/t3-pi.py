@@ -10,16 +10,32 @@ import tempfile
 from pathlib import Path
 
 MACHINES = {"bree", "moria", "dungeon"}
+WORK = "citadel"
+# About 20k tokens; the Otari gate refuses them anyway.
+WORK_ARGS = "--exclude-tools mcp__t3-code__*,mcp__t3_code__*"
 HOMES = {"desktop": ".t3", "server": ".t3-server"}
 
 
+def work_models(target, binary, providers, scope):
+    """Pi's own shortlist on the work laptop, which never reaches the home lab."""
+    if target != "desktop" or Path(binary).name != "pi":
+        raise SystemExit(f"{WORK} takes only: desktop --binary pi")
+    if set(providers) != {"omlx"}:
+        raise SystemExit("Pi must offer only this laptop's oMLX. Deploy first.")
+    otari = [m for m in scope if m.startswith("otari/")]
+    if not otari:
+        raise SystemExit("Missing otari in Pi. Deploy first.")
+    return otari + [f"omlx/{m['id']}" for m in providers["omlx"]["models"]]
+
+
 def configure(home, host, target, binary, apply):
-    if host not in MACHINES:
+    if host not in MACHINES | {WORK}:
         raise SystemExit(f"Pi for T3 is not configured on {host}")
     agent = home / ".pi/agent"
     providers = json.loads((agent / "models.json").read_text())["providers"]
     scope = json.loads((agent / "settings.json").read_text())["enabledModels"]
-    for name in MACHINES | {"litellm"}:
+    favorites = work_models(target, binary, providers, scope) if host == WORK else []
+    for name in () if host == WORK else MACHINES | {"litellm"}:
         models = providers.get(name, {}).get("models", [])
         if not any(f"{name}/{m['id']}" in scope for m in models):
             raise SystemExit(f"Missing {name} in Pi. Deploy the machine profile first.")
@@ -34,7 +50,15 @@ def configure(home, host, target, binary, apply):
     config = pi.setdefault("config", {})
     config.pop("enabled", None)
     config["binaryPath"] = str(binary)
+    # T3 lists all of Otari; favorites come first.
+    if favorites:
+        config.setdefault("launchArgs", WORK_ARGS)
+        kept = settings.get("favorites") or []
+        new = [{"provider": "pi", "model": m} for m in favorites]
+        settings["favorites"] = kept + [f for f in new if f not in kept]
     print(f"{path} → Pi via {binary}")
+    for model in favorites:
+        print(f"  favorite: {model}")
     if not apply or settings == json.loads(original):
         return
 

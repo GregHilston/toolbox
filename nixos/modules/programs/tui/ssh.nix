@@ -84,6 +84,14 @@ in {
           IdentitiesOnly = true;
           ForwardAgent = true;
         };
+        "moria-worker" = {
+          HostName = "moria-worker.${tailnet}";
+          User = hosts.moria-worker.user;
+          ServerAliveInterval = 30;
+          IdentitiesOnly = true;
+          # The hub connects unattended; 1Password would prompt.
+          IdentityAgent = "none";
+        };
         "rohan" = {
           HostName = hosts.rohan.lan;
           User = hosts.rohan.user;

@@ -1,0 +1,14 @@
+{
+  "publicRepos": [
+    "greghilston/toolbox",
+    "mozilla/blurts-server",
+    "mozilla/fx-private-relay",
+    "mozilla/fxa",
+    "mozilla/looker-spoke-default",
+    "mozilla-firefox/firefox"
+  ],
+  "publicFolders": [
+    "~/Git/toolbox/claude/skills"
+  ],
+  "connectorsApproved": false
+}

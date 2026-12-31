@@ -46,7 +46,7 @@
       recursive = true;
     };
 
-    # Herdr drops Shift+Enter (herdrdev/herdr#5660); ESC+CR survives.
+    # Shift+Enter becomes ESC+CR for agent TUIs.
     xdg.configFile."ghostty/config".text = ''
       keybind = shift+enter=text:\x1b\r
     '';

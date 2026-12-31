@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# pi's shell on citadel: runs a command only inside pi-sandbox's sandbox.
+#
+# pi-sandbox fails open: if it can't start, commands arrive here bare. It calls
+# this twice, first with a line that launches sandbox-exec, then inside it. The
+# launch line is parsed, never run by a shell, so a command that imitates it
+# still ends at the check below. The rules hide /usr/bin/security and the home
+# folder: seeing either means there is no sandbox.
+#
+# The rules also hide every .env and .npmrc, which breaks tests that need a
+# committed one. The launch adds back those that match the public branch.
+set -euo pipefail
+IFS=$'\n\t'
+
+# Tokens pi inherited are not the model's.
+keep='^(PATH|PWD|HOME|USER|LOGNAME|SHELL|TMPDIR|TERM|COLORTERM|LANG|LC_.*|TZ|CI|VOLTA_HOME|PYENV_ROOT|SANDBOX_RUNTIME|(HTTPS?|ALL|NO|FTP|GRPC)_PROXY|(https?|all|no|ftp|grpc)_proxy|GIT_CONFIG_PARAMETERS|GIT_SSH_COMMAND)$'
+while read -r name; do
+  [[ "$name" =~ $keep ]] || unset "$name" 2>/dev/null || true
+done < <(compgen -e)
+
+case "$HOME/Git/" in
+  "${PWD%/}"/*)
+    echo "This folder holds too much. Open one project instead." >&2
+    exit 97
+    ;;
+esac
+
+# Env files whose content is already on the public branch.
+public_env_files() {
+  local root base ref f
+  root="$(git rev-parse --show-toplevel)" || return 0
+  for ref in origin/HEAD origin/main origin/master; do
+    base="$(git merge-base HEAD "refs/remotes/$ref")" && break
+  done
+  [ -n "${base:-}" ] || return 0
+  while read -r -d '' f; do
+    [[ "$root/$f" =~ ^[A-Za-z0-9_./-]+$ && -f "$root/$f" && ! -L "$root/$f" ]] || continue
+    # hash-object ignores index flags that hide edits.
+    [ "$(git rev-parse "$base:$f")" = "$(git -C "$root" hash-object -- "$f")" ] && echo "$root/$f"
+  done < <(git -C "$root" ls-files -z -- '.env' '.env.*' '.npmrc' '**/.env' '**/.env.*' '**/.npmrc')
+  return 0
+}
+
+if [[ "${1:-}" == -c && "${2:-}" == "env SANDBOX_RUNTIME=1 "* ]]; then
+  # shellcheck disable=SC2016 # perl, not shell
+  exec /usr/bin/perl -e '
+    my ($self, $line, $files) = @ARGV;
+    my @argv;
+    while ($line =~ /\G\s*((?:[^\s\x27"\\]|\x27[^\x27]*\x27|"(?:[^"\\]|\\.)*"|\\.)+)/gcs) {
+      my ($word, $out) = ($1, "");
+      while ($word =~ /\G(?:\x27([^\x27]*)\x27|"((?:[^"\\]|\\.)*)"|\\(.)|([^\x27"\\]+))/gcs) {
+        if (defined $2) { my $q = $2; $q =~ s/\\(["\\\$`])/$1/g; $out .= $q }
+        else { $out .= $1 // $3 // $4 }
+      }
+      push @argv, $out;
+    }
+    my ($i) = grep { $argv[$_] =~ m{(^|/)sandbox-exec$} } 0 .. $#argv;
+    my $ok = defined $i && @argv == $i + 6 && $argv[$i + 1] eq "-p" && $argv[$i + 3] eq $self && $argv[$i + 4] eq "-c"
+      && !grep { !/^[A-Za-z_]\w*=/ } @argv[1 .. $i - 1];
+    if (!$ok) { print STDERR "Unexpected sandbox launch, so nothing ran.\n"; exit 97 }
+    # Else other apps show their environment.
+    $argv[$i + 2] .= "\n(deny process-info* (target others))";
+    $argv[$i + 2] .= "\n(allow file-read* (literal \"$_\"))" for split /\n/, $files;
+    $argv[$i] = "/usr/bin/sandbox-exec";
+    exec { "/usr/bin/env" } @argv;
+  ' -- "$0" "$2" "$(public_env_files 2>/dev/null)"
+fi
+
+if /usr/bin/head -c 1 /usr/bin/security >/dev/null 2>&1 || /bin/ls "$HOME" >/dev/null 2>&1; then
+  echo "The sandbox is off, so nothing ran. Restart pi." >&2
+  exit 97
+fi
+# npm hunts for sh through hidden folders and dies.
+export npm_config_script_shell=/bin/sh npm_config_cache="${TMPDIR:-/tmp}/npm"
+exec /bin/bash "$@"

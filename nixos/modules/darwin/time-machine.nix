@@ -8,9 +8,10 @@
   home = "/Users/${config.system.primaryUser}";
   log = "/var/log/tm-exclude.log";
 in {
+  # `command` waits for /nix; ProgramArguments fails at boot.
+  # A store copy: root never runs a user-writable script.
+  launchd.daemons.tm-exclude.command = "${pkgs.bash}/bin/bash ${../../../bin/tm-exclude.sh}";
   launchd.daemons.tm-exclude.serviceConfig = {
-    # A store copy: root never runs a user-writable script.
-    ProgramArguments = ["${pkgs.bash}/bin/bash" "${../../../bin/tm-exclude.sh}"];
     EnvironmentVariables.HOME = home;
     RunAtLoad = true;
     StartCalendarInterval = [

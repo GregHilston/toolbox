@@ -34,7 +34,7 @@ STRINGS = "\n".join([
 DICTIONARY = [{"triggers": ["quinn"], "replacement": "Qwen"}, {"triggers": ["o mlx"], "replacement": "oMLX"}]
 
 STUBS = {
-    "pgrep": '[ -f "$FV_RUNNING" ]',
+    "pgrep": 'cat "$FV_RUNNING" 2>/dev/null',
     "osascript": 'echo osascript >> "$FV_CALLS"; [ -n "${FV_WEDGED:-}" ] || rm -f "$FV_RUNNING"',
     "pkill": 'echo pkill >> "$FV_CALLS"; [ -n "${FV_WEDGED:-}" ] || rm -f "$FV_RUNNING"',
 }
@@ -161,6 +161,21 @@ class TestFluidVoiceActivate(unittest.TestCase):
         self.assertIn("applying", r.stdout)
         self.assertEqual(self.models_for("custom:omlx"), PROVIDER["models"])
 
+    def test_a_new_host_model_replaces_the_saved_choice(self):
+        self.onboarded()
+        self.run_script()
+        self.scrub_key()
+        old, new = PROVIDER["models"][0], "Qwen4-35B-A3B-oQ3h-mtp"
+        switch = {"STRINGS": STRINGS.replace(old, new),
+                  "PROVIDER": json.dumps({**PROVIDER, "models": [new, f"{new}:lab"]})}
+        self.run_script(**switch)
+        self.assertEqual(self.read("RewriteModeSelectedModel"), f"{new}:lab")
+        self.assertEqual(self.read("CommandModeSelectedModel"), new)
+        self.assertEqual(self.read_data("SavedProviders")[0]["models"], [new, f"{new}:lab"])
+        self.assertTrue({new, f"{new}:lab"} <= set(self.models_for("custom:omlx")))
+        self.scrub_key()
+        self.assertNotIn("applying", self.run_script(**switch).stdout)
+
     def test_an_in_app_model_refresh_is_kept_without_drift(self):
         self.onboarded()
         self.run_script()
@@ -181,6 +196,26 @@ class TestFluidVoiceActivate(unittest.TestCase):
         r = self.run_script()
         self.assertNotIn("applying", r.stdout)
         self.assertFalse(self.quits(), "quit the app with nothing to change")
+
+    def test_a_copy_left_by_the_self_updater_is_restarted(self):
+        """Two copies: the stale one is denied the hotkey (citadel, 2026-12-28)."""
+        self.onboarded()
+        self.run_script()
+        self.scrub_key()
+        self.running.write_text("2802\n5389\n")
+        r = self.run_script()
+        self.assertIn("several copies running", r.stdout)
+        self.assertTrue(self.quits())
+        self.assertIn("LAUNCHED", r.stdout)
+
+    def test_one_copy_is_left_running(self):
+        self.onboarded()
+        self.run_script()
+        self.scrub_key()
+        self.running.write_text("5389\n")
+        r = self.run_script()
+        self.assertNotIn("several copies", r.stdout)
+        self.assertFalse(self.quits())
 
     def test_a_provider_added_in_the_app_is_kept_without_drift(self):
         self.onboarded()

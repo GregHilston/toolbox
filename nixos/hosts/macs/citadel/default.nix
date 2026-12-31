@@ -14,7 +14,6 @@
     ../../../modules/darwin/omlx.nix
     # FluidVoice: Caps Lock dictates; Shift/Option pick Command/Write Mode.
     ../../../modules/darwin/fluidvoice.nix
-    ../../../modules/darwin/hermes-desktop.nix
     ../../../modules/darwin/t3code-policy.nix
   ];
 
@@ -138,6 +137,13 @@
     cacheSize = "2GB";
     memoryCeilingGB = 28;
     idleTimeoutSeconds = 1800;
+    # dungeon's build: moria's needs over 22 GB.
+    lightModel = {
+      dir = "Qwen4-35B-A3B-oQ3h-mtp";
+      repo = "Jundot/Qwen4-35B-A3B-oQ3h-mtp";
+    };
+    # Greg's pick for writing.
+    models."gemma-4-26b-a4b-it-4bit" = "mlx-community/gemma-4-26b-a4b-it-4bit";
   };
 
   # Yardstick (Grafana) IAP proxy on :3000.
@@ -159,13 +165,13 @@
 
   services.fluidvoice.enable = true;
 
-  services.hermesDesktop.enable = true;
-
   home-manager.users.${vars.user.name} = {
     # Personal metered spend, never from work.
     custom.programs.pi.deepseek = false;
     # Work machine: its own oMLX, never the home lab's gateway.
     custom.programs.pi.gateway = false;
+    # dot/pi is not stowed here.
+    custom.programs.pi.generateModelsJson = true;
     # Work's gateway: DeepSeek on Mozilla's bill. oMLX stays in Ctrl+P.
     custom.programs.pi.otari = true;
     custom.programs.pi.defaultModel = (builtins.fromJSON (builtins.readFile ../../../../bin/otari-model.json)).model;
@@ -173,21 +179,44 @@
     # Exclude moonpi (cwd error on this host)
     #
     # NOTE: this mkForce replaces the module default outright, so anything added
-    # to `packages` in modules/programs/tui/pi.nix reaches moria, dungeon and
-    # rohan but silently skips citadel. It has already drifted — moonpi no
-    # longer exists, and the bare "npm:pi-agent-suite" here re-adds all 22 of
-    # its extensions, which the module default deliberately narrows to three.
-    # Worth converting to a subtractive override; until then, new packages have
-    # to be added in both places.
+    # to `packages` in modules/programs/tui/pi.nix silently skips citadel. Worth
+    # converting to a subtractive override; until then, add new packages twice.
+    # No pi-fff: it searches outside the sandbox, which makes a chat private.
     custom.programs.pi.packages = lib.mkForce [
-      "npm:@ff-labs/pi-fff"
-      "npm:pi-agent-suite"
+      # The rest includes an unsandboxed shell.
+      {
+        source = "npm:pi-agent-suite";
+        extensions = [
+          "extensions/context-projection/index.ts"
+          "extensions/custom-compaction/index.ts"
+        ];
+      }
       "npm:pi-powerline-footer"
       # Runlayer MCPs, work machine only. Servers below.
       "npm:pi-mcp-adapter"
       # Rules below. A Flash omp session read auth.json (2026-11-19).
       "npm:@gotgenes/pi-permission-system"
+      # Fails open, hence shellPath below.
+      "npm:pi-sandbox"
     ];
+
+    # The rest call tools the sandbox blocks.
+    custom.programs.pi.onlySkills = [
+      "codebase-design"
+      "diagnosing-bugs"
+      "domain-modeling"
+      "grilling"
+      "prototype"
+      "tdd"
+      "teach"
+      "writing-for-agents"
+    ];
+
+    # The fence: dot/pi/CLAUDE.md → "citadel's fence".
+    custom.programs.pi.shellPath = ../../../../bin/pi-sandboxed-shell;
+    home.file.".pi/agent/sandbox.json".source = ./pi-sandbox.json;
+    home.file.".pi/agent/otari-gate.json".source = ./pi-otari-gate.json;
+    home.file.".pi/agent/extensions/otari-gate/index.ts".source = ../../../../dot/pi/extensions-available/otari-gate/index.ts;
 
     # citadel's own rules: dot/pi is not stowed here, and the shared
     # config would block headless workers on other hosts. Last match wins;
@@ -205,6 +234,7 @@
           external_directory_read = {
             "~/Git/*" = "allow";
             "~/.pi/agent/*" = "allow";
+            "~/.agents/skills/*" = "allow";
           };
           path =
             {"*" = "allow";}
@@ -224,7 +254,8 @@
               "~/Git/toolbox/nixos/secrets/*"
             ]
             // {"*.env.example" = "allow";};
-          write."*" = "ask";
+          # pi-sandbox keeps edits inside the repo.
+          write."*" = "allow";
           bash =
             {"*" = "allow";}
             // ask [
@@ -305,7 +336,7 @@
           google-slides = runlayer "a87df1eb-4309-46f7-9ab4-a6acc1d242cb";
           # Jira and Confluence. Atlassian's own endpoint, not Runlayer.
           atlassian = {
-            url = "https://mcp.atlassian.com/v1/mcp";
+            url = "https://mcp.atlassian.com/v2/mcp";
             auth = "oauth";
           };
         };

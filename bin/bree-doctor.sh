@@ -358,7 +358,7 @@ else
   add FAIL "mimeapps" "https -> ${https:-none}, folders -> ${dir:-none}" "check ~/.config/mimeapps.list is the home-manager link"
 fi
 
-# --- noctalia, hyprland, syncthing, herdr -----------------------------------
+# --- noctalia, hyprland, syncthing ------------------------------------------
 noctalia=$HOME/.config/noctalia/config.toml
 if ! pgrep -xf noctalia >/dev/null; then
   add N/A "noctalia" "not running (no Hyprland session)"
@@ -402,16 +402,6 @@ else
       *) add N/A "syncthing" "active; API answered ${code:-nothing}" ;;
     esac
   fi
-fi
-
-hm=$(systemctl cat "home-manager-$USER.service" 2>/dev/null | awk '/^ExecStart=/ {print $NF}')
-keys=$HOME/.config/herdr-app/keys.json
-if ! grep -q herdr-app-linux "$hm/activate" 2>/dev/null; then
-  add N/A "herdr app keys" "link not deployed yet"
-elif [ -L "$keys" ] && [[ "$(readlink -f "$keys")" == */dot/herdr-app-linux/* ]]; then
-  add PASS "herdr app keys" "keys.json links into the toolbox repo"
-else
-  add FAIL "herdr app keys" "keys.json is not a link into the repo" "replace it with the link, re-run home-manager"
 fi
 
 # --- restic -----------------------------------------------------------------

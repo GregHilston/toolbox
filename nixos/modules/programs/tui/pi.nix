@@ -64,7 +64,7 @@ in {
       default = true;
       description = ''
         Use the home lab's LiteLLM gateway. Off, pi uses only this host's own
-        oMLX, and `just secrets` leaves the gateway key out of models.json.
+        oMLX; pair it with `generateModelsJson`.
       '';
     };
 
@@ -119,7 +119,6 @@ in {
         # Takes low, high or max only.
         ${otariModel} = "high";
         "deepseek/deepseek-v4-pro" = "high";
-        "moonshotai/kimi-k3.1-pro" = "high";
       };
       description = "Otari model ids in the Ctrl+P cycle, each with its starting thinking level.";
     };
@@ -134,8 +133,24 @@ in {
         Generate ~/.pi/agent/models.json from dot/pi/.pi/agent/models.json.tpl:
         the `litellm` provider, with its key read from $LITELLM_API_KEY
         (nixos/secrets/.env) instead of injected, and the machines when
-        `machine` is set. When false,
+        `machine` is set. With `gateway` off, only this host's own `omlx`,
+        whose key is read from ~/.omlx/settings.json. When false,
         models.json is left to stow + `just secrets`.
+      '';
+    };
+
+    shellPath = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      description = "Shell for pi's bash tool. Null keeps pi's own choice.";
+    };
+
+    onlySkills = lib.mkOption {
+      type = lib.types.nullOr (lib.types.listOf lib.types.str);
+      default = null;
+      description = ''
+        Names from ~/.agents/skills that pi offers. Null offers them all, at
+        about 150 tokens each in every request.
       '';
     };
 
@@ -224,8 +239,11 @@ in {
     home.file.".pi/agent/models.json" = lib.mkIf cfg.generateModelsJson {
       text = builtins.toJSON {
         providers =
-          {litellm = modelsTemplate.providers.litellm // {apiKey = "$LITELLM_API_KEY";};}
-          // lib.genAttrs machines machineProvider;
+          if cfg.gateway
+          then
+            {litellm = modelsTemplate.providers.litellm // {apiKey = "$LITELLM_API_KEY";};}
+            // lib.genAttrs machines machineProvider
+          else {inherit (modelsTemplate.providers) omlx;};
       };
     };
 
@@ -253,7 +271,11 @@ in {
     };
 
     home.file.".pi/agent/settings.json" = {
-      text = builtins.toJSON {
+      text = builtins.toJSON (lib.filterAttrs (_: v: v != null) {
+        shellPath =
+          if cfg.shellPath == null
+          then null
+          else "${cfg.shellPath}";
         defaultProvider =
           if cfg.otari
           then "otari"
@@ -282,7 +304,13 @@ in {
 
         defaultThinkingLevel = "off";
         modelThinkingLevels =
-          lib.optionalAttrs (cfg.machine != null) {"moria/qwen3.8-flash-next-iq3_s" = "medium";}
+          lib.optionalAttrs (cfg.machine != null) {
+            "moria/qwen3.8-flash-next-iq3_s" = "medium";
+            "moria/Muse-Glimmer-1.5-30B-oQ4e" = "low";
+          }
+          # Off miscounts silently: dot/pi/CLAUDE.md.
+          // lib.optionalAttrs (!cfg.gateway) (lib.listToAttrs (map (m: lib.nameValuePair "omlx/${m.id}" "medium")
+              (builtins.filter (m: m.reasoning or false) modelsTemplate.providers.omlx.models)))
           // lib.optionalAttrs cfg.deepseek ({
               "deepseek/deepseek-flash" = "low";
               "deepseek/deepseek-v4-pro" = "high";
@@ -301,7 +329,11 @@ in {
           };
 
         # Absolute path: oncall, triage, post-reboot from any cwd.
-        skills = ["${config.home.homeDirectory}/${vars.paths.homeLab}/.claude/skills"];
+        skills = let
+          agents = "${config.home.homeDirectory}/.agents/skills";
+        in
+          ["${config.home.homeDirectory}/${vars.paths.homeLab}/.claude/skills"]
+          ++ lib.optionals (cfg.onlySkills != null) (["!${agents}/**"] ++ map (name: "+${agents}/${name}") cfg.onlySkills);
 
         # pi-powerline-footer. This file is a read-only /nix/store symlink, so
         # its `/powerline` and `/vibe` slash commands cannot persist a change —
@@ -354,7 +386,7 @@ in {
             secondary = ["extension_statuses"];
           };
         };
-      };
+      });
     };
 
     assertions = [

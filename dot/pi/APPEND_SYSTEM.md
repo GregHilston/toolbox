@@ -41,7 +41,7 @@ down. Work read-only by default: diagnose, then propose a fix and ask before act
   dungeon or DNS is down, it fails. On moria, bree and
   dungeon, pi then switches to the first machine that is up: this host's own, then
   `moria fast`, `bree`, `dungeon`. To switch by hand there, Greg types `/model` and picks
-  one of those, or `moria big`; it is not a shell command. Other hosts have no such entries.
+  one of those, `moria code` or `moria big`; it is not a shell command. Other hosts have no such entries.
 - Every `litellm/*` model, `litellm/cloud` included, goes through dungeon.
   `litellm/cloud` and `deepseek/*` also need the internet.
 - What each tool needs: `netcheck` and file work need nothing. `lab-alerts`
