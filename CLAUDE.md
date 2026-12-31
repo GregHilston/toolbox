@@ -62,8 +62,6 @@ the repo root and silently creates junk symlinks. The rest: `dot/README.md`.
 - Shell helpers and thread fetchers: `bin/CLAUDE.md`.
 - `shims/` holds wrappers that must beat the real tool on `PATH`. `shims/godot` kills a
   `--headless` run after 600 s (`GODOT_TIMEOUT=<s>`, `0` disables).
-- Hermes runs only on dungeon, from `~/Git/home-lab/hermes/`; this repo holds what dungeon
-  mounts: `hermes/CLAUDE.md`.
 - pi: `dot/pi/CLAUDE.md`. Its `reddit_*` and `subagent_*` tools are off until `/enable` or
   the `pi-subagents` alias; decide at session start, since enabling later re-prefills.
   Run `deepseek-preflight.py` before DeepSeek work.

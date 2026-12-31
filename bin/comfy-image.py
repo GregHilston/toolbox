@@ -6,10 +6,9 @@
 """Generate an image from a prompt with FLUX.2 klein on ComfyUI, and save it.
 
 ComfyUI runs on moria and is reached through Caddy, so this works from any
-tailnet host and from inside Hermes. The prompt is used as given: writing a
-good one is the calling agent's job (claude/skills/image-generate). Output ends with
-a MEDIA: line, the form Hermes attaches; inside Hermes the file goes to its
-image cache, the only place its media check accepts.
+tailnet host. The prompt is used as given: writing a good one is the calling
+agent's job (claude/skills/image-generate). Output ends with a MEDIA: line naming
+the file.
 
 Usage:
     comfy-image.py "a watercolor of buffalo playing basketball"
@@ -32,8 +31,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 
 SERVER = os.environ.get("COMFY_URL", "https://comfy.grehg2.xyz").rstrip("/")
-HERMES_CACHE = Path("/opt/data/cache/images")
-TIMEOUT = int(os.environ.get("COMFY_TIMEOUT", "240"))  # under Hermes' 300 s terminal limit
+TIMEOUT = int(os.environ.get("COMFY_TIMEOUT", "240"))
 
 
 def workflow(prompt: str, seed: int, width: int, height: int, steps: int) -> dict:
@@ -80,8 +78,6 @@ def call_json(path: str, body: dict | None = None) -> dict:
 def default_dir() -> Path:
     if os.environ.get("COMFY_IMAGE_DIR"):
         return Path(os.environ["COMFY_IMAGE_DIR"])
-    if HERMES_CACHE.is_dir() and os.access(HERMES_CACHE, os.W_OK):
-        return HERMES_CACHE
     return Path.home() / "Pictures" / "comfy"
 
 

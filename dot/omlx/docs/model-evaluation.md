@@ -10,7 +10,7 @@ candidate must beat.
 | host | machine | role | models |
 |---|---|---|---|
 | **moria** | M4 Max, 128 GB | dev laptop, not always on | **light** (pi default) + **heavy** (hard-coding specialist) |
-| **dungeon** | M3 Pro, 36 GB | always-on server: Docker, Frigate, Hermes, Old Gregg | **light** only, as profile `:lab` (thinking off) |
+| **dungeon** | M3 Pro, 36 GB | always-on server: Docker, Frigate, Old Gregg | **light** only, as profile `:lab` (thinking off) |
 | **citadel** | M5 Pro, 48 GB | second Mac | **light**, plus Gemma 4 for writing |
 
 Nix owns which model is where: `services.omlxDeploy.lightModel` (every oMLX host) and
@@ -32,7 +32,7 @@ is missing. Swapping a model is a one-line change there plus the four places in
   (Absolute swap is not the test; dungeon carries some from its containers.) On dungeon
   this is checked with Docker and Frigate up, because they hold ~12 GB.
 - **The light model needs vision** (Frigate reviews and Old Gregg send images on
-  dungeon) and **must emit well-formed tool calls** (pi and Hermes).
+  dungeon) and **must emit well-formed tool calls** (pi).
 - **The heavy model is moria-only** and can be slow to first token; it must be right.
 
 ## The incumbents (do not re-measure; beat these)
@@ -124,10 +124,6 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.pi-web.sessiond.plis
 launchctl list | grep -i pi-web
 ```
 
-Hermes runs only on dungeon, as the `hermes` and `hermes-ops` containers in home-lab;
-`docker stop`/`docker start` them. Never stop Frigate or the rest: dungeon's numbers
-must be taken with them up.
-
 **dungeon also calls moria's oMLX.** home-lab's LiteLLM sends `local-small` to moria
 whenever it is awake, and its health check asks for the light model every ~15 s. oMLX
 evicts the candidate to serve it, mid-run. Stopping moria's own clients does not stop
@@ -208,15 +204,15 @@ dense 27B's 10 of 10 against the A3B's 2 of 5) as a result.
 3. `dot/pi/.pi/agent/models.json.tpl`, under the machine's provider (evaluation fails if it
    lacks the new light model), and `is_default` in `model_settings.json` for a
    new light model.
-4. home-lab's `hermes/` config and profiles, which name `<light>:lab`, a profile in this
+4. home-lab's configs, which name `<light>:lab`, a profile in this
    repo's `dot/omlx/.omlx/model_profiles.json`.
 5. This page's incumbents table, and a dated section in `local-llm-benchmarks.md`.
-6. Verify pi and Hermes use it (below), then `just deploy` everywhere.
+6. Verify pi uses it (below), then `just deploy` everywhere.
 
 Delete rejected weights (they are re-downloadable); a model on disk with no settings
 entry gets the template's defaults if anything ever asks for it.
 
-## Checking pi and Hermes really use a model
+## Checking pi really uses a model
 
 Check oMLX's log, not the client's config: `grep "Chat completion"
 ~/.omlx/logs/server.log | tail`.
@@ -224,16 +220,6 @@ Check oMLX's log, not the client's config: `grep "Chat completion"
 - **pi**: `pi -p --model moria/<model> "…"` works; `--model=X` does not parse in 0.87.1.
   pi's permission system refuses reads outside the working directory in `-p` mode, so
   test tool calls on a file in it.
-- **Hermes**: `-Q` answers once and exits, so a plain shell command works:
-
-  ```bash
-  hermes chat -Q -m <model> --provider custom \
-    -q "Use your terminal tool to run: wc -l /etc/shells . Reply with only the number." </dev/null
-  ```
-
-  On dungeon, prefix it with `docker exec hermes`. To cap a run, Hermes has its own
-  `--run-budget SECONDS`.
-
 ## Traps we hit
 
 - `ps -o comm` truncates to 16 characters, so `$1 ~ /python/` never matched and a

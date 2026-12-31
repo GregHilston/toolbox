@@ -22,8 +22,8 @@ If unclear, pick the likelier kind and say so in the note. Do not ask.
 1. Split the question into at most 4 sub-questions. For a product: the types and
    how they differ, the failure modes, price, installation, and local sellers.
    Budget about 3 fetches per sub-question; turns are limited.
-2. Search each one. Use the web search your harness has (Hermes `web_search`,
-   Claude Code WebSearch, pi `web_search`). Do not mix in private notes or mail.
+2. Search each one. Use the web search your harness has (Claude
+   Code WebSearch, pi `web_search`). Do not mix in private notes or mail.
 3. Fetch the primary source behind each claim: a maker's spec, a regulator, a
    standard, a test report. A review site or forum only backs a claim about
    experience.
@@ -78,21 +78,8 @@ A topic uses, in order: `Executive summary`, `What it is`, `State of play`,
 
 ## Where it goes
 
-- **Hermes (researcher)**: write `/outbox/research-<YYYY-MM-DD>-<slug>.md`, top level,
-  with the file tool. The vault is out of your reach by design: a cron job files it
-  as `llm/research/<YYYY-MM-DD>-<slug>.md` on the vault's `research` branch within 15
-  minutes, and Greg merges it to approve. You cannot read `_vault-index.md`, so set
-  `topics:` to `[[llm]]` only, and `model: cloud`. Write the full draft as soon as
-  the Options table can be filled, then refine it in place if turns remain: a run
-  that hits the turn limit before writing loses the report. If that path already
-  exists (a re-run), `read_file` all of it first, paging with `offset` if truncated:
-  the file tool refuses to overwrite a file you have not read. Quote the exact path,
-  with its leading `/outbox/` and a hyphen after `research`, in your reply, and end
-  it with
-  `MEDIA:/outbox/research-<date>-<slug>.md` on its own line.
-- **Claude Code or pi**: write `~/Git/notes/llm/research/<YYYY-MM-DD>-<slug>.md`
-  (create the folder if missing). Do not commit: Greg approves a note by reading the
-  diff and committing it.
+Write `~/Git/notes/llm/research/<YYYY-MM-DD>-<slug>.md` (create the folder if
+missing). Do not commit: Greg approves a note by reading the diff and committing it.
 
 ## Reply
 

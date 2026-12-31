@@ -11,9 +11,7 @@
 
 Appends `- [ ] <text> #<list>` (and ` 📅 <date>`) to the end of the matching
 `## Todo` / `## Watch` / `## Later` section, which the Obsidian Tasks plugin
-lists in tasks.md. Vault: $NOTES_DIR, else /notes (Hermes), else ~/Git/notes.
-Inside Hermes, notes-sync.sh ($NOTES_SYNC overrides its path) does the git
-work; elsewhere this script does.
+lists in tasks.md. Vault: $NOTES_DIR, else ~/Git/notes.
 A failed push keeps the local commit and exits 0: the task is saved.
 """
 from __future__ import annotations
@@ -28,15 +26,12 @@ from pathlib import Path
 
 LISTS = ("todo", "watch", "later")
 NOTE = "quick-todo.md"
-HERMES_SYNC = "/opt/data/scripts/notes-sync.sh"
 TAG = re.compile(r"#(todo|watch|later)\b", re.IGNORECASE)
 
 
 def vault() -> Path:
     if os.environ.get("NOTES_DIR"):
         return Path(os.environ["NOTES_DIR"])
-    if Path("/notes").is_dir():
-        return Path("/notes")
     return Path.home() / "Git" / "notes"
 
 
@@ -82,16 +77,11 @@ def failure(proc: subprocess.CompletedProcess) -> str:
     return out.splitlines()[-1] if out else f"exit {proc.returncode}"
 
 
-def sync(root: Path, message: str, hermes_sync: Path) -> str:
+def sync(root: Path, message: str) -> str:
     """Commit and push the note; return a line saying how far it got.
 
-    Commit, rebase, push: notes-sync.sh's order. The vault's merge=union
-    keeps the rebase from stopping on a text conflict.
+    The vault's merge=union keeps the rebase from stopping on a text conflict.
     """
-    if hermes_sync.exists():
-        proc = subprocess.run([str(hermes_sync), "push", message], capture_output=True, text=True,
-                              env={**os.environ, "NOTES_VAULT": str(root)})
-        return "pushed" if proc.returncode == 0 else f"saved but not pushed: {failure(proc)}"
     commit = git(root, "commit", "-q", "-m", message, "--", NOTE)
     if commit.returncode != 0:
         return f"saved but not committed: {failure(commit)}"
@@ -124,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(f"added to {NOTE}: {line}")
     summary = " ".join(args.text)
-    print(sync(root, f"docs(tasks): add #{args.list} {summary[:60]}", Path(os.environ.get("NOTES_SYNC", HERMES_SYNC))))
+    print(sync(root, f"docs(tasks): add #{args.list} {summary[:60]}"))
     return 0
 
 

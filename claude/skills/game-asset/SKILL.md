@@ -6,12 +6,12 @@ license: MIT
 
 # Game asset: idea to approved model, with two sign-offs
 
-Run each command in your shell (the `terminal` tool in Hermes, Bash in Claude
-Code, `bash` in pi) exactly as shown: no `python3` in front, no directory.
-Everything after the concept is free and local on moria. Do not use a 3D web
-service, an AI sound generator or downloaded sounds instead: their licences
-differ, and these tools are cleared for commercial use. The why and the
-lessons are in the notes vault, `llm/ai-concept-art-pipeline.md`.
+Run each command in your shell (Bash in Claude Code, `bash` in pi) exactly as
+shown: no `python3` in front, no directory. Everything after the concept is free
+and local on moria. Do not use a 3D web service, an AI sound generator or
+downloaded sounds instead: their licences differ, and these tools are cleared
+for commercial use. The why and the lessons are in the notes vault,
+`llm/ai-concept-art-pipeline.md`.
 
 **Read the project's own rules first.** In Loser Picks that is
 `docs/art/pipeline.md`, `docs/art/concept-prompting.md` (the style block every

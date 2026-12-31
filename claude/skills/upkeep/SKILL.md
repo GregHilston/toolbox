@@ -12,7 +12,9 @@ Every claim in the PR comes from something you ran. A green check you didn't run
 
 ## 1. Survey
 
-Run this in your shell (the `terminal` tool in Hermes, Bash in Claude Code, `bash` in pi). Start from this report and not Dependabot's alert page, which missed all 8 flagged packages on 2026-11-02:
+Run this in your shell (Bash in Claude Code, `bash` in pi). Start from this
+report and not Dependabot's alert page, which missed all 8 flagged packages on
+2026-11-02:
 
 ```bash
 upkeep-check.py

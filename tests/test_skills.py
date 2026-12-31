@@ -1,9 +1,8 @@
 """Every skill follows the shared convention (claude/skills/README.md).
 
-One skill set serves Claude Code, Codex, pi and Hermes, so a skill that one of them
-cannot load is broken for all three: Hermes drops a skill with invalid YAML
-without a word, and a renamed script leaves a skill advertising a command that
-answers "not found".
+One skill set serves Claude Code, Codex and pi, so a skill that one of them
+cannot load is broken for all three: a renamed script leaves a skill advertising
+a command that answers "not found".
 """
 
 from __future__ import annotations
@@ -16,7 +15,6 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 SHARED = REPO / "claude" / "skills"
-HERMES_ONLY = REPO / "hermes" / "skills"
 BIN = REPO / "bin"
 
 # agentskills.io plus Claude extensions pi tolerates.
@@ -29,7 +27,7 @@ ALLOWED_KEYS = {
 def tracked_skills() -> list[Path]:
     """SKILL.md files in git: synced/ and mozilla-* are gitignored."""
     out = subprocess.run(["git", "ls-files", "*/SKILL.md"], cwd=REPO, capture_output=True, text=True, check=True)
-    return [REPO / p for p in out.stdout.split() if p.startswith(("claude/skills/", "hermes/skills/"))]
+    return [REPO / p for p in out.stdout.split() if p.startswith("claude/skills/")]
 
 
 def frontmatter(skill_md: str) -> dict[str, str]:
@@ -70,8 +68,7 @@ class TestSkills(unittest.TestCase):
                 self.assertLessEqual(set(fields), ALLOWED_KEYS, "a field no harness reads")
 
     def test_frontmatter_values_have_no_bare_colon(self):
-        # YAML reads "key: a: b" as a nested mapping and fails, and Hermes then
-        # drops the whole skill without a word. The wikipedia skill did this.
+        # YAML reads "key: a: b" as a nested mapping.
         for skill in tracked_skills():
             for line in skill.read_text().split("---")[1].splitlines():
                 key, _, value = line.partition(": ")
@@ -83,8 +80,7 @@ class TestSkills(unittest.TestCase):
         # Claude Code loads only ~/.claude/skills/<name>/SKILL.md.
         for skill in tracked_skills():
             with self.subTest(skill=str(skill.relative_to(REPO))):
-                want = SHARED if skill.is_relative_to(SHARED) else HERMES_ONLY
-                self.assertEqual(skill.parent.parent, want)
+                self.assertEqual(skill.parent.parent, SHARED)
 
     def test_manual_skills_stay_manual_in_codex(self):
         # Codex ignores disable-model-invocation.

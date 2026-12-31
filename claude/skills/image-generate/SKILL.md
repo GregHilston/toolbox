@@ -6,9 +6,9 @@ license: MIT
 
 # Image generation
 
-One command, already on `PATH`. Run it in your shell (the `terminal` tool in
-Hermes, Bash in Claude Code, `bash` in pi) exactly as shown: no `python3` in
-front and no directory. It is not a tool itself.
+One command, already on `PATH`. Run it in your shell (Bash in Claude Code,
+`bash` in pi) exactly as shown: no `python3` in front and no directory. It is
+not a tool itself.
 
 ```bash
 comfy-image.py 'PROMPT'                              # 1024x1024, a new random seed
@@ -50,8 +50,6 @@ The output ends with a `MEDIA:` line. Start your reply with the prompt and
 seed you used, as `Prompt: ... (seed 531322723)`, so the next change can reuse
 them, then:
 
-- **Hermes**: end your reply with that `MEDIA:` line exactly as printed, on its
-  own line. That is what attaches the image.
 - **Claude Code**: read the PNG with the Read tool to see it, and give the path.
 - **pi**: give the path.
 
