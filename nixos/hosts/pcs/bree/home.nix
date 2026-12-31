@@ -30,7 +30,7 @@
     ${rice.panels}
   '';
 in {
-  imports = [./look.nix ./kde-colors.nix ./hyprland-home.nix ./hyprland-training-wheels.nix ../../../modules/home/paperless-inbox.nix];
+  imports = [./look.nix ./kde-colors.nix ./hyprland-home.nix ./key-menu.nix ./hyprland-training-wheels.nix ../../../modules/home/paperless-inbox.nix];
 
   custom.paperlessInbox.enable = true;
 

@@ -342,6 +342,7 @@ in {
           (bindWith "ALT + mouse:273" "hl.dsp.window.resize()" {mouse = true;})
           # Cmd owns Super+letter (mac-keys.nix).
           (noctalia "SUPER + space" "panel-toggle launcher")
+          (exec "ALT + space" "wlr-which-key")
           (noctalia "SUPER + CTRL + s" "panel-toggle control-center")
           (noctalia "SUPER + comma" "settings-toggle")
           (noctalia "SUPER + CTRL + v" "panel-toggle clipboard")
