@@ -60,9 +60,11 @@ by_app="$(awk '
     echo "# TYPE mac_memory_free_percent gauge"
     echo "mac_memory_free_percent ${free_pct}"
   }
-  echo "# HELP omlx_prefill_throttled_total Prefill throttle lines in oMLX's log; resets when the log does."
-  echo "# TYPE omlx_prefill_throttled_total counter"
-  echo "omlx_prefill_throttled_total ${throttled}"
+  [ -n "$throttled" ] && {
+    echo "# HELP omlx_prefill_throttled_total Prefill throttle lines in oMLX's log; resets when the log does."
+    echo "# TYPE omlx_prefill_throttled_total counter"
+    echo "omlx_prefill_throttled_total ${throttled}"
+  }
   [ -n "$by_app" ] && {
     echo "# HELP mac_process_memory_bytes Phys footprint (top MEM) summed per app; apps under 50 MB are other."
     echo "# TYPE mac_process_memory_bytes gauge"

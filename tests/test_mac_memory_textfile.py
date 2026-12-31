@@ -36,18 +36,33 @@ PID    MEM
 14     512K
 """
 
+def cat(text: str) -> str:
+    return f"cat <<'X'\n{text}X"
 
-def run(memory_pressure: str, top: str = f"cat <<'X'\n{TOP}X") -> tuple[int, str]:
+
+def run(
+    memory_pressure: str,
+    top: str = cat(TOP),
+    log: str | None = None,
+    grep: str | None = None,
+) -> tuple[int, str]:
     with tempfile.TemporaryDirectory() as tmp:
         stubs = Path(tmp, "stubs")
         stubs.mkdir()
-        for name, body in {
-            "vm_stat": f"cat <<'X'\n{VM_STAT}X",
+        if log is not None:
+            path = Path(tmp, "Library/Logs/omlx.log")
+            path.parent.mkdir(parents=True)
+            path.write_text(log)
+        bodies = {
+            "vm_stat": cat(VM_STAT),
             "sysctl": "echo 2",
             "memory_pressure": memory_pressure,
-            "ps": f"cat <<'X'\n{PS}X",
+            "ps": cat(PS),
             "top": top,
-        }.items():
+        }
+        if grep is not None:
+            bodies["grep"] = grep
+        for name, body in bodies.items():
             (stubs / name).write_text(f"#!/bin/sh\n{body}\n")
             (stubs / name).chmod(0o755)
         out = Path(tmp, "out")
@@ -82,10 +97,19 @@ class TestMacMemoryTextfile(unittest.TestCase):
         self.assertIn('mac_process_memory_bytes{app="omlx-server"} 22548578304', prom)
         self.assertIn('mac_process_memory_bytes{app="other"} 524288', prom)
 
-    def test_a_failed_top_keeps_the_swap_counters(self):
-        rc, prom = run("exit 1", top="exit 1")
+    def assertSwapCounters(self, rc: int, prom: str):
         self.assertEqual(rc, 0)
         self.assertIn("mac_memory_swapins_bytes_total 1638400", prom)
+        self.assertIn("mac_memory_swapouts_bytes_total 4096000", prom)
+
+    def test_a_failed_top_keeps_the_swap_counters(self):
+        rc, prom = run("exit 1", top="exit 1")
+        self.assertSwapCounters(rc, prom)
+
+    def test_an_uncountable_log_keeps_the_swap_counters(self):
+        rc, prom = run("exit 1", log="x\n", grep="exit 2")
+        self.assertSwapCounters(rc, prom)
+        self.assertNotIn("omlx_prefill_throttled_total", prom)
 
 
 if __name__ == "__main__":
