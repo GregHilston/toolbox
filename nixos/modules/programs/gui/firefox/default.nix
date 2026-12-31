@@ -25,6 +25,8 @@
           "media.rdd-ffmpeg.enabled" = true;
           "widget.dmabuf.force-enabled" = true;
           "widget.use-xdg-desktop-portal" = true;
+          # Else Firefox installs declared add-ons disabled.
+          "extensions.autoDisableScopes" = 0;
           "extensions.pocket.enabled" = false;
           "extensions.pocket.onSaveRecs" = false;
         };
@@ -57,29 +59,11 @@
           };
         };
 
-        # Recall that you have to manually enable these in Firefox on initial install
         extensions.packages = with pkgs.nur.repos.rycee.firefox-addons; [
-          bitwarden
           vimium
-          unpaywall
-          link-cleaner
-
-          # auto-accepts cookies, use only with privacy-badger & ublock-origin
-          istilldontcareaboutcookies
           ublock-origin
-          privacy-badger
-          re-enable-right-click
-          don-t-fuck-with-paste
-
-          # enhancer-for-youtube
           sponsorblock
-          return-youtube-dislikes
-
           darkreader
-          enhanced-github
-          refined-github
-          github-file-icons
-          reddit-enhancement-suite
 
           # templates: obsidian-clipper/ at the repo root
           web-clipper-obsidian

@@ -52,8 +52,8 @@ def pick_english_lang(info):
     for lang in subs:
         if lang.startswith("en"):
             return lang, False
-    # 3. Auto, preferred order
-    for lang in preferred:
+    # 3. Auto; on dubbed videos `en` may be translated
+    for lang in ["en-orig", *preferred]:
         if lang in auto:
             return lang, True
     # 4. Any auto en*

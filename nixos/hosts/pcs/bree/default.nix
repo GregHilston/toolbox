@@ -230,7 +230,6 @@
     };
     gamemode.enable = true;
     gamescope.enable = true;
-    gpu-screen-recorder.enable = true;
   };
 
   services = {
@@ -284,7 +283,6 @@
     kdePackages.qtstyleplugin-kvantum
     qpwgraph
     pavucontrol
-    gpu-screen-recorder-gtk
   ];
 
   home-manager = {

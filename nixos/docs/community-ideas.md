@@ -14,11 +14,23 @@ gives what changed, why, which files, how to undo it, and the sources.
 - **impermanence**: persist lists are painful on a gaming desktop (Steam libraries, saves); only rohan fits and it is rarely used.
 - **CachyOS kernel**: a third-party kernel risks lanzaboote signing and NVIDIA module mismatches, the gain on NVIDIA is small, and a report describes a compromised cache for it (see the #229 sources).
 - **LACT declarative settings**: needs a tuned undervolt profile first.
-- **colmena / deploy-rs**: they do not target nix-darwin hosts; `nixos-rebuild --target-host` and nh cover the few NixOS hosts.
+- **colmena**: it does not target nix-darwin hosts; `nixos-rebuild --target-host` and nh cover the few NixOS hosts.
+- **deploy-rs**: it targets nix-darwin, but 1.0.0 rolls back every macOS deploy (`/tmp` is a symlink); the same tools cover NixOS.
 - **Jovian**: it is a Steam Deck UI; bree is a KDE desktop and Sunshine/Moonlight covers couch play.
 - **nix-gaming**: only four sysctls were relevant; bree needs nothing else from it.
 - **nixvim / nvf**: would move the LazyVim config into Nix and lose the `dot/` symlink flow.
 - **devenv / flox / devbox**: `mkShell`, git-hooks.nix and nix-direnv cover the projects; none needs declared services.
+
+From the Vimjoyer channel, all 84 videos (2026-12-30):
+
+- **A shared cache for the NixOS hosts**: one live x86 host (bree) and one live ARM host (moria-worker), so neither shares builds.
+- **ncro** (races several binary caches): the hosts in use have two or three.
+- **xremap**: replaces keyd and the tested Caps Lock dictation key to fix two accepted edge cases on bree.
+- **tack** (replaces `flake.lock`): the weekly lock bump and its 3-day delay depend on `flake.lock`.
+- **SecretSpec**: no released NixOS module, and every `op://` reference would need rewriting. Its author's employer makes it.
+- **preservation**: same reason as impermanence.
+- **jj**: no Git LFS, `.gitattributes` or Git hooks.
+- **`writeShellApplication` everywhere**: shellcheck over 14 embedded scripts found two harmless warnings.
 
 ## Ticketed
 
