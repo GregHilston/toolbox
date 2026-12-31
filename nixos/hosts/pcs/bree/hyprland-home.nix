@@ -3,6 +3,7 @@
 # Noctalia's Lua glue follows docs.noctalia.dev → Compositor settings → Hyprland.
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -72,13 +73,16 @@
   dropdownClass = "com.mitchellh.ghostty.dropdown";
 
   # Nebula: wallhaven.cc/w/mdppmk. Galaxy Waves: fetched, unlicensed.
-  wallpapers = pkgs.linkFarm "bree-wallpapers" {
+  wallpapers = {
     "deep-blue-nebula.jpg" = ./wallpapers/deep-blue-nebula.jpg;
     "galaxy-waves.jpg" = pkgs.fetchurl {
       url = "https://raw.githubusercontent.com/orangci/walls-catppuccin-mocha/master/galaxy-waves.jpg";
       hash = "sha256-gLwo8f21SNNPDenrxliYCDP2kltLRf78pQLX5LadHH0=";
     };
   };
+
+  # Noctalia saves the path; store paths get collected.
+  wallpaperDir = "${config.home.homeDirectory}/Pictures/wallpapers";
 
   noctaliaSurfaces = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$";
 in {
@@ -91,9 +95,21 @@ in {
     settings = {
       # The picker (Super+,) lists the folder; span flows one image across all three.
       wallpaper = {
-        default.path = "${wallpapers}/deep-blue-nebula.jpg";
-        directory = "${wallpapers}";
+        default.path = "${wallpaperDir}/deep-blue-nebula.jpg";
+        # Writable: the Wallhaven browser saves here.
+        directory = wallpaperDir;
         fill_mode = "span";
+      };
+      plugins = {
+        enabled = ["noctalia/wallhaven"];
+        source = [
+          {
+            name = "official";
+            kind = "path";
+            location = "${inputs.noctalia-plugins}";
+            enabled = true;
+          }
+        ];
       };
       brightness.enable_ddcutil = true;
       location.auto_locate = true;
@@ -135,7 +151,9 @@ in {
     };
   };
 
-  home.file."Pictures/screenshots/.keep".text = "";
+  home.file =
+    {"Pictures/screenshots/.keep".text = "";}
+    // lib.mapAttrs' (name: source: lib.nameValuePair "${wallpaperDir}/${name}" {inherit source;}) wallpapers;
 
   wayland.windowManager.hyprland = {
     enable = true;
@@ -331,6 +349,7 @@ in {
           (noctalia "SUPER + SHIFT + e" "panel-toggle session")
           (noctalia "SUPER + Tab" "window-switcher")
           (exec "SUPER + CTRL + p" "hyprpicker -a")
+          (noctalia "SUPER + CTRL + w" "panel-toggle noctalia/wallhaven:browser")
           (noctalia "Print" "screenshot-fullscreen")
           (noctalia "SHIFT + Print" "screenshot-region")
           (noctalia "SUPER + Print" "screenshot-window")

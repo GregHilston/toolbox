@@ -56,6 +56,10 @@
     crit.url = "github:tomasz-tomczyk/crit";
     crit.inputs.nixpkgs.follows = "nixpkgs";
 
+    # Noctalia runs plugins; pinned, not self-updating.
+    noctalia-plugins.url = "github:noctalia-dev/official-plugins";
+    noctalia-plugins.flake = false;
+
     # Non-blocking direnv shell hook (Home Manager module).
     direnv-instant.url = "github:Mic92/direnv-instant";
     direnv-instant.inputs.nixpkgs.follows = "nixpkgs";

@@ -719,6 +719,22 @@
         "type": "github"
       }
     },
+    "noctalia-plugins": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798583991,
+        "narHash": "sha256-Gx9Y3K7llq0EKdPswtdgsbTVsmRndgHAh2KSlPA/+tQ=",
+        "owner": "noctalia-dev",
+        "repo": "official-plugins",
+        "rev": "67999b93042f13db9406cb18daf1bdb73da425b1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "noctalia-dev",
+        "repo": "official-plugins",
+        "type": "github"
+      }
+    },
     "nur": {
       "inputs": {
         "flake-parts": "flake-parts_5",
@@ -826,6 +842,7 @@
         "nixos-wsl": "nixos-wsl",
         "nixpkgs": "nixpkgs_5",
         "nixpkgs-llama": "nixpkgs-llama",
+        "noctalia-plugins": "noctalia-plugins",
         "nur": "nur",
         "plasma-manager": "plasma-manager",
         "stylix": "stylix",

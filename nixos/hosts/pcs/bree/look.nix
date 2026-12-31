@@ -14,8 +14,8 @@
     shell.font_family = config.stylix.fonts.sansSerif.name;
     theme = {
       mode = "dark";
-      source = "builtin";
-      builtin = "Tokyo-Night";
+      source = "wallpaper";
+      wallpaper_scheme = "m3-content";
       templates = {
         enable_builtin_templates = true;
         builtin_ids = ["ghostty" "gtk3" "gtk4" "qt" "hyprland" "btop"];
