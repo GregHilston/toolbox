@@ -1158,16 +1158,15 @@ platform split in "Where apps live".
 
 Use `/verify <host>` before committing. Test builds catch 90% of issues.
 
-## Updating Pinned App Versions (e.g. Open WebUI Desktop)
+## Updating Pinned App Versions (e.g. Nuvio)
 
-Some apps are fetched directly from GitHub releases rather than nixpkgs (e.g. Open WebUI desktop in [modules/darwin/home.nix](modules/darwin/home.nix), Darwin only). To upgrade them:
+Some apps are fetched straight from GitHub releases (e.g. `modules/home/nuvio-linux-package.nix`):
 
-1. Update `version` in the derivation to the new release tag.
-2. Update the `url` if the filename changed (check the GitHub releases page).
-3. Set `sha256 = lib.fakeSha256;` — this is a known-bad placeholder.
-4. Try to build: `just deploy test` (on the host that uses it).
-5. Nix will fail with: `hash mismatch... got: sha256-REALHASH`.
-6. Replace `lib.fakeSha256` with that printed hash and rebuild — it should succeed.
+1. Set `version` to the new release tag, and fix `url` if the filename changed.
+2. For `fetchurl`, get `hash` from `nix store prefetch-file --json <url> | jq -r .hash`.
+3. For `fetchzip`, which hashes the unpacked tree, set `hash = lib.fakeHash;`, build, and copy
+   the `got: sha256-…` value from the error.
+4. Build it.
 
 ## `just deploy` fails on Homebrew cleanup (`dir_s_rmdir ... .incomplete`)
 
