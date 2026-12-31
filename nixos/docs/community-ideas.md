@@ -24,7 +24,7 @@ gives what changed, why, which files, how to undo it, and the sources.
 From the Vimjoyer channel, all 84 videos (2026-12-30):
 
 - **A shared cache for the NixOS hosts**: one live x86 host (bree) and one live ARM host (moria-worker), so neither shares builds.
-- **ncro** (races several binary caches): each host uses two or three.
+- **ncro** (races several binary caches): the hosts in use have two or three.
 - **xremap**: replaces keyd and the tested Caps Lock dictation key to fix two accepted edge cases on bree.
 - **tack** (replaces `flake.lock`): the weekly lock bump and its 3-day delay depend on `flake.lock`.
 - **SecretSpec**: no released NixOS module, and every `op://` reference would need rewriting. Its author's employer makes it.

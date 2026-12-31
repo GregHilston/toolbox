@@ -1162,9 +1162,10 @@ Use `/verify <host>` before committing. Test builds catch 90% of issues.
 
 Some apps are fetched straight from GitHub releases (e.g. `modules/home/nuvio-linux-package.nix`):
 
-1. Set `version` to the new release tag, and fix `url` if the filename changed.
+1. Set `version` to the new release, without any prefix the `url` already adds (`v`, `linux-v`). Fix
+   `url` if the filename changed.
 2. For `fetchurl`, get `hash` from `nix store prefetch-file --json <url> | jq -r .hash`.
-3. For `fetchzip`, which hashes the unpacked tree, set `hash = lib.fakeHash;`, build, and copy
+3. For `fetchzip`, which hashes the unpacked tree, set `hash = "";`, build, and copy
    the `got: sha256-…` value from the error.
 4. Build it.
 

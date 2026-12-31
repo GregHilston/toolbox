@@ -205,8 +205,8 @@ finish() {
 run_wizard() {
 
 MODE="${1:-all}"   # 'nixos' skips the Windows stages after the reboot
-TOTAL_STAGES=17
-[[ "$MODE" == nixos ]] && TOTAL_STAGES=14
+TOTAL_STAGES=16
+[[ "$MODE" == nixos ]] && TOTAL_STAGES=13
 # Nothing here is persisted to .env; stop ask offering a stale .env value.
 ENV_FILE=/dev/null
 LOG="${GAMING_WIZARD_LOG:-$HOME/gaming-wizard-log-$(date +%F).md}"
@@ -306,7 +306,7 @@ stage "Part A: MangoHud"
 step "Steam → game → Properties → Launch Options: mangohud %command%"
 step "Launch the game."
 note "Works if: the FPS overlay shows in game."
-record "A7 MangoHud"
+record "A6 MangoHud"
 
 stage "Part A: gamemode"
 step "Launch a game, then in a terminal while it runs:"
@@ -314,33 +314,33 @@ say "cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"
 peek cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
 note "That line is the idle value (probably not 'performance'). Re-run it while the game is running."
 note "Works if: it reads performance in game and returns to the normal governor after."
-record "A8 Gamemode"
+record "A7 Gamemode"
 
 stage "Part A: nvtop during a game"
 step "Launch a game, then in a terminal while it runs: nvtop"
 peek command -v nvtop
 note "Works if: the RTX card shows GPU load and memory use that move with the game."
-record "A9 nvtop"
+record "A8 nvtop"
 
 stage "Part A: try a rice"
 step "In a terminal: sudo /run/current-system/specialisation/<name>/bin/switch-to-configuration test"
 step "Log out and in (or re-run the theme script) and look at the panel, colours and wallpaper."
 peek ls /run/current-system/specialisation
 note "Works if: the desktop matches the rice, and a reboot returns to the default."
-record "A10 Rice via specialisation"
+record "A9 Rice via specialisation"
 
 stage "Part A: Hyprland session"
 step "Log out. At the greeter, open the session menu and pick Hyprland."
 step "Log in, open a terminal, move a window, then log out and back into Plasma."
 note "Works if: Hyprland starts with the rice's bar and keybinds, and Plasma still logs in."
-record "A11 Hyprland via greeter"
+record "A10 Hyprland via greeter"
 
 stage "Part A: Xbox pad (xpadneo)"
 step "Hold the pad's pair button until the Xbox logo flashes, then pair it in the Bluetooth applet."
 peek bluetoothctl devices
 step "Open a game or the Steam controller test and press buttons, sticks and triggers."
 note "Works if: it pairs, every input registers, and it reconnects after power-off."
-record "A12 Xbox pad"
+record "A11 Xbox pad"
 
 stage "Part A: boot-menu rollback"
 say "This needs a reboot. If you plan to do the BIOS stage, enter the BIOS on this same reboot."
@@ -349,7 +349,7 @@ step "Pick the previous generation and boot it."
 peek readlink /run/booted-system
 step "Reboot again into the newest generation when done."
 note "Works if: the older generation boots to the desktop and you can get back to the newest."
-record "A13 Boot-menu rollback"
+record "A12 Boot-menu rollback"
 
 stage "Optional: BIOS XMP/DOCP"
 say "RAM runs at 2133 MT/s; the kit is rated 3200."
