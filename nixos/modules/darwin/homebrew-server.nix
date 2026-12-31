@@ -28,6 +28,9 @@
       # alone: restic is also the *restore* tool, and the one machine you cannot count on
       # having during a restore is the one that was being backed up.
       "restic"
+
+      # nixpkgs' build fails tests on macOS.
+      "b2-tools"
     ];
 
     casks = [
