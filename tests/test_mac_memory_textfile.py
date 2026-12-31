@@ -224,6 +224,12 @@ class TestMacMemoryTextfile(unittest.TestCase):
         self.assertSwapCounters(rc, prom)
         self.assertNotIn("omlx_prefill_throttled_total", prom)
 
+    def test_a_process_that_exits_after_top_still_counts(self):
+        ps = f'[ -e "$HOME/gone" ] || {cat(PS)}'
+        rc, prom = run("exit 1", ps=ps, top=f'touch "$HOME/gone"\n{cat(TOP)}')
+        self.assertSwapCounters(rc, prom)
+        self.assertIn('mac_process_memory_bytes{app="omlx-server"} 22548578304\n', prom)
+
     @unittest.skipUnless(sys.platform == "darwin", "needs libproc")
     def test_libproc_reads_a_real_footprint(self):
         pid = os.getpid()

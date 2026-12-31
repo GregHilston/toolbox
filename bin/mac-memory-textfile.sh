@@ -28,6 +28,9 @@ throttled=0
 
 # top's MEM is the phys footprint: it counts Metal buffers and the
 # OrbStack VM, which RSS misses. Grouped by app, so a pid's restart keeps its series.
+# Listed first: a later exit keeps its name.
+job_list="$(launchctl list 2>/dev/null || true)"
+procs="$(ps -axo pid=,ppid=,comm= 2>/dev/null || true)"
 top_out="$(top -l 1 -stats pid,mem,cmprs 2>/dev/null || true)"
 
 # top rounds big sizes to whole GiB.
@@ -82,8 +85,8 @@ by_app="$(awk '
     }
     family("mac_process_memory_bytes", "Phys footprint (top MEM) summed per app; apps under 50 MB are other.", all)
     family("mac_process_uncompressed_bytes", "Estimated footprint without compressed pages (MEM minus CMPRS), not an exact resident size.", live)
-  }' src=launchd <(launchctl list 2>/dev/null) \
-     src=ps <(ps -axo pid=,ppid=,comm= 2>/dev/null) \
+  }' src=launchd <(printf '%s\n' "$job_list") \
+     src=ps <(printf '%s\n' "$procs") \
      src=exact <(printf '%s\n' "$exact") \
      src=top <(printf '%s\n' "$top_out") || true)"
 
