@@ -24,7 +24,6 @@
 in {
   # Frigate's descriptions when moria sleeps.
   # Loopback only, no key: containers use host.docker.internal.
-  # -lm mmap+mlock: idle weights stay uncompressed.
   launchd.user.agents.camera-vlm = {
     script = "exec ${lib.escapeShellArgs [
       "${pkgs.llama-cpp}/bin/llama-server"
@@ -53,7 +52,7 @@ in {
       "-ctv"
       "q8_0"
       "-lm"
-      "mmap+mlock"
+      "mmap"
       "--reasoning-budget"
       "0"
       "--no-webui"
