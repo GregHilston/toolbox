@@ -302,14 +302,6 @@ step "Press a button bound to a shell command (e.g. mic mute) and watch it act."
 note "Works if: the deck is detected and a button runs its command."
 record "A5 Stream Deck"
 
-stage "Part A: instant replay (gpu-screen-recorder)"
-say "The config only enables it (programs.gpu-screen-recorder + the GTK app); no shortcut is declared."
-step "Open GPU Screen Recorder, enable Replay mode with a 30 s buffer, start it."
-step "Set a save-replay hotkey in the app, play something, press it, then open the saved clip."
-peek pgrep -a gpu-screen-rec
-note "Works if: the saved clip plays with video and sound."
-record "A6 Instant replay"
-
 stage "Part A: MangoHud"
 step "Steam → game → Properties → Launch Options: mangohud %command%"
 step "Launch the game."
