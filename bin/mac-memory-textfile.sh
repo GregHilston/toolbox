@@ -47,11 +47,18 @@ by_app="$(awk '
     sub(/[+-]$/, "", s); u = substr(s, length(s))
     return substr(s, 1, length(s) - 1) * (u == "G" ? 1073741824 : u == "M" ? 1048576 : u == "K" ? 1024 : 1)
   }
+  src == "launchd" {
+    # application.* labels change on every launch.
+    if ($1 ~ /^[0-9]+$/ && $3 !~ /^application\./) { sub(/^org\.nixos\./, "", $3); job[$1] = $3 }
+    next
+  }
   src == "ps" {
-    pid = $1; sub(/^ *[0-9]+ /, ""); c = $0
+    pid = $1; parent = $2; sub(/^ *[0-9]+ +[0-9]+ /, ""); c = $0
     if (c ~ /\/claude\/versions\//) g = "claude"
     else if (match(c, /[^\/]+\.app\//)) g = substr(c, RSTART, RLENGTH - 5)
     else { n = split(c, p, "/"); g = p[n] }
+    if (g ~ /^([Pp]ython[0-9.]*|node|-?(ba|z)?sh)$/)
+      g = pid in job ? job[pid] : parent in job ? job[parent] : g
     gsub(/["\\]/, "", g); app[pid] = g; next
   }
   src == "exact" { exact[$1] = $2; next }
@@ -74,7 +81,8 @@ by_app="$(awk '
     }
     family("mac_process_memory_bytes", "Phys footprint (top MEM) summed per app; apps under 50 MB are other.", all)
     family("mac_process_uncompressed_bytes", "Estimated footprint without compressed pages (MEM minus CMPRS), not an exact resident size.", live)
-  }' src=ps <(ps -axo pid=,comm= 2>/dev/null) \
+  }' src=launchd <(launchctl list 2>/dev/null) \
+     src=ps <(ps -axo pid=,ppid=,comm= 2>/dev/null) \
      src=exact <(printf '%s\n' "$exact") \
      src=top <(printf '%s\n' "$top_out") || true)"
 

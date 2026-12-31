@@ -21,11 +21,11 @@ Swapins:                                    100.
 Swapouts:                                   250.
 """
 
-PS = """  10 /Applications/OrbStack.app/Contents/Frameworks/OrbStack Helper.app/Contents/MacOS/OrbStack Helper
-  11 /Users/me/.local/share/claude/versions/2.1.299
-  12 /Users/me/.local/share/claude/versions/2.1.299
-  13 omlx-server
-  14 /usr/sbin/bluetoothd
+PS = """  10     1 /Applications/OrbStack.app/Contents/Frameworks/OrbStack Helper.app/Contents/MacOS/OrbStack Helper
+  11     1 /Users/me/.local/share/claude/versions/2.1.299
+  12     1 /Users/me/.local/share/claude/versions/2.1.299
+  13     1 omlx-server
+  14     1 /usr/sbin/bluetoothd
 """
 
 TOP = """Processes: 5 total
@@ -37,6 +37,30 @@ PID    MEM   CMPRS
 14     512K  1M
 """
 
+LAUNCHCTL = """PID\tStatus\tLabel
+20\t0\torg.nixos.weather-bot
+30\t-15\tcom.example.reporter
+40\t0\tapplication.com.example.Editor.123.456
+-\t0\torg.nixos.idle-job
+"""
+
+NAMED_PS = """  20     1 /opt/venv/bin/python
+  30     1 /opt/homebrew/Frameworks/Python.framework/Versions/3.11/Resources/Python.app/Contents/MacOS/Python
+  31    30 /nix/store/abc-nodejs/bin/node
+  32    20 -zsh
+  33    20 /bin/bash
+  34    20 /usr/sbin/helperd
+  40     1 /usr/local/bin/python3.11
+  41    40 /bin/sh
+  50     1 /usr/local/bin/node
+"""
+
+# A power of two each, so every sum is unambiguous.
+NAMED_TOP = "PID MEM CMPRS\n" + "".join(
+    f"{pid} {100 << i}M 0B\n" for i, pid in enumerate((20, 30, 31, 32, 33, 34, 40, 41, 50))
+)
+
+
 def cat(text: str) -> str:
     return f"cat <<'X'\n{text}X"
 
@@ -45,6 +69,7 @@ def run(
     memory_pressure: str,
     top: str = cat(TOP),
     ps: str = cat(PS),
+    launchctl: str = cat(LAUNCHCTL),
     python: str | None = "exit 1",
     log: str | None = None,
     grep: str | None = None,
@@ -62,6 +87,7 @@ def run(
             "memory_pressure": memory_pressure,
             "ps": ps,
             "top": top,
+            "launchctl": launchctl,
             "python": python or "",
         }
         if grep is not None:
@@ -136,6 +162,28 @@ class TestMacMemoryTextfile(unittest.TestCase):
         self.assertIn('mac_process_memory_bytes{app="omlx-server"} 22548578304\n', prom)
         self.assertIn('mac_process_uncompressed_bytes{app="omlx-server"} 22011707392\n', prom)
 
+    def test_interpreters_are_named_after_their_job_or_parents(self):
+        rc, prom = run("exit 1", ps=cat(NAMED_PS), top=cat(NAMED_TOP))
+        self.assertEqual(rc, 0)
+        sizes = {
+            "weather-bot": 100 + 800 + 1600,  # itself and two shells under it
+            "com.example.reporter": 200 + 400,
+            "helperd": 3200,  # only interpreters take a label
+            "python3.11": 6400,  # application.* labels are ignored
+            "sh": 12800,
+            "node": 25600,
+        }
+        for app, mib in sizes.items():
+            self.assertIn(f'mac_process_memory_bytes{{app="{app}"}} {mib << 20}\n', prom)
+            self.assertIn(f'mac_process_uncompressed_bytes{{app="{app}"}} {mib << 20}\n', prom)
+
+    def test_a_failed_launchctl_keeps_process_names(self):
+        rc, prom = run("exit 1", ps=cat(NAMED_PS), top=cat(NAMED_TOP), launchctl="exit 1")
+        self.assertSwapCounters(rc, prom)
+        self.assertIn('mac_process_memory_bytes{app="python"}', prom)
+        self.assertIn('mac_process_memory_bytes{app="node"}', prom)
+        self.assertNotIn("weather-bot", prom)
+
     def test_a_failed_ps_keeps_the_swap_counters(self):
         rc, prom = run("exit 1", ps="exit 1")
         self.assertSwapCounters(rc, prom)
@@ -165,7 +213,7 @@ class TestMacMemoryTextfile(unittest.TestCase):
         pid = os.getpid()
         rc, prom = run(
             "exit 1",
-            ps=f"echo '{pid} probe'",
+            ps=f"echo '{pid} 1 probe'",
             top=f"echo '{pid} 1G 0B'",
             python=None,
         )
@@ -177,7 +225,7 @@ class TestMacMemoryTextfile(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform == "darwin", "needs libproc")
     def test_libproc_failing_on_a_missing_pid_keeps_tops_value(self):
-        rc, prom = run("exit 1", ps="echo '999999 gone'", top="echo '999999 1G 0B'", python=None)
+        rc, prom = run("exit 1", ps="echo '999999 1 gone'", top="echo '999999 1G 0B'", python=None)
         self.assertSwapCounters(rc, prom)
         self.assertIn('mac_process_memory_bytes{app="gone"} 1073741824\n', prom)
 
