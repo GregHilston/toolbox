@@ -6,6 +6,7 @@
 # oMLX's prefill throttling, its first reaction to a full machine, and each app's
 # footprint. Run every 60s.
 set -euo pipefail
+IFS=$'\n\t'
 
 TEXTFILE_DIR="${NODE_EXPORTER_TEXTFILE_DIR:-$HOME/.local/state/node_exporter}"
 OMLX_LOG="${OMLX_LOG:-$HOME/Library/Logs/omlx.log}"
