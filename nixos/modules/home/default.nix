@@ -51,7 +51,7 @@ in {
     # installer guard (`! command -v claude`) no-ops here once this is on PATH.
     [inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code]
     # The Macs get node from Homebrew.
-    ++ [pkgs.nodejs_22]
+    ++ [pkgs.nodejs_22 pkgs.backblaze-b2]
     ++ lib.optionals enableGui (with pkgs; [
       # GUI applications (only on non-WSL systems)
       chromium
