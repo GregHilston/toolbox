@@ -12,6 +12,7 @@
 
   excludes = [
     "${home}/.cache"
+    "${home}/Downloads"
     "${home}/.local/share/Steam/steamapps/common"
     "${home}/.local/share/Steam/steamapps/shadercache"
     "${home}/.local/share/Steam/steamapps/downloading"

@@ -27,7 +27,7 @@ Failure shows as a KDE notification; details in `journalctl -u restic-backups-ho
 4. Switch (the first run creates the repo): `sudo nixos-rebuild switch ...#bree`,
    `sudo systemctl start restic-backups-home`.
 
-Steam keeps `userdata` and `compatdata` (local saves); game files and shader caches are skipped.
+Steam keeps `userdata` and `compatdata` (local saves); game files and shader caches are skipped. `~/Downloads` is skipped: move anything worth keeping out of it.
 
 Restore: `sudo restic-home snapshots`, or
 `sudo restic-home restore latest --target /tmp/r --include <path>` (the wrapper has the repo and
