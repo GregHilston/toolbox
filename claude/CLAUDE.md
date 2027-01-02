@@ -91,7 +91,7 @@ in an error is a cwd problem first. Commit only your own paths: `git commit -- <
 - zsh: an unquoted `$var` doesn't word-split (use `${=p}` or `bash -c`), so read a start command's output back; a word starting with `=` is a command lookup (`echo "===="`); `c` is an alias, so helpers go in a bash script; `$var:r`/`:h`/`:t` are path modifiers (`"${sha}:refs/heads/main"`); `cmd 2>&1 >/dev/null | x` still pipes stdout, so near a secret write to a file and check its length.
 - `pgrep -f PAT` matches the shell running it when `PAT` is in the command, so the process looks alive after it has quit: check `/proc/<pid>/cmdline`.
 - `git diff` runs difftastic: pass `--no-ext-diff` to parse a diff, and `rtk proxy` when rtk summarises it.
-- The no-delete hook rejects a whole call that contains `rm`: never chain a delete with real work.
+- The no-delete hook rejects a whole call that contains `rm`: never chain a delete with real work. One form passes, alone in its call: `rm -r /dev/shm/agent-<task>`. Keep big temp files there only for speed, and remove your own when done.
 - `ls` is eza, so use `/bin/ls` for its flags. Use `git grep` and `git status -uno`: recursive `grep` in toolbox and `git status` in home-lab hang.
 - One call writing many heredoc files can hang to its timeout; use Write, or one heredoc per call.
 - `$TMPDIR` differs with the sandbox on and off: anything two commands share goes at a fixed path.
