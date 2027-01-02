@@ -15,6 +15,25 @@ from pathlib import Path
 HOOK = Path(__file__).resolve().parent.parent / "claude" / "hooks" / "no-delete.py"
 
 BLOCKED = [
+    "rm -rf /dev/shm",
+    "rm -rf /dev/shm/",
+    "rm -rf /dev/shm/other",
+    "rm -rf /dev/shm/agent-",
+    "rm -rf /dev/shm/agent-a/",
+    "rm -rf /dev/shm/agent-a/b",
+    "rm -rf /dev/shm/agent-a/../x",
+    "rm -rf /dev/shm/agent-*",
+    "rm -rf /dev/shm/agent-$X",
+    "rm -rf '/dev/shm/agent-a b'",
+    "rm -rf /dev/shm/agent-a x",
+    "rm -rf /dev/shm/agent-a; rm x",
+    "rm -rf /dev/shm/agent-a && ls",
+    "rm -rf /dev/shm/agent-a\nrm x",
+    "rm\n-rf /dev/shm/agent-a",
+    "rm -rf --no-preserve-root /dev/shm/agent-a",
+    "/bin/rm -rf /dev/shm/agent-a",
+    "sudo rm -rf /dev/shm/agent-a",
+    "ssh bree rm -rf /dev/shm/agent-a",
     "rm -rf /dev/null",
     "rm x",
     "/bin/rm -Rf x",
@@ -68,6 +87,8 @@ BLOCKED = [
 ]
 
 ALLOWED = [
+    "rm -r /dev/shm/agent-a",
+    "rm -rf /dev/shm/agent-tmp.cmp_1 /dev/shm/agent-b",
     "wt-done.sh /home/u/Git/toolbox-wt-x",
     "~/Git/toolbox/bin/wt-done.sh /tmp/wt && git status",
     "ls -la",

@@ -9,7 +9,10 @@ commit message passes and `bash -c 'rm x'` doesn't. Code that deletes without a
 command (Python's os.remove) is the sandbox's job, not this hook's. A shell run on
 a script file is judged by the file's contents (script_scan.py). Exit 2 blocks
 the call and sends stderr to the model. `wt-done.sh <worktree>` run by name passes: it
-removes only a merged, clean linked worktree. `bash wt-done.sh` is scanned and blocked. See tests/test_no_delete.py.
+removes only a merged, clean linked worktree. `bash wt-done.sh` is scanned and blocked.
+`rm -r /dev/shm/agent-<name>`, alone in its call, passes: memory an agent filled for speed
+comes back only at a reboot. Nothing deeper passes, since a symlink on the way could lead
+elsewhere. See tests/test_no_delete.py.
 """
 
 import json
@@ -33,6 +36,8 @@ GIT_VALUE_FLAGS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
 QUOTED_HEREDOC = re.compile(r"<<-?\s*(['\"])(\w+)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*(?:\n|$)", re.S)
 SINGLE_QUOTED = re.compile(r"'[^']*'")
 SUBSTITUTION = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
+# The whole call, so nothing hides beside it.
+OWN_MEMORY = re.compile(r"[ \t]*rm(?:[ \t]+-(?:r|f|rf|fr))*(?:[ \t]+/dev/shm/agent-[A-Za-z0-9._-]+)+[ \t]*")
 DELETE_WORD = re.compile(r"\b(rm|rmdir|unlink|shred)\b")
 
 
@@ -144,12 +149,15 @@ def refusal(command):
 def main():
     event = json.load(sys.stdin)
     command = (event.get("tool_input") or {}).get("command") or ""
+    if OWN_MEMORY.fullmatch(command):
+        return 0
     found = refusal(command)
     if found:
         print(
             f"Blocked: this command deletes ({found}). Agents never delete: list what's "
             "left over in your report and Greg removes it. To undo a test change use "
-            "`git checkout -- <path>`; to clear a temp dir, leave it.",
+            "`git checkout -- <path>`; to clear a temp dir, leave it. Only `rm -r "
+            "/dev/shm/agent-<name>`, alone in its call, passes.",
             file=sys.stderr,
         )
         if found.startswith("git worktree"):
